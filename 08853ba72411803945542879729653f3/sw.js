@@ -1,5 +1,5 @@
 /* Fluid Run service worker — cache-first so the app works offline after the first visit. */
-const VERSION = 'ward-run-v1.7.5';
+const VERSION = 'ward-run-v1.7.6';
 const PRECACHE = [
   './',
   './index.html',
@@ -12,7 +12,9 @@ const PRECACHE = [
   './icons/icon-maskable-512.png',
   './icons/autoprod-logo-64.png',
   './vendor/zxing.min.js',
-  './vendor/xlsx.mini.min.js'
+  './vendor/xlsx.mini.min.js',
+  './history-2026-11-23-25.json',
+  './import-history.html'
 ];
 
 self.addEventListener('install', (event) => {

@@ -550,7 +550,7 @@ h3{margin:10px 0 6px}
 (function(){
 "use strict";
 
-const VERSION = "1.7.5";
+const VERSION = "1.7.6";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -6389,11 +6389,13 @@ function renderSetup(){
       </div>
     </div>
     <div class="card"><h2>Backup</h2>
-      <p class="muted">Everything lives on this phone. Export a JSON copy now and then.</p>
+      <p class="muted">Everything lives on this phone. Export a JSON copy now and then. Add history days only adds missing dates — it never replaces or deletes days already here, and it does not change shared live records.</p>
       <div class="btnrow">
         <button class="btn primary" data-act="export">Export backup</button>
         <button class="btn" data-act="import">Import backup…</button>
+        <button class="btn" data-act="import-history">Add history days…</button>
         <input type="file" id="import-file" accept="application/json,.json" class="hidden">
+        <input type="file" id="import-history-file" accept="application/json,.json" class="hidden">
       </div>
     </div>
     <p class="brandfoot"><img src="icons/autoprod-logo-64.png" alt="">Fluid Run v${esc(VERSION)} · by Autoprod<br>Day, week and stock records are shared with anyone who has this link. This phone also keeps a local copy and works offline. No patient details.<br>© 2026 Autoprod. All rights reserved. Not for resale or redistribution.</p>
@@ -6642,6 +6644,16 @@ function importBackup(file){
   reader.onload = () => {
     try{
       const obj = JSON.parse(String(reader.result));
+      if (isHistoryMerge(obj)){
+        const n = (obj.days||[]).length;
+        if (!confirm("This file adds History days only. Days already on the phone are left as they are. Shared live records are not changed. File has " + n + (n===1?" day":" days") + ".")) return;
+        const result = applyHistoryMerge(obj);
+        toast(historyMergeSummary(result));
+        if (result.ok && result.added && result.added.length){
+          location.hash = "history/" + result.added.slice().sort()[0];
+        }
+        return;
+      }
       if (!obj || (obj.format!=="ward-run-backup" && obj.format!=="fluid-run-backup") || !obj.data) throw new Error("Not a Fluid Run backup");
       if (!confirm("Replace all data on this phone with the backup? This cannot be undone.")) return;
       S = obj.data;
@@ -6655,6 +6667,234 @@ function importBackup(file){
   };
   reader.readAsText(file);
 }
+
+function historyMergeFormats(){
+  return { "fluid-run-history-merge":1, "ward-run-history-merge":1 };
+}
+function isHistoryMerge(obj){
+  return !!(obj && historyMergeFormats()[obj.format] && Array.isArray(obj.days));
+}
+function historyDayPresent(iso){
+  if (!iso || !S || !S.rounds) return false;
+  if (Object.prototype.hasOwnProperty.call(S.rounds, iso)) return true;
+  return false;
+}
+function normalizeWardKey(name){
+  let n = String(name||"").toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  if (/^ot\s*1$/.test(n)) n = "ot1";
+  if (/^rec\s*1$/.test(n)) n = "rec1";
+  if (/^r2\s*a$/.test(n) || n==="r2a") n = "rec 2 room a";
+  if (/^r2\s*b$/.test(n) || n==="r2b") n = "rec 2 room b";
+  if (/^c1\s*sw$/.test(n)) n = "c1sw";
+  if (/^c1\s*n$/.test(n)) n = "c1n";
+  if (/^b1\s*ed$/.test(n)) n = "b1 ed";
+  if (n==="rec2") n = "rec 2";
+  return n;
+}
+function resolveImportWard(name, preferredSiteId, explicitId){
+  if (explicitId){
+    const byId = wardById(explicitId);
+    if (byId){
+      if (isRetiredWard(byId) && byId.id==="w-rec2"){
+        const st = wardById("w-rec-2-station");
+        if (st) return st;
+      }
+      if (!isRetiredWard(byId)) return byId;
+    }
+  }
+  const key = normalizeWardKey(name);
+  const aliases = [key];
+  if (key==="rec 2") aliases.push("rec 2 station");
+  const all = S.wards||[];
+  const prefer = preferredSiteId || SITE_CH;
+  function score(w){
+    const n = normalizeWardKey(w.name);
+    const renamed = CH_RENAME[w.name] ? normalizeWardKey(CH_RENAME[w.name]) : "";
+    if (!aliases.some(a => a===n || a===renamed || a===normalizeWardKey(w.id.replace(/^w-/,"").replace(/-/g," ")))) return 0;
+    if (isRetiredWard(w)) return 1;
+    if (w.siteId===prefer) return 3;
+    return 2;
+  }
+  let best = null, bestScore = 0;
+  all.forEach(w => {
+    const sc = score(w);
+    if (sc > bestScore){ best = w; bestScore = sc; }
+  });
+  if (best && isRetiredWard(best) && (normalizeWardKey(best.name)==="rec 2" || best.id==="w-rec2")){
+    const st = wardById("w-rec-2-station");
+    if (st) return st;
+  }
+  return bestScore >= 2 ? best : (best && !isRetiredWard(best) ? best : null);
+}
+function resolveImportCode(siteId, raw, written){
+  const text = String(written || raw || "").trim();
+  const code = String(raw || "").trim();
+  if (!code && !text) return null;
+  const tryList = [code, text, bareProductCode(code||text), bareProductCode(code||text).toLowerCase()];
+  let found = null;
+  tryList.forEach(v => {
+    if (found || !v) return;
+    found = findSiteCode(S, siteId, v) || findSiteCode(S, SITE_CH, v) || findSiteCode(S, SITE_POW, v);
+  });
+  return found;
+}
+function applyHistoryMerge(obj, opts){
+  opts = opts || {};
+  const silent = !!opts.silent;
+  if (!isHistoryMerge(obj)) return {ok:false, error:"Not a Fluid Run history file", added:[], skipped:[]};
+  if (!S.rounds) S.rounds = {};
+  if (!S.trolley) S.trolley = {};
+  const added = [];
+  const skipped = [];
+  const unmatched = [];
+  (obj.days||[]).forEach(day => {
+    const iso = day && day.date;
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+    if (historyDayPresent(iso)){
+      skipped.push(iso);
+      return;
+    }
+    const preferredSite = day.siteId || SITE_CH;
+    const round = {date:iso, wards:{}};
+    const ticks = {};
+    (day.wards||[]).forEach(wsrc => {
+      const w = resolveImportWard(wsrc.name || wsrc.asWritten, preferredSite, wsrc.wardId);
+      if (!w){
+        unmatched.push((wsrc.name||wsrc.wardId||"ward") + " on " + iso);
+        return;
+      }
+      const siteId = w.siteId || preferredSite;
+      const status = wsrc.status==="nothing" ? "nothing" : "checked";
+      const entry = {status:status, lines:[], siteId:siteId};
+      const linesIn = status==="nothing" ? [] : (wsrc.lines||[]);
+      let allCoded = true;
+      linesIn.forEach(src => {
+        const written = String(src.written || src.code || "").trim();
+        const c = resolveImportCode(siteId, src.code, written);
+        const qty = qtyNum(src.qty);
+        const unit = (src.unit==="ea") ? "ea" : "box";
+        const line = {qty: qty==null ? 1 : qty, unit:unit};
+        if (c){
+          line.codeId = c.id;
+          stampLine(line);
+          if (written && bareProductCode(written) === bareProductCode(line.code||c.code||"")){
+            /* Keep trailing a / written form when it is the same product. */
+            if (written.toLowerCase() !== String(line.code||"").toLowerCase()) line.code = written.replace(/\s+\d+(?:\s+(?:ea|sa))?$/i,"").trim() || line.code;
+          }
+          if (/\bsa\b/i.test(written) && !/^ea$/i.test(src.unit||"")){
+            /* written e.g. '2026 5 sa' — catalogue code kept, unit is box. */
+          }
+        } else {
+          allCoded = false;
+          line.codeId = "";
+          line.code = written || String(src.code||"");
+          line.name = "";
+          unmatched.push((written || src.code || "code") + " on " + iso + " / " + w.name);
+        }
+        entry.lines.push(line);
+      });
+      touchEntry(w.id, entry);
+      /* Back-fill: do not stamp an import-time clock onto a past day. */
+      delete entry.savedAt;
+      /* Restore written forms (e.g. 0953a) after stampLine. */
+      (entry.lines||[]).forEach((line, i) => {
+        const src = linesIn[i];
+        if (!src) return;
+        const written = String(src.written || "").trim();
+        if (!written) return;
+        const keep = written.replace(/\s+\d+(?:\s+(?:ea|sa))?$/i, "").trim();
+        if (keep && line.codeId && bareProductCode(keep) === bareProductCode(line.code || "")) line.code = keep;
+      });
+      if (status==="checked" && allCoded){
+        (entry.lines||[]).forEach(line => {
+          if (!line.codeId) return;
+          ticks[tickKey(iso, w.id, line.codeId)] = true;
+        });
+      }
+      round.wards[w.id] = entry;
+    });
+    S.rounds[iso] = round;
+    if (Object.keys(ticks).length){
+      if (!S.trolley[iso]) S.trolley[iso] = {};
+      Object.keys(ticks).forEach(k => { S.trolley[iso][k] = true; });
+    }
+    added.push(iso);
+  });
+  if (added.length){
+    save();
+    if (!silent) render();
+  }
+  return {ok:true, added:added, skipped:skipped, unmatched:unmatched};
+}
+function historyMergeSummary(result){
+  if (!result || !result.ok) return (result && result.error) || "Could not add those days";
+  const bits = [];
+  if (result.added && result.added.length) bits.push("Added " + result.added.map(shortDate).join(", "));
+  if (result.skipped && result.skipped.length) bits.push("already on this phone: " + result.skipped.map(shortDate).join(", ") + " (unchanged)");
+  if (!bits.length) bits.push("No new days to add");
+  return bits.join(" · ");
+}
+function importHistoryFile(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const obj = JSON.parse(String(reader.result));
+      if (!isHistoryMerge(obj)) throw new Error("Not a history file");
+      const n = (obj.days||[]).length;
+      if (!confirm("Add History days from this file to this phone? Days already on the phone are left as they are. Shared live records are not changed. File has " + n + (n===1?" day":" days") + ".")) return;
+      const result = applyHistoryMerge(obj);
+      toast(historyMergeSummary(result));
+      if (result.ok && result.added && result.added.length){
+        const first = result.added.slice().sort()[0];
+        location.hash = "history/" + first;
+      }
+    }catch(e){
+      toast("Could not import that history file");
+    }
+  };
+  reader.readAsText(file);
+}
+function historyImportSpec(){
+  const raw = (location.hash||"").replace(/^#/, "");
+  if (raw==="import-history") return "history-2026-11-23-25.json";
+  let rest = "";
+  if (raw.indexOf("import-history/")===0) rest = raw.slice("import-history/".length);
+  else if (raw.indexOf("import-history=" )===0) rest = raw.slice("import-history=".length);
+  if (!rest) return "";
+  try { rest = decodeURIComponent(rest); } catch(e){}
+  rest = String(rest||"").trim();
+  if (!rest || /[\\:]/.test(rest) || rest.indexOf("..")>=0 || /^\//.test(rest) || /^https?:/i.test(rest)) return "";
+  if (!/\.json$/i.test(rest)) return "";
+  return rest;
+}
+let historyImportBusy = false;
+function maybeConsumeHistoryImport(){
+  const file = historyImportSpec();
+  if (!file || historyImportBusy) return false;
+  historyImportBusy = true;
+  const url = file;
+  fetch(url, {cache:"no-store"}).then(r => {
+    if (!r.ok) throw new Error("missing");
+    return r.json();
+  }).then(obj => {
+    if (!isHistoryMerge(obj)) throw new Error("format");
+    const n = (obj.days||[]).length;
+    const auto = /[?&]e2e=1(?:&|$)/.test(location.search);
+    if (!auto && !confirm("Add " + n + " History day" + (n===1?"":"s") + " to this phone? Days already here are left as they are. Shared live records are not changed.")){
+      location.hash = "history";
+      return;
+    }
+    const result = applyHistoryMerge(obj);
+    toast(historyMergeSummary(result));
+    const first = (result.added && result.added.length ? result.added.slice().sort()[0] : (result.skipped && result.skipped[0]) ) || "";
+    location.hash = first ? "history/" + first : "history";
+  }).catch(() => {
+    toast("Could not load that History file");
+    location.hash = "history";
+  }).then(() => { historyImportBusy = false; });
+  return true;
+}
+
 
 function promptDlg(title, fields, onOk){
   const dlg = document.getElementById("dlg");
@@ -7054,6 +7294,10 @@ document.addEventListener("click", (ev) => {
     const inp = document.getElementById("import-file");
     if (inp) inp.click();
   }
+  if (act==="import-history"){
+    const inp = document.getElementById("import-history-file");
+    if (inp) inp.click();
+  }
   if (act==="ward-move"){
     const sid = currentSiteId();
     const list = S.wards.filter(w => w.siteId===sid && !isRetiredWard(w)).sort((a,b)=>a.order-b.order);
@@ -7296,6 +7540,10 @@ document.addEventListener("change", (ev) => {
     importBackup(ev.target.files[0]);
     ev.target.value = "";
   }
+  if (ev.target && ev.target.id==="import-history-file" && ev.target.files && ev.target.files[0]){
+    importHistoryFile(ev.target.files[0]);
+    ev.target.value = "";
+  }
   const t = ev.target;
   if (t && t.dataset && t.dataset.act==="history-date"){
     const v = String(t.value||"");
@@ -7336,6 +7584,7 @@ document.addEventListener("keydown", (ev) => {
 });
 
 window.addEventListener("hashchange", () => {
+  if (historyImportSpec()){ maybeConsumeHistoryImport(); return; }
   if (!/^#stock/.test(location.hash)) stockQuery = "";
   if (!/^#round\//.test(location.hash)){ fluidQuery = ""; wardPane = "codes"; }
   const raw = (location.hash||"").replace(/^#/, "");
@@ -7369,9 +7618,11 @@ document.addEventListener("pointerdown", (ev) => { lastTap = {x:ev.clientX, y:ev
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 load();
 gLoad();
-if (!location.hash){
+if (historyImportSpec()){
+  maybeConsumeHistoryImport();
+} else if (!location.hash){
   const last = S && S.settings && S.settings.lastHash;
-  if (last){
+  if (last && !/^import-history/.test(last)){
     resumeScroll = Number(S.settings.lastScroll)||0;
     location.hash = "#" + last;
     setTimeout(() => { resumeScroll = null; }, 500);
@@ -7381,7 +7632,7 @@ if (!location.hash){
 } else render();
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }};
+  window.__fr = {applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
