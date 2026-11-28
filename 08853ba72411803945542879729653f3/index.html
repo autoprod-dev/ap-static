@@ -447,16 +447,19 @@ label.btn{cursor:pointer}
 .rpt-group{padding:4px 0 3px}
 .rpt-group + .rpt-group{border-top:1px solid var(--line)}
 .rpt-subh{margin:2px 0 1px 8px;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
-.rpt-grid-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:2px 0 6px}
-.rpt-grid{width:100%;border-collapse:collapse;font-size:.72rem;line-height:1.2}
-.rpt-grid th,.rpt-grid td{padding:4px 5px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);vertical-align:baseline}
-.rpt-grid th:first-child,.rpt-grid td:first-child{text-align:left;white-space:normal;min-width:92px;padding-left:0}
-.rpt-grid thead th{font-size:.65rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:700}
-.rpt-grid .tot{font-weight:800}
+.rpt-grid-wrap{margin:2px 0 6px;overflow:visible}
+.rpt-grid{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.64rem;line-height:1.25}
+.rpt-grid th,.rpt-grid td{padding:4px 2px;text-align:right;white-space:normal;overflow-wrap:break-word;word-break:break-word;overflow:visible;text-overflow:clip;border-bottom:1px solid var(--line);vertical-align:top}
+.rpt-grid th:first-child,.rpt-grid td:first-child{text-align:left;width:24%;padding-left:0;overflow-wrap:break-word;word-break:break-word}
+.rpt-grid td:not(:first-child),.rpt-grid thead th:not(:first-child){font-variant-numeric:tabular-nums;white-space:normal}
+.rpt-grid thead th{font-size:.58rem;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.rpt-grid .tot{font-weight:800;width:18%;text-align:right}
 .rpt-grid tbody th{font-weight:650;text-align:left}
+.rpt-grid .u{display:block;white-space:nowrap}
 @media print{
-  .rpt-grid{font-size:8pt}
+  .rpt-grid{font-size:8pt;width:100%;table-layout:fixed}
   .rpt-grid-wrap{overflow:visible}
+  .rpt-grid th,.rpt-grid td{white-space:normal;overflow:visible;text-overflow:clip}
 }
 
 .daylist a,.daylist .dayrow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;min-height:48px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px;text-decoration:none;color:inherit;cursor:pointer}
@@ -550,7 +553,7 @@ h3{margin:10px 0 6px}
 (function(){
 "use strict";
 
-const VERSION = "1.7.6";
+const VERSION = "1.7.7";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1082,29 +1085,60 @@ function itemGroups(days){
   });
   return [...map.values()].map(g => { g.spend = spendOfLines(g.lines); return g; }).sort((a,b) => String(a.code||a.label).localeCompare(String(b.code||b.label), undefined, {numeric:true}) || String(a.name||"").localeCompare(String(b.name||"")));
 }
+function emptyRecorded(){ return {box:0, ea:0}; }
+function addRecorded(a, b){
+  a = a || emptyRecorded();
+  b = b || emptyRecorded();
+  return {box:(Number(a.box)||0)+(Number(b.box)||0), ea:(Number(a.ea)||0)+(Number(b.ea)||0)};
+}
+function recordedOfLine(l){
+  const q = Number(l && l.qty) || 0;
+  if (!Number.isFinite(q) || q<=0) return emptyRecorded();
+  return (lineUnit(l)==="ea") ? {box:0, ea:q} : {box:q, ea:0};
+}
+function recordedHas(bag){ return !!bag && ((Number(bag.box)||0)>0 || (Number(bag.ea)||0)>0); }
+function recordedParts(bag){
+  const box = bag && (Number(bag.box)||0);
+  const ea = bag && (Number(bag.ea)||0);
+  const bits = [];
+  if (box) bits.push(box + " BOX");
+  if (ea) bits.push(ea + " EA");
+  return bits;
+}
+function formatRecorded(bag){
+  return recordedParts(bag).join(" + ");
+}
+function formatRecordedHtml(bag){
+  const bits = recordedParts(bag);
+  if (!bits.length) return "";
+  if (bits.length===1) return `<span class="u">${esc(bits[0])}</span>`;
+  return bits.map((b,i) => `<span class="u">${esc(i?("+ "+b):b)}</span>`).join("");
+}
+function recordedOfDays(days){
+  return itemUnitRows(days).reduce((acc, r) => addRecorded(acc, r.total), emptyRecorded());
+}
+function recordedWeekBag(monday){
+  return reportSiteList().reduce((acc, site) => addRecorded(acc, recordedOfDays(siteWeekReports(monday, site.id))), emptyRecorded());
+}
 function itemUnitRows(days){
   const map = new Map();
   (days||[]).forEach(rep => {
     (rep.wards||[]).forEach(w => {
       (w.lines||[]).forEach(l => {
         const key = itemKey(l);
-        if (!map.has(key)) map.set(key, {code:l.code||"", name:l.name||"", label:l.label, codeId:l.codeId, byDay:{}, lines:[]});
+        if (!map.has(key)) map.set(key, {code:l.code||"", name:l.name||"", label:l.label, codeId:l.codeId, byDay:{}, total:emptyRecorded(), lines:[]});
         const g = map.get(key);
         g.lines.push(l);
-        const p = packetsOfLine(l);
-        if (!g.byDay[rep.iso]) g.byDay[rep.iso] = {packets:0, known:true, boxes:0};
-        const cell = g.byDay[rep.iso];
-        if (p.known) cell.packets += p.packets;
-        else { cell.known = false; cell.boxes += (p.boxes||0); }
+        const rec = recordedOfLine(l);
+        g.byDay[rep.iso] = addRecorded(g.byDay[rep.iso], rec);
+        g.total = addRecorded(g.total, rec);
       });
     });
   });
   return [...map.values()].map(g => { g.spend = spendOfLines(g.lines); return g; }).sort((a,b) => String(a.code||a.label).localeCompare(String(b.code||b.label), undefined, {numeric:true}));
 }
 function formatGridCell(cell){
-  if (!cell) return "";
-  if (cell.known===false && !(cell.packets)) return cell.boxes ? cell.boxes + " box" : "";
-  return cell.packets ? String(cell.packets) : "";
+  return formatRecorded(cell);
 }
 function wardGroups(days){
   const map = new Map();
@@ -1156,13 +1190,10 @@ function renderLayoutGrid(days){
   const rows = itemUnitRows(days);
   const isos = gridIsos(days);
   if (!rows.length) return `<div class="rpt-empty" style="padding-left:0">No deliveries this week</div>`;
-  const head = isos.map(iso => `<th>${esc(dayShort(iso))}</th>`).join("") + `<th>Total</th>`;
+  const head = isos.map(iso => `<th>${esc(dayShort(iso))}</th>`).join("") + `<th class="tot">Total</th>`;
   const body = rows.map(r => {
-    const cells = isos.map(iso => {
-      const txt = formatGridCell(r.byDay[iso]);
-      return `<td>${txt?esc(txt):""}</td>`;
-    }).join("");
-    return `<tr><th scope="row">${esc(r.label)}</th>${cells}<td class="tot">${esc(formatSpend(r.spend))}</td></tr>`;
+    const cells = isos.map(iso => `<td>${formatRecordedHtml(r.byDay[iso])}</td>`).join("");
+    return `<tr><th scope="row">${esc(r.label)}</th>${cells}<td class="tot">${formatRecordedHtml(r.total)}</td></tr>`;
   }).join("");
   return `<div class="rpt-grid-wrap"><table class="rpt-grid"><thead><tr><th>Item</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -1187,7 +1218,8 @@ function renderLayoutWard(days){
 function renderSiteSection(site, days, layout){
   const body = layout==="ward" ? renderLayoutWard(days) : layout==="grid" || layout==="day" ? renderLayoutGrid(days) : renderLayoutItem(days);
   const bag = siteWeekBag(days);
-  return `<section class="rpt-site" data-site="${esc(site.id)}"><h3 class="rpt-site-h">${esc(site.name)}</h3>${body}<div class="rpt-subtot"><span>${esc(site.name)} total</span><span>${esc(formatSpend(bag))}</span></div></section>`;
+  const tot = (layout==="grid" || layout==="day") ? (formatRecorded(recordedOfDays(days)) || "0") : formatSpend(bag);
+  return `<section class="rpt-site" data-site="${esc(site.id)}"><h3 class="rpt-site-h">${esc(site.name)}</h3>${body}<div class="rpt-subtot"><span>${esc(site.name)} total</span><span>${esc(tot)}</span></div></section>`;
 }
 function renderWeekBody(monday, layout){
   return reportSiteList().map(site => renderSiteSection(site, siteWeekReports(monday, site.id), layout)).join("");
@@ -1220,16 +1252,18 @@ function reportPlainText(monday, layout){
       const rows = itemUnitRows(days);
       parts.push("  Item  " + isos.map(dayShort).join("  ") + "  Total");
       rows.forEach(r => {
-        const cells = isos.map(iso => formatGridCell(r.byDay[iso]) || "-");
-        parts.push("  " + r.label + "  " + cells.join("  ") + "  " + formatSpend(r.spend));
+        const cells = isos.map(iso => formatRecorded(r.byDay[iso]) || "-");
+        parts.push("  " + r.label + "  " + cells.join("  ") + "  " + (formatRecorded(r.total) || "-"));
       });
     } else {
       itemGroups(days).forEach(g => parts.push("  " + g.label + "  " + formatSpend(g.spend)));
     }
-    parts.push("  " + site.name + " total: " + formatSpend(bag));
+    const siteTot = layout==="grid" ? (formatRecorded(recordedOfDays(days)) || "0") : formatSpend(bag);
+    parts.push("  " + site.name + " total: " + siteTot);
     parts.push("");
   });
-  parts.push("Week total: " + formatSpend(weekGrandBag(monday)));
+  const weekTot = layout==="grid" ? (formatRecorded(recordedWeekBag(monday)) || "0") : formatSpend(weekGrandBag(monday));
+  parts.push("Week total: " + weekTot);
   return parts.join("\n").trim() + "\n";
 }
 function sheetNameFor(site, used){
@@ -1263,15 +1297,15 @@ function weekSheetRows(site, monday){
     });
   }
   rows.push([]);
-  rows.push(["Item × day (packets)"]);
+  rows.push(["Item × day"]);
   const isos = gridIsos(days);
-  rows.push(["Code","Item"].concat(isos.map(dayShort)).concat(["Total (ea)","Boxes"]));
+  rows.push(["Code","Item"].concat(isos.map(dayShort)).concat(["Total"]));
   const gridRows = itemUnitRows(days);
   if (!gridRows.length){
     rows.push(["No deliveries this week"]);
   } else {
     gridRows.forEach(r => {
-      rows.push([r.code||"", r.name||r.label].concat(isos.map(iso => formatGridCell(r.byDay[iso]))).concat([packetsNum(r.spend), boxPartOfSpend(r.spend)]));
+      rows.push([r.code||"", r.name||r.label].concat(isos.map(iso => formatRecorded(r.byDay[iso]))).concat([formatRecorded(r.total)]));
     });
   }
   rows.push([]);
@@ -6284,7 +6318,7 @@ function renderReport(z){
       <button type="button" class="btn" data-act="week-next" aria-label="Next week">›</button>
     </div>
     <div class="filt noprint">${layoutBtns}</div>
-    <p class="phone-note noprint">Excel is the week file: POW and Children's on separate sheets, with By item, Item × day and By ward. Each item shows packets (ea) and the box equivalent side by side — Baxter charges per packet. Item × day figures are packets. Print and Copy follow the layout on screen. The week uses the shared records once they have synced, plus anything saved on this phone.</p>
+    <p class="phone-note noprint">Excel is the week file: POW and Children's on separate sheets, with By item, Item × day and By ward. By item and By ward show packets (ea) and the box equivalent side by side — Baxter charges per packet. In Item × day, each day and the total show the quantity as recorded, with units (for example 2 BOX or 9 EA). Print and Copy follow the layout on screen. The week uses the shared records once they have synced, plus anything saved on this phone.</p>
     <div class="btnrow noprint" style="margin-top:0">
       <button type="button" class="btn primary" data-act="export-week-xlsx">⬇ Excel</button>
       <button type="button" class="btn" data-act="print-report">Print</button>
@@ -6296,7 +6330,7 @@ function renderReport(z){
         <div class="muted">${esc(reportLayoutLabel(layout))}</div>
       </div>
       ${body}
-      <div class="rpt-total"><span>Week total</span><span>${esc(formatSpend(weekBag))}</span></div>
+      <div class="rpt-total"><span>Week total</span><span>${esc((layout==="grid") ? (formatRecorded(recordedWeekBag(monday)) || "0") : formatSpend(weekBag))}</span></div>
     </div>
     ${brandFoot()}
   `;
@@ -7632,7 +7666,7 @@ if (historyImportSpec()){
 } else render();
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }};
+  window.__fr = {applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
