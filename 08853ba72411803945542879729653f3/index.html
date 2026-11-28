@@ -392,6 +392,8 @@ label.btn{cursor:pointer}
 .oh-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .oh-row:last-child{border-bottom:0}
 .oh-qty{font-weight:800;white-space:nowrap}
+.neg-badge{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:#fdecea;border:1px solid #d93025;color:#a50e0e;font-size:.76rem;font-weight:800;line-height:1.3}
+.oh-qty.neg,.neg-cell{color:#a50e0e;font-weight:800}
 .rem-table{width:100%;border-collapse:collapse;font-size:.8rem}
 .rem-table th,.rem-table td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
 .rem-table th:first-child,.rem-table td:first-child{text-align:left}
@@ -553,7 +555,7 @@ h3{margin:10px 0 6px}
 (function(){
 "use strict";
 
-const VERSION = "1.7.7";
+const VERSION = "1.7.8";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -2480,10 +2482,10 @@ function renderRemainingTable(siteId){
     const c = r.code;
     const packLab = r.pack ? r.pack + "/box" : "no pack size";
     return `<tr data-cid="${esc(c.id)}">
-      <td><div class="code">${esc(displayCode(c))}</div><div class="muted">${esc(c.name||"")} · ${esc(packLab)}</div></td>
+      <td><div class="code">${esc(displayCode(c))}</div><div class="muted">${esc(c.name||"")} · ${esc(packLab)}</div>${negStockBadge(r.onhand)}</td>
       <td>${esc(formatStockQty(r.start))}</td>
       <td>${esc(formatStockQty(r.delivered))}</td>
-      <td>${esc(formatStockQty(r.onhand))}</td>
+      <td${onHandIsNeg(r.onhand)?' class="neg-cell"':""}>${esc(formatStockQty(r.onhand))}</td>
     </tr>`;
   }).join("");
   return `<div class="card" data-remain-site="${esc(siteId)}">
@@ -3532,7 +3534,10 @@ function applyRemoteStocktake(row){
   sh.stockAt[siteId] = row.updated_at;
   shareRemoteAt.stock[siteId] = row.updated_at;
   const st = ensureStocktake(siteId);
-  if (row.saved_at) st.savedAt = row.saved_at;
+  if (row.saved_at){
+    if (st.savedAt && st.savedAt!==row.saved_at) delete st.tickedKeys;
+    st.savedAt = row.saved_at;
+  }
   return true;
 }
 function applyRemoteBaseline(row){
@@ -4433,6 +4438,9 @@ function orderLineReason(siteId, c){
   if (isFirstOrder(siteId, c.id)) return "New – first order";
   if (isHalfParOrLess(siteId, c)) return "Order – half par or less";
   return "";
+}
+function negStockBadge(u){
+  return onHandIsNeg(u) ? `<span class="neg-badge" data-neg-warn="1">⚠ More delivered than counted – recount</span>` : "";
 }
 function halfParBadge(reason){
   if (!reason) return "";
@@ -5611,7 +5619,7 @@ function formatStockSavedAt(iso){
   const txt = new Intl.DateTimeFormat("en-AU",{timeZone:TZ, weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit", hour12:true}).format(new Date(iso));
   return "Last saved " + txt;
 }
-function tickTotalsForSite(siteId, store, dayPred){
+function tickTotalsForSite(siteId, store, dayPred, keyPred){
   const s = store || S;
   const bag = {};
   const wards = s.wards||[];
@@ -5620,6 +5628,7 @@ function tickTotalsForSite(siteId, store, dayPred){
     const ticks = s.trolley[day]||{};
     Object.keys(ticks).forEach(key => {
       if (!ticks[key]) return;
+      if (keyPred && !keyPred(day, key)) return;
       const parts = String(key).split("|");
       if (parts.length!==3) return;
       const wid = parts[1], cid = parts[2];
@@ -5671,10 +5680,47 @@ function stockStartUnits(siteId, codeId){
   });
   return u;
 }
+/* v1.7.8: the latest stocktake is the true baseline. Only ticks made AFTER the stocktake
+   timestamp adjust it. A tick on a day before the stocktake day is never counted (it is
+   already inside the counted stock), whether it was imported, backfilled or synced late.
+   On the stocktake day only ticks stamped after the save time count. */
+function tickCountsAfterStocktake(st, day, key){
+  /* returns 1 = counts, 0 = does not, -1 = same day as the stocktake with no tick time (use the old snapshot) */
+  if (!st || !st.savedAt) return 1;
+  const savedMs = Date.parse(st.savedAt);
+  if (!Number.isFinite(savedMs)) return 1;
+  if (savedMs > Date.now() + 36e5*30) return -1; /* stocktake stamped in the future (bad clock): use the old snapshot */
+  const savedDay = zonedIsoFromTimestamp(st.savedAt);
+  if (savedDay && day < savedDay) return 0;
+  if (Array.isArray(st.tickedKeys) && st.tickedKeys.indexOf(key)>=0) return 0;
+  if (savedDay && day > savedDay) return 1;
+  const sh = ensureShare();
+  const at = Date.parse(sh.tickAt && sh.tickAt[key]);
+  if (!Number.isFinite(at)) return -1;
+  return at > savedMs ? 1 : 0;
+}
+function stockTickTotals(siteId, st, dayPred){
+  if (!st.savedAt){
+    const nowT = tickTotalsForSite(siteId, S, dayPred);
+    const thenT = st.tickedAtSave||{};
+    const out = {};
+    Object.keys(nowT).forEach(k => { out[k] = (nowT[k]||0) - (thenT[k]||0); });
+    Object.keys(thenT).forEach(k => { if (!(k in out)) out[k] = -(thenT[k]||0); });
+    return out;
+  }
+  const out = tickTotalsForSite(siteId, S, dayPred, (day, key) => tickCountsAfterStocktake(st, day, key)===1);
+  const unknown = tickTotalsForSite(siteId, S, dayPred, (day, key) => tickCountsAfterStocktake(st, day, key)===-1);
+  const thenT = st.tickedAtSave||{};
+  Object.keys(unknown).forEach(k => {
+    const extra = (unknown[k]||0) - (thenT[k]||0);
+    if (extra > 0) out[k] = (out[k]||0) + extra;
+  });
+  return out;
+}
 function deliveredSinceUnits(siteId, codeId){
   const st = ensureStocktake(siteId);
-  const nowT = tickTotalsForSite(siteId);
-  const thenT = st.tickedAtSave||{};
+  const nowT = stockTickTotals(siteId, st);
+  const thenT = {};
   return {
     box: (nowT[codeId+"|box"]||0) - (thenT[codeId+"|box"]||0),
     ea: (nowT[codeId+"|ea"]||0) - (thenT[codeId+"|ea"]||0)
@@ -5704,8 +5750,8 @@ function deliveredBeforeDay(siteId, codeId, isoDay){
   const st = ensureStocktake(siteId);
   const savedDay = zonedIsoFromTimestamp(st.savedAt);
   if (savedDay && savedDay >= isoDay) return {box:0, ea:0};
-  const nowT = tickTotalsForSite(siteId, S, day => day < isoDay);
-  const thenT = st.tickedAtSave||{};
+  const nowT = stockTickTotals(siteId, st, day => day < isoDay);
+  const thenT = {};
   return {
     box: (nowT[codeId+"|box"]||0) - (thenT[codeId+"|box"]||0),
     ea: (nowT[codeId+"|ea"]||0) - (thenT[codeId+"|ea"]||0)
@@ -5785,6 +5831,20 @@ function deliveryDraft(siteId){
   if (!cur.unit) cur.unit = "box";
   return cur;
 }
+function stockTickedKeys(siteId){
+  const out = [];
+  const wards = S.wards||[];
+  Object.keys(S.trolley||{}).forEach(day => {
+    Object.keys(S.trolley[day]||{}).forEach(key => {
+      if (!S.trolley[day][key]) return;
+      const parts = String(key).split("|");
+      if (parts.length!==3) return;
+      const w = wards.find(x => x.id===parts[1]);
+      if (w && w.siteId===siteId) out.push(key);
+    });
+  });
+  return out;
+}
 function applyStocktakeDraft(siteId){
   const st = ensureStocktake(siteId);
   const draft = (S.stockDraft && S.stockDraft[siteId]) || {};
@@ -5810,6 +5870,7 @@ function applyStocktakeDraft(siteId){
   st.baseline = baseline;
   st.savedAt = new Date().toISOString();
   st.tickedAtSave = tickTotalsForSite(siteId);
+  st.tickedKeys = stockTickedKeys(siteId);
   S.stockDraft[siteId] = {};
   if (S.stockRestored) S.stockRestored[siteId] = {};
   syncCodeStockFromOnHand();
@@ -5895,8 +5956,8 @@ function renderOnHandSite(siteId, opts){
     if (!isFluidUsedAt(siteId, c.id)){
       const row = `<div class="oh-row unused" data-cid="${esc(c.id)}" data-name="${esc(nm)}"${hideSearch?' style="display:none"':""}>
         <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
-          <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div></div>
-        <div class="oh-qty">${esc(formatStockQty(u))}</div>
+          <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>${negStockBadge(u)}</div>
+        <div class="oh-qty${onHandIsNeg(u)?" neg":""}">${esc(formatStockQty(u))}</div>
         ${bringBackBtn(siteId, c.id)}
       </div>`;
       notUsed.push(row);
@@ -5912,8 +5973,9 @@ function renderOnHandSite(siteId, opts){
       <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
         <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>
         ${flag}
+        ${negStockBadge(u)}
       </div>
-      <div class="oh-qty">${esc(formatStockQty(u))}</div>
+      <div class="oh-qty${neg?" neg":""}">${esc(formatStockQty(u))}</div>
       ${hide?`<button type="button" class="btn ghost" data-act="stock-restore" data-site="${esc(siteId)}" data-cid="${esc(c.id)}">Bring back</button>`:""}
     </div>`;
     if (hide) zeroUnused.push(row);
@@ -6839,19 +6901,10 @@ function applyHistoryMerge(obj, opts){
         const keep = written.replace(/\s+\d+(?:\s+(?:ea|sa))?$/i, "").trim();
         if (keep && line.codeId && bareProductCode(keep) === bareProductCode(line.code || "")) line.code = keep;
       });
-      if (status==="checked" && allCoded){
-        (entry.lines||[]).forEach(line => {
-          if (!line.codeId) return;
-          ticks[tickKey(iso, w.id, line.codeId)] = true;
-        });
-      }
+      /* v1.7.8: imported / backdated history never creates delivery ticks, so it can never change stock. */
       round.wards[w.id] = entry;
     });
     S.rounds[iso] = round;
-    if (Object.keys(ticks).length){
-      if (!S.trolley[iso]) S.trolley[iso] = {};
-      Object.keys(ticks).forEach(k => { S.trolley[iso][k] = true; });
-    }
     added.push(iso);
   });
   if (added.length){
@@ -7666,7 +7719,7 @@ if (historyImportSpec()){
 } else render();
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
