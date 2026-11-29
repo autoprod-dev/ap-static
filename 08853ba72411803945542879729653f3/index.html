@@ -271,20 +271,13 @@ body{background:radial-gradient(1200px 400px at 50% -120px,#dbe9ff 0%,rgba(219,2
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:14px;border-radius:22px;margin-bottom:12px;
   background:linear-gradient(135deg,#1e1b4b 0%,#312e81 45%,#0f766e 100%);color:#fff;box-shadow:0 10px 28px rgba(49,46,129,.28)}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(251,191,36,.35),rgba(251,191,36,0) 70%)}
-.hero.win{background:linear-gradient(135deg,#7c2d12 0%,#b45309 40%,#16a34a 100%)}
 .ring{position:relative;width:96px;height:96px;flex:none}
 .ring svg{width:96px;height:96px;transform:rotate(-90deg)}
 .ring .rt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
 .ring .rt b{font-size:1.45rem;font-weight:900;font-variant-numeric:tabular-nums}
 .ring .rt span{font-size:.68rem;font-weight:700;color:#c7d2fe;text-transform:uppercase;letter-spacing:.06em}
 .ring circle.fg{transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
-.hero .lvl{font-weight:900;font-size:1.05rem;display:flex;align-items:center;gap:6px}
-.hero .lvl .badge-lv{background:var(--grad-gold);color:#3b1d00;border-radius:99px;padding:1px 9px;font-size:.78rem}
-.xpbar{height:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin:7px 0 4px}
-.xpbar>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#fde68a,#f59e0b,#f97316);transition:width .6s ease}
 .hero .hs{font-size:.8rem;color:#e0e7ff;font-weight:600}
-.hero .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.hero .pill{background:rgba(255,255,255,.14);border-radius:99px;padding:3px 9px;font-size:.78rem;font-weight:800;white-space:nowrap}
 .nextup{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:10px 14px;margin-bottom:12px;border:0;border-radius:18px;
   background:var(--grad-gold);color:#3b1d00;font-weight:850;font-size:1.05rem;text-align:left;cursor:pointer;box-shadow:0 8px 20px rgba(245,158,11,.3)}
 .nextup .grow small{display:block;font-weight:700;font-size:.75rem;opacity:.8}
@@ -297,7 +290,6 @@ body{background:radial-gradient(1200px 400px at 50% -120px,#dbe9ff 0%,rgba(219,2
 .ward .medal{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:.8rem;background:#eef2f7;color:#64748b}
 .ward.done .medal{background:var(--grad-ok);color:#fff}
 .ward.prog .medal{background:var(--grad-gold);color:#3b1d00}
-.chip.xp{background:var(--vio-s);color:var(--vio)}
 /* ward page */
 .wardhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .wardhead .progress{flex:1;height:10px;margin:0;background:#e2e8f0}
@@ -315,37 +307,9 @@ body{background:radial-gradient(1200px 400px at 50% -120px,#dbe9ff 0%,rgba(219,2
 .bar>span{background:var(--grad)}
 nav.tabbar{background:rgba(255,255,255,.96);backdrop-filter:blur(8px)}
 nav.tabbar a.on{color:#5b21b6;background:var(--vio-s)}
-/* trophies */
-.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.trophy{border-radius:14px;padding:10px 6px;text-align:center;background:#f1f5f9;border:1px dashed #cbd5e1;color:#94a3b8}
-.trophy .ic{font-size:1.7rem;filter:grayscale(1);opacity:.45}
-.trophy b{display:block;font-size:.78rem;margin-top:2px}
-.trophy small{display:block;font-size:.66rem;line-height:1.2;margin-top:2px}
-.trophy.got{background:linear-gradient(160deg,#fff7d6,#ffe8f3);border:1px solid #fcd34d;color:#78350f}
-.trophy.got .ic{filter:none;opacity:1}
-.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stat{background:#f8fafc;border-radius:14px;padding:10px}
-.stat b{display:block;font-size:1.3rem;font-weight:900;color:#312e81}
-.stat span{font-size:.75rem;color:var(--muted);font-weight:700}
-/* fx */
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
-#pops{position:fixed;inset:0;pointer-events:none;z-index:91;overflow:hidden}
-.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1.15rem;color:#6d28d9;text-shadow:0 2px 0 #fff,0 0 10px #fff;white-space:nowrap;animation:floatup 1.1s ease-out forwards}
-.pop.gold{color:#c2410c}
-#celebrate{position:fixed;left:50%;top:28%;transform:translate(-50%,-50%) scale(.9);z-index:92;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s;
-  width:min(330px,calc(100vw - 40px));border-radius:24px;padding:20px 16px;text-align:center;color:#fff;background:var(--grad);box-shadow:0 20px 60px rgba(49,46,129,.45)}
-#celebrate.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
-#celebrate .big{font-size:3rem;line-height:1}
-#celebrate h2{font-size:1.4rem;margin:8px 0 4px;font-weight:900}
-#celebrate p{margin:0;color:#e0e7ff;font-weight:600}
-#celebrate button{margin-top:14px;min-height:48px;padding:0 26px;border:0;border-radius:99px;background:var(--grad-gold);color:#3b1d00;font-weight:900;font-size:1rem}
-@keyframes floatup{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
 @keyframes pulse{0%{background:#ede9fe}100%{background:transparent}}
-@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
-.bump{animation:bump .35s ease}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
-  .pop{animation:none;opacity:1}
 }
 /* ===== v1.2.0 stocktake ===== */
 .scanbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;border:0;border-radius:18px;margin:4px 0 12px;
@@ -474,7 +438,7 @@ label.btn{cursor:pointer}
   
   @page{size:A4 portrait;margin:12mm}
   html,body{background:#fff;height:auto}
-  .skip,nav.tabbar,.appbar,#banners,#toast,#celebrate,#confetti,#scandlg,dialog,.noprint,.gchip,.sitetog,.weeknav,.filt,.btnrow,.btn{display:none !important}
+  .skip,nav.tabbar,.appbar,#banners,#toast,#scandlg,dialog,.noprint,.gchip,.sitetog,.weeknav,.filt,.btnrow,.btn{display:none !important}
   main{max-width:none;margin:0;padding:0}
   .card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}
   #report-sheet.card,#day-sheet.card,#history-sheet.card{break-inside:auto;border:0;border-radius:0;padding:0;margin:0;box-shadow:none}
@@ -572,9 +536,6 @@ h3{margin:10px 0 6px}
 <div id="banners"></div>
 <main id="view" tabindex="-1"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<canvas id="fx" aria-hidden="true"></canvas>
-<div id="pops" aria-hidden="true"></div>
-<div id="celebrate" role="status" aria-live="polite"></div>
 <nav class="tabbar" aria-label="Main">
   <a href="#round" data-nav="round" id="nav-round">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Round</a>
@@ -593,8 +554,13 @@ h3{margin:10px 0 6px}
 <script>
 (function(){
 "use strict";
+/* Fluid Run — one file (markup, CSS, this script). No build step.
+   Do not rename storage: ward-run-v1, ward-run-game-v1, ward-run-barcodes-v1.
+   Do not rename shared tables (ward_run_*). ?e2e=1 pins the day and blocks sync.
+   Order in this script: dates and reports, catalogues, game stats (stored, not shown),
+   barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.8.1";
+const VERSION = "1.9.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -722,7 +688,7 @@ const POW_CATALOG = [
   {code:"AHF7114", name:"Water for irrigation pour 10x1000"},
   {code:"AHB2026", name:"0.22% NaCl + 10% glucose 18x500"},
   {code:"AHB1174", name:"KCl 30mmol in 5% glucose 12x1000", kcl:true},
-  {code:"AHB6028", name:"5% glucose + 0.45% NaCl 12x1000"}, // 12/box confirmed by Gerard on 27 Nov 2026 from the real box. Do not apply a catalogue 18.
+  {code:"AHB6028", name:"5% glucose + 0.45% NaCl 12x1000"}, // 12 per box, confirmed from the real box on 27 Nov 2026. Do not apply a catalogue 18.
   {code:"AHB2543", name:"Plasma-Lyte 148 18x500"},
   {code:"AHB1064", name:"0.9% NaCl + 5% glucose 12x1000"},
   {code:"AHB6008", name:"KCl 10mmol in 0.29% NaCl 48x100", kcl:true},
@@ -791,9 +757,12 @@ let tickMemo = null;
 function uid(prefix){ return prefix + Math.random().toString(36).slice(2,8); }
 function slug(name){ return String(name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""); }
 
+function e2eMode(){
+  return /[?&]e2e=1(?:&|$)/.test(location.search);
+}
 function testIsoDay(){
   try{
-    if (!/[?&]e2e=1(?:&|$)/.test(location.search)) return null;
+    if (!e2eMode()) return null;
     const m = /[?&]day=(\d{4}-\d{2}-\d{2})/.exec(location.search);
     return m ? m[1] : null;
   }catch(e){ return null; }
@@ -876,11 +845,6 @@ function formatSydneyClock(ts){
     return dtf({timeZone:TZ, hour:"numeric", minute:"2-digit", hour12:true}).format(new Date(ts));
   }catch(e){ return ""; }
 }
-function siteLabel(id){
-  if (!id || id==="all") return "All sites";
-  const s = siteById(id);
-  return s ? s.name : "Site";
-}
 function entrySiteId(wid, e){
   if (e && e.siteId) return e.siteId;
   const w = wardById(wid);
@@ -912,14 +876,6 @@ function deliveredLines(e){
     return {codeId:l.codeId, code, name, label, qty, unit:lineUnit(l), movedFrom:l.movedFrom||null};
   }).filter(Boolean);
 }
-function fmtUnits(lines){
-  const by = {box:0, ea:0};
-  (lines||[]).forEach(l => { by[l.unit] = (by[l.unit]||0) + l.qty; });
-  const bits = [];
-  if (by.box) bits.push(by.box + " box");
-  if (by.ea) bits.push(by.ea + " ea");
-  return bits.join(", ") || "0";
-}
 function addUnits(a, b){
   return {box:(a.box||0)+(b.box||0), ea:(a.ea||0)+(b.ea||0)};
 }
@@ -927,12 +883,6 @@ function unitsOf(lines){
   const by = {box:0, ea:0};
   (lines||[]).forEach(l => { by[l.unit] = (by[l.unit]||0) + l.qty; });
   return by;
-}
-function fmtUnitBag(bag){
-  const bits = [];
-  if (bag.box) bits.push(bag.box + " box");
-  if (bag.ea) bits.push(bag.ea + " ea");
-  return bits.join(", ") || "0";
 }
 function emptySpend(){ return {packets:0, known:true, boxesOnly:0, pack:null, mixedPacks:false, packs:[]}; }
 function linePackSize(l){
@@ -1090,9 +1040,6 @@ function renderDayBlock(rep, showSite, withStatus){
   }).join("");
   return `<div class="rpt-day"><h3>${esc(title)}</h3>${wards}<div class="rpt-subtot"><span>Day total</span><span>${esc(formatSpend(rep.spend||spendOfLines((rep.wards||[]).flatMap(w=>w.lines||[]))))}</span></div></div>`;
 }
-function weekReports(monday, siteFilter){
-  return weekDates(monday, siteFilter).map(iso => dayReport(iso, siteFilter));
-}
 function reportLayoutLabel(layout){
   if (layout==="ward") return "By ward";
   if (layout==="grid" || layout==="day") return "Item × day";
@@ -1150,7 +1097,6 @@ function recordedOfLine(l){
   if (!Number.isFinite(q) || q<=0) return emptyRecorded();
   return (lineUnit(l)==="ea") ? {box:0, ea:q} : {box:q, ea:0};
 }
-function recordedHas(bag){ return !!bag && ((Number(bag.box)||0)>0 || (Number(bag.ea)||0)>0); }
 function recordedParts(bag){
   const box = bag && (Number(bag.box)||0);
   const ea = bag && (Number(bag.ea)||0);
@@ -1190,9 +1136,6 @@ function itemUnitRows(days){
     });
   });
   return [...map.values()].map(g => { g.spend = spendOfLines(g.lines); return g; }).sort((a,b) => String(a.code||a.label).localeCompare(String(b.code||b.label), undefined, {numeric:true}));
-}
-function formatGridCell(cell){
-  return formatRecorded(cell);
 }
 function wardGroups(days){
   const map = new Map();
@@ -1796,23 +1739,10 @@ function kclMark(c){ return (c && c.kcl) ? "<span class=\"kcl\">KCl</span>" : ""
 
 /* ===== v1.2.0 game layer: stored apart from the stock data (key ward-run-game-v1) ===== */
 const GSTORE = "ward-run-game-v1";
-const XP_WARD = 10, XP_LINE = 2, XP_LINE_CAP = 10, XP_FULL = 50, XP_ORDER = 20, XP_ORDER_EARLY = 10, XP_PB = 25;
+const XP_WARD = 10, XP_LINE = 2, XP_LINE_CAP = 10;
 const LEVEL_TITLES = ["Rookie","Runner","Trolley Pro","Ward Ace","Stock Star","Speed Demon","Round Master","Legend","Hall of Fame"];
-const BADGES = [
-  {id:"first-ward", ic:"🥇", name:"First Ward", how:"Finish your first ward"},
-  {id:"full-round", ic:"🏆", name:"Full Round", how:"Finish every ward on a round"},
-  {id:"speed-runner", ic:"⚡", name:"Speed Runner", how:"Beat your best round time"},
-  {id:"lucky-star", ic:"🍀", name:"Lucky Star", how:"Land a lucky 2× ward"},
-  {id:"on-fire", ic:"🔥", name:"On Fire", how:"3-day streak"},
-  {id:"week-warrior", ic:"💪", name:"Week Warrior", how:"10-day streak"},
-  {id:"order-ace", ic:"📨", name:"Order Ace", how:"Send an order before the cut-off"},
-  {id:"both-sites", ic:"🏥", name:"Two Sites", how:"Full round at both sites"},
-  {id:"century", ic:"💯", name:"Century", how:"100 wards done"},
-  {id:"level-5", ic:"👑", name:"Level 5", how:"Reach level 5"}
-];
 const REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 let G = null;
-let lastTap = null;
 let audioCtx = null;
 
 function gDefault(){ return {v:1, banked:0, bonus:{}, runs:{}, best:{}, badges:{}, sound:false, haptic:true, bestStreak:0, lastLevel:0, fresh:true}; }
@@ -1852,14 +1782,6 @@ function levelInfo(xp){
   const lo = xpForLevel(L), hi = xpForLevel(L+1);
   return {level:L, title:LEVEL_TITLES[Math.min(L-1, LEVEL_TITLES.length-1)], into:xp-lo, need:hi-lo, next:hi, pct:Math.round((xp-lo)/(hi-lo)*100)};
 }
-function todayXp(iso){
-  let xp = 0;
-  const r = S.rounds[iso];
-  if (r) Object.values(r.wards||{}).forEach(e => { if (isDone(e)) xp += wardXp(e); });
-  Object.values(S.trolley[iso]||{}).forEach(v => { if (v) xp += 1; });
-  Object.entries(G.bonus).forEach(([k,v]) => { if (k.split("|")[1]===iso) xp += Number(v)||0; });
-  return xp;
-}
 function closeoutDays(){
   return [...new Set((S.closeouts||[]).map(c => c && c.day).filter(Boolean))];
 }
@@ -1885,11 +1807,6 @@ function streakDays(){
   }
   return n;
 }
-function totalWardsDone(){
-  let n = 0;
-  Object.values(S.rounds||{}).forEach(r => Object.values(r.wards||{}).forEach(e => { if (isDone(e)) n++; }));
-  return n;
-}
 function runKey(iso, siteId){ return iso + "|" + siteId; }
 function runFor(iso, siteId){
   const k = runKey(iso, siteId);
@@ -1907,20 +1824,8 @@ function siteProgress(siteId, iso){
   const done = wards.filter(w => r && isDone(r.wards[w.id])).length;
   return {done, total:wards.length};
 }
-function fmtDur(ms){
-  if (!ms || ms < 0) return "—";
-  const m = Math.round(ms/60000);
-  if (m < 1) return "<1m";
-  if (m < 60) return m + "m";
-  return Math.floor(m/60) + "h " + String(m%60).padStart(2,"0") + "m";
-}
-function award(id){
-  if (G.badges[id]) return null;
-  G.badges[id] = zonedNow().iso;
-  return BADGES.find(b => b.id===id) || null;
-}
 
-/* ---- feedback: sound, vibration, floating XP, confetti, banner ---- */
+/* ---- feedback: optional tick sound and short haptic ---- */
 function sfx(kind){
   if (!G || !G.sound) return;
   try{
@@ -1948,148 +1853,7 @@ function buzz(p){
   if (!hapticOn()) return;
   try{ if (navigator.vibrate) navigator.vibrate(typeof p==="number" ? p : (p||12)); }catch(e){}
 }
-function floatText(text, cls){
-  const layer = document.getElementById("pops");
-  if (!layer) return;
-  const el = document.createElement("div");
-  el.className = "pop" + (cls ? " "+cls : "");
-  el.textContent = text;
-  const x = lastTap ? lastTap.x : window.innerWidth/2;
-  const y = lastTap ? lastTap.y : window.innerHeight/2;
-  el.style.left = Math.max(60, Math.min(window.innerWidth-60, x)) + "px";
-  el.style.top = Math.max(80, y) + "px";
-  layer.appendChild(el);
-  setTimeout(() => el.remove(), 1200);
-}
-function confetti(){
-  if (REDUCED) return;
-  const cv = document.getElementById("fx");
-  if (!cv || !cv.getContext) return;
-  const ctx = cv.getContext("2d");
-  const dpr = Math.min(2, window.devicePixelRatio||1);
-  cv.width = window.innerWidth*dpr; cv.height = window.innerHeight*dpr;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  const cols = ["#f59e0b","#ec4899","#7c3aed","#0d9488","#22c55e","#3b82f6","#fde047"];
-  const W = window.innerWidth, H = window.innerHeight;
-  const parts = Array.from({length:140}, () => ({
-    x: W/2 + (Math.random()-.5)*60, y: H*0.3,
-    vx: (Math.random()-.5)*12, vy: -Math.random()*11-4,
-    r: 4+Math.random()*5, c: cols[Math.floor(Math.random()*cols.length)],
-    a: Math.random()*6.28, va: (Math.random()-.5)*.3
-  }));
-  const t0 = performance.now();
-  (function frame(t){
-    const el = t - t0;
-    ctx.clearRect(0,0,W,H);
-    parts.forEach(p => {
-      p.vy += 0.28; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va;
-      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a);
-      ctx.globalAlpha = Math.max(0, 1 - el/2400);
-      ctx.fillStyle = p.c; ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2); ctx.restore();
-    });
-    if (el < 2400) requestAnimationFrame(frame); else ctx.clearRect(0,0,W,H);
-  })(t0);
-}
-let celebrateTimer = 0;
-function celebrate(icon, title, sub){
-  const el = document.getElementById("celebrate");
-  if (!el) return;
-  el.innerHTML = `<div class="big" aria-hidden="true">${esc(icon)}</div><h2>${esc(title)}</h2><p>${esc(sub||"")}</p><button type="button" data-act="celebrate-close">Nice!</button>`;
-  el.classList.add("show");
-  clearTimeout(celebrateTimer);
-  celebrateTimer = setTimeout(() => el.classList.remove("show"), 4500);
-}
-function afterXpChange(){
-  const info = levelInfo(totalXp());
-  const queue = [];
-  if (info.level > (G.lastLevel||1)){
-    queue.push(["⭐","Level " + info.level + "!", "You're now a " + info.title + "."]);
-    if (info.level >= 5){ const b = award("level-5"); if (b) queue.push([b.ic, "Badge: " + b.name, b.how]); }
-  }
-  G.lastLevel = Math.max(G.lastLevel||1, info.level);
-  const s = streakDays();
-  if (s > (G.bestStreak||0)) G.bestStreak = s;
-  if (s >= 3){ const b = award("on-fire"); if (b) queue.push([b.ic, "Badge: " + b.name, s + " days in a row."]); }
-  if (s >= 10){ const b = award("week-warrior"); if (b) queue.push([b.ic, "Badge: " + b.name, s + " days in a row."]); }
-  if (totalWardsDone() >= 100){ const b = award("century"); if (b) queue.push([b.ic, "Badge: " + b.name, b.how + "."]); }
-  gSave();
-  return queue;
-}
-function playQueue(queue, delay){
-  queue.forEach((q,i) => setTimeout(() => celebrate(q[0], q[1], q[2]), (delay||0) + i*2600));
-}
 
-/* ---- game hooks called from the stock actions ---- */
-function gameWardDone(wid){
-  const w = wardById(wid); if (!w) return;
-  const iso = zonedNow().iso;
-  const e = S.rounds[iso] && S.rounds[iso].wards[wid];
-  if (!isDone(e)) return;
-  let gain = wardXp(e);
-  const queue = [];
-  const lk = "lucky|" + iso + "|" + wid;
-  if (!(lk in G.bonus)){
-    const lucky = Math.random() < 0.12;
-    G.bonus[lk] = lucky ? gain : 0;
-    if (lucky){
-      gain *= 2;
-      const b = award("lucky-star");
-      setTimeout(() => { floatText("🍀 LUCKY 2×!", "gold"); sfx("lucky"); }, 350);
-      if (b) queue.push([b.ic, "Badge: " + b.name, "Lucky ward, double XP!"]);
-    }
-  }
-  floatText("+" + gain + " XP");
-  sfx("done"); buzz([12,40,18]);
-  { const b = award("first-ward"); if (b) queue.push([b.ic, "Badge: " + b.name, "First ward done. Keep rolling!"]); }
-  // Full round?
-  const p = siteProgress(w.siteId);
-  const run = runFor(iso, w.siteId);
-  if (p.total && p.done===p.total && !run.complete){
-    run.complete = true;
-    run.end = Date.now();
-    run.ms = run.start ? run.end - run.start : 0;
-    const site = siteById(w.siteId);
-    G.bonus["full|" + iso + "|" + w.siteId] = XP_FULL;
-    const streak = streakDays();
-    const sb = Math.min(50, 5*streak);
-    if (sb) G.bonus["streak|" + iso + "|" + w.siteId] = sb;
-    let sub = (site?site.name+" · ":"") + "+" + (XP_FULL+sb) + " XP" + (sb?" (incl. "+streak+"-day streak)":"");
-    const prev = G.best[w.siteId];
-    if (run.ms > 0){
-      sub += " · " + fmtDur(run.ms);
-      if (prev && run.ms < prev){
-        G.bonus["pb|" + iso + "|" + w.siteId] = XP_PB;
-        sub += " · NEW BEST! +" + XP_PB;
-        const b = award("speed-runner"); if (b) queue.push([b.ic, "Badge: " + b.name, "Beat your best by " + fmtDur(prev-run.ms) + "."]);
-      }
-      if (!prev || run.ms < prev) G.best[w.siteId] = run.ms;
-    }
-    const fr = award("full-round");
-    queue.unshift(["🏆","Round complete!", sub]);
-    if (fr) queue.push([fr.ic, "Badge: " + fr.name, fr.how + "."]);
-    const fullSites = new Set(Object.keys(G.runs).filter(k => G.runs[k].complete).map(k => k.split("|")[1]));
-    if (fullSites.size >= 2){ const b = award("both-sites"); if (b) queue.push([b.ic, "Badge: " + b.name, b.how + "."]); }
-    setTimeout(() => { confetti(); sfx("win"); buzz([30,60,30,60,80]); }, 150);
-  }
-  gSave();
-  playQueue(queue.concat(afterXpChange()), 300);
-}
-function gameOrderSent(z, siteId){
-  const k = z.iso + "|" + siteId;
-  const queue = [];
-  if (!(("order|" + k) in G.bonus)){
-    G.bonus["order|" + k] = XP_ORDER;
-    let gain = XP_ORDER;
-    if (isOrderDay(z) && beforeCutoff(z)){
-      G.bonus["early|" + k] = XP_ORDER_EARLY; gain += XP_ORDER_EARLY;
-      const b = award("order-ace"); if (b) queue.push([b.ic, "Badge: " + b.name, "Order in before the cut-off."]);
-    }
-    floatText("+" + gain + " XP");
-    sfx("done"); buzz([12,40,18]);
-  }
-  gSave();
-  playQueue(queue.concat(afterXpChange()), 300);
-}
 
 /* ---- views ---- */
 function ringSvg(done, total){
@@ -2115,27 +1879,6 @@ function renderHero(z){
       <div class="streakchip" title="Days with a finished round or a close-out. Weekends do not break the streak.">${streakDays()||0} day streak</div>
     </div>
   </section>`;
-}
-function renderTrophies(z){
-  const xp = totalXp();
-  const info = levelInfo(xp);
-  const got = BADGES.filter(b => G.badges[b.id]).length;
-  const bestLines = S.sites.map(s => `${esc(s.name)} ${esc(fmtDur(G.best[s.id]))}`).join(" · ");
-  const shelf = BADGES.map(b => {
-    const on = !!G.badges[b.id];
-    return `<div class="trophy${on?" got":""}" title="${esc(b.how)}"><div class="ic" aria-hidden="true">${b.ic}</div><b>${esc(b.name)}</b><small>${on?esc(shortDate(G.badges[b.id])):esc(b.how)}</small></div>`;
-  }).join("");
-  return `${renderHero(z)}
-    <div class="card"><h2>Your stats</h2>
-      <div class="statgrid">
-        <div class="stat"><b>${xp}</b><span>Total XP · Lv ${info.level}</span></div>
-        <div class="stat"><b>${streakDays()}🔥</b><span>Streak (best ${Math.max(G.bestStreak||0, streakDays())})</span></div>
-        <div class="stat"><b>${totalWardsDone()}</b><span>Wards done, all time</span></div>
-        <div class="stat"><b>${Object.values(G.runs).filter(r=>r.complete).length}</b><span>Full rounds (45 days)</span></div>
-      </div>
-      <p class="muted" style="margin:8px 0 0">Best round time: ${bestLines}. Weekends don't break your streak.</p>
-    </div>
-    <div class="card"><h2>Trophy shelf <span class="chip xp">${got}/${BADGES.length}</span></h2><div class="shelf">${shelf}</div></div>`;
 }
 
 /* ===== v1.2.0 stocktake: barcode scan, variance, manager export ===== */
@@ -2231,7 +1974,7 @@ function collectPushBarcodes(){
   return rows;
 }
 function gerardCatalogueCodes(){
-  /* Gerard's lists only. Never include the hidden Prabin area. */
+  /* POW and Children's catalogues only. The hidden trial area is not listed here. */
   const sites = [SITE_POW, SITE_CH];
   const out = [];
   const seen = new Set();
@@ -2467,12 +2210,6 @@ function pickForBarcode(raw, siteId, candidates, onCode){
 }
 
 /* ---- variance ---- */
-function stockVariance(c){
-  const par = Number(c.par)||0, n = Number(c.stock)||0;
-  if (par <= 0) return {status:"nopar", diff:0, expected:null, counted:n};
-  const diff = n - par;
-  return {status: diff<0 ? "short" : diff>0 ? "over" : "ok", diff, expected:par, counted:n};
-}
 function usualQty(wid, cid, beforeIso){
   let sum = 0, k = 0;
   Object.values(S.rounds).forEach(r => {
@@ -2497,32 +2234,6 @@ function varChip(v, kind){
   const label = v.status==="short" ? "Short" : v.status==="over" ? "Over" : "OK";
   const ref = kind==="ward" ? "usual " + v.expected : "par " + v.expected;
   return `<span class="var ${v.status}">${label}${v.status==="ok"?"":" "+signed(v.diff)}<small> · ${esc(ref)}</small></span>`;
-}
-function statusWord(v, kind){
-  if (v.status==="nopar") return kind==="ward" ? "No history" : "No par";
-  return v.status==="short" ? "Short" : v.status==="over" ? "Over" : "OK";
-}
-function varianceSummary(siteId, iso){
-  const store = {short:0, over:0, ok:0, nopar:0, shortUnits:0, overUnits:0};
-  siteCodes(siteId).forEach(c => {
-    const v = stockVariance(c);
-    store[v.status]++;
-    if (v.status==="short") store.shortUnits += -v.diff;
-    if (v.status==="over") store.overUnits += v.diff;
-  });
-  const r = S.rounds[iso];
-  const wards = S.wards.filter(w => w.siteId===siteId && w.enabled).sort((a,b)=>a.order-b.order).map(w => {
-    const e = r && r.wards[w.id];
-    const t = {ward:w, short:0, over:0, ok:0, nohist:0, lines:0};
-    ((e&&e.lines)||[]).forEach(l => {
-      if (!codeById(l.codeId)) return;
-      t.lines++;
-      const v = lineVariance(w.id, l, iso);
-      if (v.status==="nopar") t.nohist++; else t[v.status]++;
-    });
-    return t;
-  }).filter(t => t.lines);
-  return {store, wards};
 }
 function renderRemainingTable(siteId){
   const site = siteById(siteId);
@@ -2645,7 +2356,6 @@ function isPowPlaceholder(w){
   if (!w) return false;
   return POW_PLACEHOLDERS.some(p => p.id===w.id || String(w.name||"").toLowerCase()===p.name.toLowerCase());
 }
-function wardIsOnCall(w){ return !!(w && w.onCall); }
 function wardScheduledOn(w, dow){
   if (!w || w.enabled===false) return false;
   if (w.onCall) return false;
@@ -3234,10 +2944,6 @@ function shareSeedLocal(s){
   sh.status = navigator.onLine ? "pending" : "offline";
 }
 
-function shareActorMeta(){
-  const sh = ensureShare();
-  return {updated_at: shareNow(), device_id: sh.deviceId, actor: staffName() || null};
-}
 function shareTouchTick(day, wid, cid){
   if (shareApplying) return;
   const sh = ensureShare();
@@ -3433,6 +3139,7 @@ function renderSyncChip(){
 }
 
 async function shareRequest(method, path, body, extra){
+  if (e2eMode()) throw new Error("sync blocked");
   const headers = Object.assign({
     apikey: SHARE_ANON,
     Authorization: "Bearer " + SHARE_ANON,
@@ -3932,6 +3639,7 @@ async function sharePush(){
 }
 
 async function shareSync(){
+  if (e2eMode()) return;
   if (shareBusy){ shareAgain = true; return; }
   if (typeof navigator!=="undefined" && !navigator.onLine){
     setShareStatus("offline");
@@ -3965,6 +3673,7 @@ async function shareSync(){
   }
 }
 function shareKick(){
+  if (e2eMode()) return;
   if (typeof navigator!=="undefined" && !navigator.onLine){
     setShareStatus("offline");
     return;
@@ -3979,6 +3688,10 @@ function shareStart(){
   if (shareStarted) return;
   shareStarted = true;
   ensureShare();
+  if (e2eMode()){
+    setShareStatus("offline");
+    return;
+  }
   window.addEventListener("online", () => { setShareStatus("pending"); shareKick(); });
   window.addEventListener("offline", () => setShareStatus("offline"));
   document.addEventListener("visibilitychange", () => {
@@ -4139,12 +3852,6 @@ function rankedIds(bag, fallback){
   });
   (fallback||[]).forEach(id => { if (!ids.includes(id)) ids.push(id); });
   return ids;
-}
-function codesForWard(wardId, pop){
-  const w = wardById(wardId);
-  const sid = w ? w.siteId : currentSiteId();
-  const wardRank = rankedIds(pop.byWard[wardId]||{}, rankedIds(pop.bySite[sid]||pop.overall, codeOrder(sid)));
-  return wardRank.map(id => codeById(id)).filter(c => c && c.siteId===sid);
 }
 function wardHitBag(wardId, excludeIso){
   const bag = {};
@@ -4357,49 +4064,7 @@ function renderFluidPicker(w, used){
   `;
 }
 
-function codesForWardSections(wardId){
-  const w = wardById(wardId);
-  const sid = w ? w.siteId : currentSiteId();
-  const bag = wardHitBag(wardId, zonedNow().iso);
-  const popularIds = Object.keys(bag).filter(id => (bag[id].hits||0)>0 && codeById(id) && codeById(id).siteId===sid);
-  popularIds.sort((a,b) => (bag[b].hits||0)-(bag[a].hits||0) || String(bag[b].last||"").localeCompare(String(bag[a].last||"")) || a.localeCompare(b));
-  const seen = new Set(popularIds);
-  const popular = popularIds.map(codeById).filter(Boolean);
-  const rest = [];
-  codeOrder(sid).forEach(id => {
-    const c = codeById(id);
-    if (c && c.siteId===sid && !seen.has(c.id)){ seen.add(c.id); rest.push(c); }
-  });
-  siteCodes(sid).forEach(c => {
-    if (c && !seen.has(c.id)){ seen.add(c.id); rest.push(c); }
-  });
-  return {popular, rest};
-}
 
-function lastDeliveryDateFor(today, siteId){
-  let last = null;
-  S.orders.forEach(o => {
-    if (!o.sentAt) return;
-    if (siteId && o.siteId && o.siteId!==siteId) return;
-    const d = o.expectedDelivery;
-    if (d && d <= today && (!last || d > last)) last = d;
-  });
-  return last;
-}
-function usageSince(sinceIso, siteId){
-  const bag = {};
-  Object.values(S.rounds).forEach(round => {
-    if (sinceIso && round.date <= sinceIso) return;
-    Object.entries(round.wards||{}).forEach(([wid, entry]) => {
-      const ward = wardById(wid);
-      if (siteId && ward && ward.siteId !== siteId) return;
-      (entry.lines||[]).forEach(line => {
-        bag[line.codeId] = (bag[line.codeId]||0) + usageQty(line.qty);
-      });
-    });
-  });
-  return bag;
-}
 function defaultDelivery(iso, urgent){
   if (urgent) return addDays(iso, 1);
   const dow = dowOf(iso);
@@ -4521,11 +4186,6 @@ function suggestedOrderQty(siteId, c){
   if (!par) return "";
   return topUpBoxes(siteId, c);
 }
-function orderQtyValue(line){
-  if (!line || line.qty==="" || line.qty==null) return "";
-  const n = Number(line.qty);
-  return Number.isFinite(n) && n>=0 ? n : "";
-}
 function orderHasQty(line){
   const n = Number(line && line.qty);
   return Number.isFinite(n) && n>0;
@@ -4571,10 +4231,6 @@ function orderCatalogLines(siteId, prev){
   lines.forEach(l => (l.reason || (l.qty!=="" && l.qty!=null && Number(l.qty)>0) ? needs : rest).push(l));
   return needs.concat(rest);
 }
-function suggestOrder(siteId){
-  /* kept name: builds the To order list, most-used first, with empty qtys */
-  return {lines: orderCatalogLines(siteId, null)};
-}
 
 function isOrderDay(z){
   return (S.settings.orderWeekdays||[2,4]).includes(z.dow);
@@ -4619,9 +4275,52 @@ function parseRoute(){
 
 let keepScroll = false;
 let resumeScroll = null;
+let ohMemo = null;
+let renderTimer = 0;
 function render(opts){
+  clearTimeout(renderTimer);
+  renderTimer = 0;
   tickMemo = new Map();
-  try { return renderInner(opts); } finally { tickMemo = null; }
+  ohMemo = new Map();
+  try { return renderInner(opts); } finally { tickMemo = null; ohMemo = null; }
+}
+/* Number and date fields commit on blur. Replacing #view while that blur is
+   still running throws in Chrome ("Failed to set the 'innerHTML' property on
+   'Element' … blur event handler") and drops the tap that moved focus.
+   Wait until the blur/click turn has finished, then paint. */
+function renderSoon(){
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(() => {
+    renderTimer = 0;
+    const ae = document.activeElement;
+    const typing = ae && (ae.tagName==="INPUT" || ae.tagName==="TEXTAREA" || ae.tagName==="SELECT");
+    const token = typing ? {
+      id: ae.id || "",
+      act: (ae.dataset && ae.dataset.act) || "",
+      dataId: (ae.dataset && (ae.dataset.id || ae.dataset.cid)) || "",
+      site: (ae.dataset && ae.dataset.site) || "",
+      start: typeof ae.selectionStart==="number" ? ae.selectionStart : null,
+      end: typeof ae.selectionEnd==="number" ? ae.selectionEnd : null
+    } : null;
+    keepScroll = true;
+    render({keepScroll:true});
+    if (!token) return;
+    let next = token.id ? document.getElementById(token.id) : null;
+    if (!next && token.act){
+      next = Array.prototype.find.call(document.querySelectorAll("[data-act]"), (el) => {
+        if (!el.dataset || el.dataset.act!==token.act) return false;
+        const id = el.dataset.id || el.dataset.cid || "";
+        const site = el.dataset.site || "";
+        return id===token.dataId && site===token.site;
+      }) || null;
+    }
+    if (next && next.focus){
+      next.focus();
+      try{
+        if (token.start!=null && next.setSelectionRange) next.setSelectionRange(token.start, token.end==null ? token.start : token.end);
+      }catch(e){}
+    }
+  }, 0);
 }
 function renderInner(opts){
   parseRoute();
@@ -5030,9 +4729,6 @@ function ensureWardEntry(iso, wid){
   else if (w && !r.wards[wid].siteId) r.wards[wid].siteId = w.siteId;
   return r.wards[wid];
 }
-function linesMatch(a, b){
-  return a && b && a.codeId===b.codeId && lineUnit(a)===lineUnit(b);
-}
 function openLinesOn(iso, wid){
   const e = S.rounds[iso] && S.rounds[iso].wards[wid];
   const ticks = (S.trolley[iso]||{});
@@ -5340,36 +5036,6 @@ function closingBoxesFor(siteId, cid){
     if (row) return Number(row.box)||0;
   }
   return onHandBoxes(onHandUnits(siteId, cid));
-}
-function loadTrolleyRows(siteId, iso){
-  const sid = siteId || currentSiteId();
-  const bag = {};
-  const r = S.rounds[iso];
-  if (r){
-    Object.entries(r.wards||{}).forEach(([wid, e]) => {
-      const w = wardById(wid);
-      if (!w || w.siteId!==sid) return;
-      (e.lines||[]).forEach(l => {
-        if (!l || !l.codeId) return;
-        const c = codeById(l.codeId);
-        if (!c) return;
-        const key = l.codeId;
-        if (!bag[key]) bag[key] = {c, box:0, ea:0};
-        const n = qtyNum(l.qty);
-        if (n==null) return;
-        if (lineUnit(l)==="ea") bag[key].ea += n;
-        else bag[key].box += n;
-      });
-    });
-  }
-  const order = codeOrder(sid);
-  const rows = [];
-  const seen = new Set();
-  order.forEach(id => {
-    if (bag[id]){ rows.push(bag[id]); seen.add(id); }
-  });
-  Object.keys(bag).forEach(id => { if (!seen.has(id)) rows.push(bag[id]); });
-  return rows;
 }
 function loadTickKey(day, wid, cid){ return day+"|"+wid+"|"+cid; }
 function isTrolleyLoaded(day, wid, cid){
@@ -5846,11 +5512,15 @@ function deliveredOnDay(siteId, codeId, isoDay){
   return {box:(all.box||0)-(before.box||0), ea:(all.ea||0)-(before.ea||0)};
 }
 function onHandUnits(siteId, codeId){
+  const key = siteId + "|" + codeId;
+  if (ohMemo && ohMemo.has(key)) return ohMemo.get(key);
   const u = stockStartUnits(siteId, codeId);
   const d = deliveredSinceUnits(siteId, codeId);
   u.box = (u.box||0) - (d.box||0);
   u.ea = (u.ea||0) - (d.ea||0);
-  return normalizeUnits(u, packSize(codeById(codeId)));
+  const out = normalizeUnits(u, packSize(codeById(codeId)));
+  if (ohMemo) ohMemo.set(key, out);
+  return out;
 }
 function knownStockItem(siteId, c){
   const st = ensureStocktake(siteId);
@@ -6264,15 +5934,6 @@ function renderParStockSite(siteId, opts){
   const unusedBlock = renderUnusedGroup(siteId, "par", unused.map(c => parRow(c, true)).join(""), unused.length, !!(q && unusedMatch));
   const heading = (opts && opts.embedded) ? "" : `<h2>${esc(title)}</h2>`;
   return `<div class="card" data-par-site="${esc(siteId)}">${heading}${rows || (unused.length?"":'<div class="muted">No codes yet.</div>')}${unusedBlock}</div>`;
-}
-function renderParStock(){
-  return `<div class="card">
-    <h2>Par stock</h2>
-    <p class="muted">Set a par in whole boxes for each hospital. If on hand is at or below half of par, the Order tab flags the fluid and pre-fills a top-up to par. Leave par blank if you don’t use the fluid at that hospital. Changes are shared with both phones.</p>
-    ${renderParStockSite(SITE_POW)}
-    ${renderParStockSite(SITE_CH)}
-    ${prabinAreaOn()?renderParStockSite(SITE_PRABIN):""}
-  </div>`;
 }
 
 function ensureDraft(z){
@@ -7248,7 +6909,6 @@ document.addEventListener("click", (ev) => {
     }
     return;
   }
-  if (act==="celebrate-close"){ clearTimeout(celebrateTimer); document.getElementById("celebrate").classList.remove("show"); return; }
   if (act==="share-retry"){ shareKick(); return; }
   if (act==="set-staff-choice"){
     if (setStaffChoice(b.dataset.name)){
@@ -7310,10 +6970,6 @@ document.addEventListener("click", (ev) => {
     if (draft.counts) delete draft.counts[b.dataset.cid];
     save(); renderStay();
     return;
-  }
-  if (act==="game-reset"){
-    if (!confirm("Reset XP, badges and best times? Your stock data is not touched.")) return;
-    localStorage.removeItem(GSTORE); gLoad(); render(); toast("Game stats reset"); return;
   }
   if (act==="scan-ward"){
     const ward = wardById(b.dataset.wid); if (!ward) return;
@@ -7655,7 +7311,10 @@ document.addEventListener("change", (ev) => {
   if (act==="code-par"){
     const c = codeById(t.dataset.id); if (!c) return;
     setCodePar(c, t.value);
-    renderStay();
+    renderSoon();
+  }
+  if (act==="site-name"){
+    renderSoon();
   }
   if (act==="stock-delivery-code"){
     deliveryDraft(t.dataset.site || currentSiteId()).codeId = t.value;
@@ -7686,20 +7345,27 @@ document.addEventListener("input", (ev) => {
     if (!S.spotDraft[sid]) S.spotDraft[sid] = {picked:[], counts:{}};
     S.spotDraft[sid].counts[t.dataset.cid] = t.value;
     save();
-    /* Update variance label without a full re-render so the caret stays put. */
+    /* Update the variance label in place so the caret stays put. */
     const row = t.closest(".co-row");
     if (row){
       const n = t.value==="" ? null : Number(t.value);
       const c = codeById(t.dataset.cid);
       const u = c ? onHandUnits(sid, c.id) : null;
       const expBox = u ? onHandBoxes(u) : 0;
-      let el = row.querySelector(".var-ok, .var-short, .var-over, .muted:last-child");
-      /* rebuild last status node after the input */
-      const nodes = [...row.querySelectorAll("span, input")];
+      let span = row.querySelector(":scope > span");
+      if (!span){
+        span = document.createElement("span");
+        row.insertBefore(span, row.querySelector("button"));
+      }
+      if (n==null || !Number.isFinite(n)){
+        span.className = "muted";
+        span.textContent = "Enter a count";
+      } else {
+        const diff = n - expBox;
+        span.className = diff===0 ? "var-ok" : diff<0 ? "var-short" : "var-over";
+        span.textContent = diff===0 ? "Match" : ((diff>0?"+":"") + diff + " box");
+      }
     }
-    renderStay();
-    const inp = document.querySelector('input[data-act=spot-count][data-cid="'+t.dataset.cid+'"]');
-    if (inp){ inp.focus(); }
     return;
   }
   if (act==="filter-fluid"){
@@ -7770,7 +7436,7 @@ document.addEventListener("input", (ev) => {
   }
   if (act==="site-name"){
     const s = siteById(t.dataset.id); if (!s) return;
-    s.name = t.value; save(); render();
+    s.name = t.value; save();
   }
   if (act==="set-partner"){ S.settings.partnerName = t.value; save(); }
   if (act==="set-wa"){ S.settings.waNumber = t.value; save(); }
@@ -7813,7 +7479,7 @@ document.addEventListener("change", (ev) => {
       histRange = "day";
       histAnchor = v;
       if (route.page==="history" && route.day) location.hash = "history/" + v;
-      else render();
+      else renderSoon();
     }
   }
   if (t && t.dataset && t.dataset.act==="hist-export-month"){
@@ -7821,7 +7487,7 @@ document.addEventListener("change", (ev) => {
     if (/^\d{4}-\d{2}$/.test(v)){
       histRange = "month";
       histAnchor = v + "-01";
-      render();
+      renderSoon();
     }
   }
 });
@@ -7861,14 +7527,15 @@ window.addEventListener("hashchange", () => {
 window.addEventListener("pageshow", render);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState==="hidden") flushSave(); });
 window.addEventListener("pagehide", flushSave);
+let scrollSaveTimer = 0;
 window.addEventListener("scroll", () => {
   if (!S || !S.settings) return;
   S.settings.lastScroll = window.scrollY || document.documentElement.scrollTop || 0;
   S.settings.lastHash = (location.hash||"").replace(/^#/, "") || "round";
-  save();
+  clearTimeout(scrollSaveTimer);
+  scrollSaveTimer = setTimeout(() => { if (S) save(); }, 200);
 }, {passive:true});
 
-document.addEventListener("pointerdown", (ev) => { lastTap = {x:ev.clientX, y:ev.clientY}; }, true);
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 load();
 gLoad();
