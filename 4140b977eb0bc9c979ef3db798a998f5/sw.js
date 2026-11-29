@@ -1,5 +1,5 @@
-/* NFC Tags — cache the app shell so it works offline after the first visit. */
-const VERSION = 'nfc-tags-v0.1.0';
+/* Card Vault — cache the app shell so it works offline after the first visit. */
+const VERSION = 'card-vault-v0.2.0';
 const PRECACHE = [
   './',
   './index.html',

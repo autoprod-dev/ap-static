@@ -1,7 +1,7 @@
 {
-  "name": "NFC Tags",
-  "short_name": "NFC Tags",
-  "description": "Read and write ordinary NFC tags. This cannot copy keycards or fobs.",
+  "name": "Card Vault",
+  "short_name": "Card Vault",
+  "description": "Private encrypted vault for ordinary NFC tags and reference records of cards this phone cannot read. Cannot copy keycards or open doors.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

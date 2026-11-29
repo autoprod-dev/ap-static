@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#1e3a5f">
-<meta name="description" content="Read and write ordinary NFC tags. This cannot copy keycards or fobs.">
-<title>NFC Tags</title>
+<meta name="description" content="Private card vault. Read and write ordinary NFC tags. This cannot copy keycards, open doors or emulate a fob.">
+<title>Card Vault</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -15,119 +15,223 @@
 </head>
 <body>
 <div id="app">
-  <header class="topbar">
-    <div class="brand">
-      <img src="icons/icon-192.png" alt="" width="32" height="32">
-      <div>
-        <h1>NFC Tags</h1>
-        <p class="tagline">Ordinary tags only · private Autoprod tool</p>
-      </div>
+
+  <section id="view-setup" class="gate" hidden>
+    <div class="gate-card">
+      <img src="icons/icon-192.png" alt="" width="64" height="64">
+      <h1>Card Vault</h1>
+      <p>A private place on this phone for cards and tags you care about. Everything is encrypted with a PIN you set. Nothing is uploaded.</p>
+      <p class="note">This app cannot open doors, copy a keycard or make your phone act as a card. ID and key cards are for your reference only.</p>
+      <label for="setup-pin">Choose a PIN</label>
+      <input id="setup-pin" type="password" inputmode="numeric" autocomplete="new-password" minlength="4" maxlength="64" placeholder="At least 4 digits or characters">
+      <label for="setup-pin2">Type it again</label>
+      <input id="setup-pin2" type="password" inputmode="numeric" autocomplete="new-password" minlength="4" maxlength="64" placeholder="Repeat your PIN">
+      <p class="muted small">If you forget this PIN, the vault cannot be opened unless you have a backup file and that file’s PIN. There is no reset by email.</p>
+      <p id="setup-err" class="err" hidden></p>
+      <button type="button" id="setup-btn" class="btn primary xl">Create the vault</button>
     </div>
-  </header>
+  </section>
 
-  <nav class="tabs" aria-label="Main">
-    <button type="button" class="tab on" data-tab="check" aria-selected="true">Check</button>
-    <button type="button" class="tab" data-tab="write" aria-selected="false">Write</button>
-    <button type="button" class="tab" data-tab="library" aria-selected="false">Library</button>
-  </nav>
+  <section id="view-unlock" class="gate" hidden>
+    <div class="gate-card">
+      <img src="icons/icon-192.png" alt="" width="64" height="64">
+      <h1>Card Vault</h1>
+      <p>Enter your PIN to open the vault on this device.</p>
+      <label for="unlock-pin">PIN</label>
+      <input id="unlock-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="64" placeholder="Your PIN">
+      <p id="unlock-err" class="err" hidden></p>
+      <button type="button" id="unlock-btn" class="btn primary xl">Unlock</button>
+      <button type="button" id="unlock-import-btn" class="btn xl">Import a backup</button>
+      <button type="button" id="unlock-erase-btn" class="btn danger xl">Forgot PIN — erase this vault</button>
+    </div>
+  </section>
 
-  <main>
-    <section id="view-check" class="view" data-view="check">
-      <div id="cap-card" class="card cap" role="status"></div>
-
-      <details class="card limits" id="limits-box" open>
-        <summary>What this app can and cannot do</summary>
-        <div class="limits-body">
-          <h2>It can</h2>
-          <ul>
-            <li>Read ordinary NFC stickers and tags that store a link, some text, a contact card or Wi-Fi details (these are called NDEF tags).</li>
-            <li>Write those same kinds of records onto a blank, writable sticker or tag.</li>
-            <li>Keep a library of tags on this phone, and export or import that list.</li>
-          </ul>
-          <h2>It cannot</h2>
-          <ul>
-            <li>Copy, clone or emulate a card or fob. Your phone cannot stand in for a keycard.</li>
-            <li>Read most office or hotel keycards. Those are usually encrypted, or use a type Chrome cannot open.</li>
-            <li>Read most car keys or many door fobs. Those often use a different radio (125 kHz) that phones do not support.</li>
-            <li>Work on iPhone. Apple does not let websites use NFC this way.</li>
-          </ul>
+  <section id="view-app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon-192.png" alt="" width="32" height="32">
+        <div>
+          <h1>Card Vault</h1>
+          <p class="tagline">Encrypted on this device · cannot open doors</p>
         </div>
-      </details>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="lock-now-btn" class="icon-btn" aria-label="Lock now">Lock</button>
+        <button type="button" id="settings-btn" class="icon-btn" aria-label="Settings">Settings</button>
+      </div>
+    </header>
 
-      <div class="scan-panel card">
-        <button type="button" id="check-btn" class="btn primary xl">Check a card or tag</button>
-        <p class="hint" id="check-hint">Hold the card, fob or sticker against the back of your phone, near the top. Keep it still for a couple of seconds.</p>
+    <nav class="tabs" aria-label="Main">
+      <button type="button" class="tab on" data-tab="cards" aria-selected="true">Cards</button>
+      <button type="button" class="tab" data-tab="check" aria-selected="false">Check</button>
+      <button type="button" class="tab" data-tab="write" aria-selected="false">Write</button>
+    </nav>
+
+    <main>
+      <section id="view-cards" class="view" data-view="cards">
+        <p class="note">ID and key cards are kept for your reference only. This app cannot open doors or copy a secure card.</p>
+        <div class="row-btns">
+          <button type="button" id="add-scan-btn" class="btn primary xl">Scan a card or tag</button>
+          <button type="button" id="add-manual-btn" class="btn xl">Add without a scan</button>
+        </div>
+        <div id="cap-card" class="card cap" role="status"></div>
         <div id="scan-status" class="scan-status" hidden></div>
-      </div>
+        <div id="scan-result" class="result" hidden></div>
+        <p class="muted" id="cards-empty">No cards saved yet. Scan an ordinary NFC tag, or add a keycard or fob by name and photo if this phone cannot read it.</p>
+        <ul id="cards-list" class="card-list" hidden></ul>
+      </section>
 
-      <div id="check-result" class="result" hidden></div>
-    </section>
+      <section id="view-check" class="view" data-view="check" hidden>
+        <div class="card">
+          <h2 class="card-title">Check a card</h2>
+          <p>Tap a card or tag to see whether it matches one already in your vault. A match only means the readable details look the same. It does not open a door.</p>
+          <button type="button" id="check-btn" class="btn primary xl">Tap a card to check it</button>
+          <p class="hint">Hold it against the back of your phone, near the top. Keep it still for a couple of seconds.</p>
+          <div id="check-status" class="scan-status" hidden></div>
+        </div>
+        <div id="check-result" class="result" hidden></div>
+        <details class="card limits">
+          <summary>Why secure cards can’t be copied</summary>
+          <div class="limits-body">
+            <p>Chrome on Android can only read ordinary NDEF tags (links, notes, contact cards and Wi-Fi stickers). Most office and hotel keycards are encrypted, or use a type the browser cannot open. Many door fobs and car keys use a different radio (125 kHz) that phones cannot hear. This app cannot clone, emulate or act as a card.</p>
+          </div>
+        </details>
+      </section>
 
-    <section id="view-write" class="view" data-view="write" hidden>
-      <div class="card">
-        <h2 class="card-title">Write a blank tag</h2>
-        <p class="muted">This overwrites a writable NFC sticker or tag. It will not work on a locked keycard, a car key or most door fobs.</p>
-        <label for="write-kind">What to write</label>
-        <select id="write-kind">
-          <option value="text">Text</option>
-          <option value="url">Link (URL)</option>
-          <option value="contact">Contact card</option>
-          <option value="wifi">Wi-Fi details</option>
-        </select>
-
-        <div id="fields-text" class="fields">
-          <label for="text-value">Text</label>
-          <textarea id="text-value" rows="3" placeholder="A short note"></textarea>
-        </div>
-        <div id="fields-url" class="fields" hidden>
-          <label for="url-value">Link</label>
-          <input id="url-value" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com">
-        </div>
-        <div id="fields-contact" class="fields" hidden>
-          <label for="contact-name">Name</label>
-          <input id="contact-name" type="text" autocomplete="name" placeholder="Name">
-          <label for="contact-tel">Phone</label>
-          <input id="contact-tel" type="tel" autocomplete="tel" placeholder="Phone">
-          <label for="contact-email">Email</label>
-          <input id="contact-email" type="email" autocomplete="email" placeholder="Email">
-        </div>
-        <div id="fields-wifi" class="fields" hidden>
-          <label for="wifi-ssid">Network name (SSID)</label>
-          <input id="wifi-ssid" type="text" autocomplete="off" placeholder="Network name">
-          <label for="wifi-sec">Security</label>
-          <select id="wifi-sec">
-            <option value="wpa2">WPA2 / WPA3 (password)</option>
-            <option value="open">Open (no password)</option>
+      <section id="view-write" class="view" data-view="write" hidden>
+        <div class="card">
+          <h2 class="card-title">Write my own tag</h2>
+          <p class="muted">This overwrites a blank, writable NFC sticker (for example an NTAG). It will not work on a locked keycard, a car key or most door fobs.</p>
+          <label for="write-kind">What to write</label>
+          <select id="write-kind">
+            <option value="text">Text</option>
+            <option value="url">Link (URL)</option>
+            <option value="contact">Contact card</option>
+            <option value="wifi">Wi-Fi details</option>
           </select>
-          <label for="wifi-pass">Password</label>
-          <input id="wifi-pass" type="password" autocomplete="off" placeholder="Password">
-          <p class="muted small">If you later save this to your library, the password is stored on this device only.</p>
+          <div id="fields-text" class="fields">
+            <label for="text-value">Text</label>
+            <textarea id="text-value" rows="3" placeholder="A short note"></textarea>
+          </div>
+          <div id="fields-url" class="fields" hidden>
+            <label for="url-value">Link</label>
+            <input id="url-value" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com">
+          </div>
+          <div id="fields-contact" class="fields" hidden>
+            <label for="contact-name">Name</label>
+            <input id="contact-name" type="text" autocomplete="name" placeholder="Name">
+            <label for="contact-tel">Phone</label>
+            <input id="contact-tel" type="tel" autocomplete="tel" placeholder="Phone">
+            <label for="contact-email">Email</label>
+            <input id="contact-email" type="email" autocomplete="email" placeholder="Email">
+          </div>
+          <div id="fields-wifi" class="fields" hidden>
+            <label for="wifi-ssid">Network name (SSID)</label>
+            <input id="wifi-ssid" type="text" autocomplete="off" placeholder="Network name">
+            <label for="wifi-sec">Security</label>
+            <select id="wifi-sec">
+              <option value="wpa2">WPA2 / WPA3 (password)</option>
+              <option value="open">Open (no password)</option>
+            </select>
+            <label for="wifi-pass">Password</label>
+            <input id="wifi-pass" type="password" autocomplete="off" placeholder="Password">
+            <p class="muted small">If you later save this in the vault, the password is stored encrypted on this device only.</p>
+          </div>
+          <label class="check-row"><input type="checkbox" id="write-save"> Also save this in the vault</label>
+          <label class="check-row warn-row"><input type="checkbox" id="write-lock"> Make this tag read-only (cannot be undone)</label>
+          <p class="muted small">Read-only is permanent. You will be asked to confirm twice. Do not use this on a tag you may want to change later.</p>
+          <button type="button" id="write-btn" class="btn primary xl">Write to a tag</button>
+          <p class="hint">After you tap Write, hold a blank writable tag against the back of your phone, near the top, until Chrome finishes.</p>
+          <div id="write-status" class="scan-status" hidden></div>
         </div>
+        <div id="write-result" class="result" hidden></div>
+      </section>
 
-        <label class="check-row"><input type="checkbox" id="write-save"> Also save this to my library</label>
-        <button type="button" id="write-btn" class="btn primary xl">Write to a tag</button>
-        <p class="hint">After you tap Write, hold a blank writable tag against the back of your phone, near the top, until Chrome finishes.</p>
-        <div id="write-status" class="scan-status" hidden></div>
-      </div>
-      <div id="write-result" class="result" hidden></div>
-    </section>
-
-    <section id="view-library" class="view" data-view="library" hidden>
-      <div class="lib-toolbar">
-        <h2 class="card-title">Saved tags</h2>
-        <div class="lib-actions">
-          <button type="button" id="export-btn" class="btn">Export</button>
-          <button type="button" id="import-btn" class="btn">Import</button>
-          <input type="file" id="import-file" accept="application/json,.json" hidden>
+      <section id="view-settings" class="view" data-view="settings" hidden>
+        <div class="card">
+          <h2 class="card-title">Settings</h2>
+          <p class="muted">The vault stays on this device. Nothing is sent to the cloud.</p>
+          <label for="idle-mins">Lock after inactivity</label>
+          <select id="idle-mins">
+            <option value="60000">1 minute</option>
+            <option value="120000" selected>2 minutes</option>
+            <option value="300000">5 minutes</option>
+            <option value="600000">10 minutes</option>
+          </select>
+          <div class="row-btns tight">
+            <button type="button" id="export-btn" class="btn xl">Export encrypted backup</button>
+            <button type="button" id="import-btn" class="btn xl">Import a backup</button>
+            <button type="button" id="change-pin-btn" class="btn xl">Change PIN</button>
+            <button type="button" id="settings-erase-btn" class="btn danger xl">Erase the vault on this device</button>
+          </div>
+          <p class="muted small">Backups are encrypted with your PIN. Keep the file somewhere safe that only you can reach.</p>
         </div>
-      </div>
-      <p class="muted" id="lib-empty">Nothing saved yet. After a successful read, or when you write a tag, you can save it here. The list stays on this device.</p>
-      <ul id="lib-list" class="lib-list" hidden></ul>
-    </section>
-  </main>
+        <div class="card limits">
+          <h2 class="card-title">Limits</h2>
+          <p>This app can read and write ordinary NDEF tags, and keep a reference record (name, type, notes and optional photos) for cards it cannot read. It cannot copy, clone or emulate a card or fob, and it cannot open doors.</p>
+        </div>
+        <p class="foot-in">Private Autoprod tool · v0.2.0</p>
+      </section>
 
-  <p class="foot">Private Autoprod tool · v0.1.0 · nothing is uploaded</p>
+      <section id="view-editor" class="view" data-view="editor" hidden>
+        <div class="card">
+          <h2 class="card-title" id="editor-title">Save a card</h2>
+          <p id="editor-banner" class="note" hidden></p>
+          <label for="card-name">Name</label>
+          <input id="card-name" type="text" maxlength="80" placeholder="For example Front door fob">
+          <label for="card-type">Type</label>
+          <select id="card-type">
+            <option value="nfc-sticker">NFC sticker or tag</option>
+            <option value="id-card">ID card (reference only)</option>
+            <option value="key-card">Key card (cannot open doors)</option>
+            <option value="door-fob">Door fob (cannot open doors)</option>
+            <option value="other">Other</option>
+          </select>
+          <label for="card-notes">Notes</label>
+          <textarea id="card-notes" rows="3" placeholder="Anything you want to remember"></textarea>
+          <div class="photo-row">
+            <div class="photo-field">
+              <p class="photo-lab">Front photo (optional)</p>
+              <img id="photo-front-preview" class="photo-preview" alt="Front preview" hidden>
+              <div class="row-btns tight">
+                <button type="button" class="btn" id="photo-front-btn">Add front photo</button>
+                <button type="button" class="btn" id="photo-front-clear" hidden>Remove</button>
+              </div>
+              <input id="photo-front" type="file" accept="image/*" capture="environment" hidden>
+            </div>
+            <div class="photo-field">
+              <p class="photo-lab">Back photo (optional)</p>
+              <img id="photo-back-preview" class="photo-preview" alt="Back preview" hidden>
+              <div class="row-btns tight">
+                <button type="button" class="btn" id="photo-back-btn">Add back photo</button>
+                <button type="button" class="btn" id="photo-back-clear" hidden>Remove</button>
+              </div>
+              <input id="photo-back" type="file" accept="image/*" capture="environment" hidden>
+            </div>
+          </div>
+          <div id="editor-scan" class="scan-meta" hidden></div>
+          <p class="muted small">Photos and notes are encrypted on this device with your PIN. This record cannot be used to open a door.</p>
+          <p id="editor-err" class="err" hidden></p>
+          <div class="row-btns tight">
+            <button type="button" id="editor-save" class="btn primary xl">Save in the vault</button>
+            <button type="button" id="editor-cancel" class="btn xl">Cancel</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </section>
 </div>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title"></h2>
+    <p id="modal-body"></p>
+    <div id="modal-fields" hidden></div>
+    <p id="modal-err" class="err" hidden></p>
+    <div class="row-btns tight" id="modal-actions"></div>
+  </div>
+</div>
+<input type="file" id="backup-file" accept="application/json,.json" hidden>
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="app.js"></script>
 </body>
