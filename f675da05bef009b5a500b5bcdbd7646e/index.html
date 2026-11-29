@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<!--! Achiever by Autoprod. © 2026 Autoprod. All rights reserved. Not for resale or redistribution. -->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F0E6">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="author" content="Autoprod">
+<meta name="application-name" content="Achiever">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Achiever">
+<meta name="description" content="Achiever by Autoprod: speak or type a goal and get a step-by-step plan that favours success, speed and, where money is involved, the highest return, with as little of your labour as possible.">
+<title>Achiever by Autoprod</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+
+:root{
+  --paper:#F7F0E6; --paper2:#FFFDF8; --card:#FFFFFF; --ink:#1E2A24; --ink-soft:#5E6B64; --line:#E4D8C6;
+  --accent:#1F6B56; --accent-dark:#155445; --accent-bg:#DCEEE7; --accent-ink:#0E3B30;
+  --gold:#9A6B16; --gold-bg:#F8EED6;
+  --you:#C45C2A; --you-bg:#FBE6D8;
+  --ok:#2F7D58; --ok-bg:#E3F3EB; --warn:#9A5B12; --warn-bg:#FBF0D6; --risk:#9B2C2C; --risk-bg:#F9E1E1;
+  --info:#2C557A; --info-bg:#E3EEF7;
+  --shadow-sm:0 1px 2px rgba(30,42,36,.06); --shadow-md:0 6px 20px rgba(30,42,36,.09);
+  --radius:16px; --foot-h:40px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-head:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(var(--foot-h) + env(safe-area-inset-bottom) + 28px);min-height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--font-head);letter-spacing:-.01em;margin:0;font-weight:700}
+.hidden{display:none !important}
+.wrap{max-width:430px;margin:0 auto;padding:16px 16px 8px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.logo{width:48px;height:48px;border-radius:14px;background:var(--accent);color:#fff;display:grid;place-items:center;flex:0 0 auto;box-shadow:var(--shadow-sm)}
+.logo svg{width:28px;height:28px;display:block}
+.brand h1{font-size:24px;line-height:1.1}
+.brand .sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px;font-weight:600}
+.lede{font-size:14px;line-height:1.4;color:var(--ink-soft);margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-sm);margin-bottom:14px}
+.lbl{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
+.hint{font-weight:500;color:var(--ink-soft);font-size:12.5px}
+.goal-box{position:relative}
+textarea,input[type=text],input[type=date],input[type=number],select{
+  width:100%;border:1.5px solid var(--line);background:var(--paper2);border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px;outline:none;transition:border-color .12s;appearance:none
+}
+textarea{min-height:90px;resize:vertical;padding-right:56px;line-height:1.4}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);background:#fff}
+.mic{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:12px;background:var(--accent-bg);color:var(--accent-dark);display:grid;place-items:center}
+.mic svg{width:22px;height:22px}
+.mic:hover,.mic:focus-visible{background:var(--accent);color:#fff}
+.mic[aria-pressed="true"]{background:#9B2C2C;color:#fff;animation:pulse 1.1s ease-in-out infinite}
+.mic.is-unavailable{opacity:.72}
+
+@keyframes pulse{50%{transform:scale(.96)}}
+.mic-status{min-height:0;font-size:13px;color:var(--ink-soft);margin:4px 2px 0;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields{display:grid;gap:8px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{border:1.5px solid var(--line);background:var(--paper2);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;min-height:36px;color:var(--ink-soft)}
+.chip[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent-ink)}
+.btn{border:0;border-radius:14px;min-height:52px;padding:12px 18px;font-weight:700;font-size:16px;background:var(--accent);color:#fff;box-shadow:var(--shadow-sm)}
+.btn:hover{background:var(--accent-dark)}
+.btn:active{transform:scale(.98)}
+.btn.block{width:100%}
+.btn.ghost{background:transparent;color:var(--accent-dark);border:1.5px solid var(--line);box-shadow:none}
+.btn.ghost:hover{background:var(--accent-bg)}
+.btn.sm{min-height:42px;padding:8px 12px;font-size:14px;border-radius:11px}
+.btn.danger{background:transparent;color:var(--risk);border:1.5px solid #E7B6B6;box-shadow:none}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.err{color:var(--risk);font-size:14px;font-weight:600;margin-top:8px;min-height:1em}
+.muted{color:var(--ink-soft);font-size:13.5px}
+.small{font-size:13px}
+.grouphd{font-size:13px;font-weight:700;color:var(--ink-soft);margin:18px 4px 8px;text-transform:uppercase;letter-spacing:.04em}
+.saved{display:flex;flex-direction:column;gap:8px}
+.saved-item{display:flex;align-items:flex-start;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;width:100%;box-shadow:var(--shadow-sm)}
+.saved-item .t{font-weight:700;font-size:15px;line-height:1.3}
+.saved-item .m{font-size:12.5px;color:var(--ink-soft);margin-top:3px}
+.back{border:0;background:transparent;color:var(--accent-dark);font-weight:700;padding:0 0 10px;min-height:40px;display:inline-flex;align-items:center;gap:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;letter-spacing:.01em;background:var(--accent-bg);color:var(--accent-ink)}
+.mode-note{font-size:13px;color:var(--ink-soft);margin:8px 0 0;line-height:1.4}
+.summary{font-size:15px;margin:10px 0 0}
+.today{background:linear-gradient(180deg,#F4FFF9 0%,#fff 70%);border-color:#C5E4D6}
+.today h2{font-size:20px;margin-bottom:4px}
+.today ol{margin:10px 0 0;padding:0 0 0 1.15rem}
+.today li{margin:0 0 10px;padding-left:2px}
+.today li:last-child{margin-bottom:0}
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.prog > span{display:block;height:100%;background:var(--accent);border-radius:99px;width:0;transition:width .25s}
+.step{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.step.done .step-title{text-decoration:line-through;color:var(--ink-soft)}
+.step input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
+.step-title{font-weight:700;font-size:15px;line-height:1.3}
+.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;border-radius:999px;padding:3px 8px;margin:0 0 5px}
+.tag.automate{background:var(--accent-bg);color:var(--accent-ink)}
+.tag.delegate{background:var(--gold-bg);color:#6B4A0B}
+.tag.you{background:var(--you-bg);color:#8A3512}
+.who,.next,.when{font-size:13.5px;margin-top:4px}
+.who strong,.next strong,.when strong{font-weight:700}
+.timeline,.miles,.risks{list-style:none;margin:0;padding:0}
+.timeline li,.miles li,.risks li{position:relative;padding:0 0 12px 18px;border-left:2px solid var(--line);margin-left:7px}
+.timeline li:last-child,.miles li:last-child,.risks li:last-child{padding-bottom:0;border-left-color:transparent}
+.timeline li::before,.miles li::before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.miles li::before{background:var(--gold)}
+.t-when{font-size:12px;font-weight:800;color:var(--accent-dark);text-transform:uppercase;letter-spacing:.03em}
+.odds-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.odds-val{font-family:var(--font-head);font-size:28px;font-weight:700;color:var(--accent-dark)}
+.meter{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.meter > span{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--accent));border-radius:99px}
+.risks li::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--risk)}
+.banner{border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.banner.info{background:var(--info-bg);color:var(--info)}
+.banner.warn{background:var(--warn-bg);color:var(--warn)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--foot-h) + env(safe-area-inset-bottom) + 14px);background:#1E2A24;color:#fff;border-radius:12px;padding:11px 16px;font-size:14.5px;font-weight:600;z-index:90;box-shadow:var(--shadow-md);max-width:92vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+footer#apCopyright{position:fixed;left:0;right:0;bottom:0;min-height:var(--foot-h);padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#EFE4D4;color:#5D5246;font-size:11px;line-height:1.3;text-align:center;z-index:41;display:flex;align-items:center;justify-content:center}
+.disclaimer{font-size:12px;color:var(--ink-soft);margin:8px 2px 16px;text-align:center}
+@media print{
+  body{background:#fff;padding:0;color:#000}
+  .no-print,.mic,footer#apCopyright,.toast,.back{display:none !important}
+  .wrap{max-width:none;padding:0}
+  .card{break-inside:avoid;box-shadow:none}
+  .print-foot{display:block !important;margin-top:24px;font-size:11px;color:#444;text-align:center}
+}
+.print-foot{display:none}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M6 24 L16 7 L26 24" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M11.5 18 H20.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M16 13 V24.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand">
+      <h1>Achiever</h1>
+      <div class="sub">An Autoprod product · v1.1.0</div>
+    </div>
+  </header>
+
+  <section id="view-home">
+    <p class="lede">Speak or type a goal. Achiever builds a step-by-step plan for the highest chance of success, in the shortest realistic time — and the most money when money is involved, even if the path is hard. Most steps are automated or delegated, so your labour stays low.</p>
+
+    <div class="card">
+      <label class="lbl" for="goalInput">What do you want to achieve?</label>
+      <div class="goal-box">
+        <textarea id="goalInput" maxlength="500" placeholder="e.g. Save $11,000 for a family holiday in 6 months"></textarea>
+        <button type="button" class="mic" id="micBtn" aria-pressed="false" title="Speak your goal" aria-label="Speak your goal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/>
+            <path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/>
+          </svg>
+        </button>
+      </div>
+      <div class="mic-status" id="micStatus" aria-live="polite"></div>
+
+      <div class="lbl" style="margin-top:12px">Goal type <span class="hint">detected from your words — change it if it is wrong</span></div>
+      <div class="chips" id="typeChips" role="group" aria-label="Goal type"></div>
+
+      <div class="fields">
+        <div class="grid2">
+          <div>
+            <label class="lbl" for="deadline">Target date <span class="hint">optional</span></label>
+            <input type="date" id="deadline" autocomplete="off">
+          </div>
+          <div>
+            <label class="lbl" for="hours">Hours a week <span class="hint">optional</span></label>
+            <input type="number" id="hours" min="0" max="80" step="0.5" inputmode="decimal" placeholder="e.g. 6">
+          </div>
+        </div>
+        <div>
+          <label class="lbl" for="budget">Budget you can put towards this <span class="hint">optional, Australian dollars</span></label>
+          <input type="number" id="budget" min="0" step="1" inputmode="numeric" placeholder="e.g. 500">
+        </div>
+      </div>
+
+      <button type="button" class="btn block" id="buildBtn" style="margin-top:16px">Build my plan</button>
+      <div class="err" id="homeErr"></div>
+    </div>
+
+    <div id="savedWrap" class="hidden">
+      <div class="grouphd">Saved goals</div>
+      <div class="saved" id="savedList"></div>
+    </div>
+    <p class="disclaimer">Plans are built on this phone and stay on this phone. Achiever is a planning tool, not financial, legal or medical advice.</p>
+  </section>
+
+  <section id="view-plan" class="hidden">
+    <button type="button" class="back no-print" id="backBtn">&larr; All goals</button>
+    <div class="card" id="planHead"></div>
+    <div class="card today" id="first3"></div>
+    <div class="card" id="stepsCard"></div>
+    <div class="card" id="timelineCard"></div>
+    <div class="card" id="milesCard"></div>
+    <div class="card" id="oddsCard"></div>
+    <div class="actions no-print">
+      <button type="button" class="btn ghost sm" id="copyBtn">Copy</button>
+      <button type="button" class="btn ghost sm" id="shareBtn">Share</button>
+      <button type="button" class="btn ghost sm" id="printBtn">Print</button>
+    </div>
+    <button type="button" class="btn block no-print" id="aiBtn">Get a sharper AI plan</button>
+    <p class="muted no-print" id="aiNote" style="margin:8px 2px 12px">Copies a ready-made prompt you can paste into ChatGPT, Claude, Gemini or any other AI chat. Achiever does not call a live AI itself.</p>
+    <div class="actions no-print" style="grid-template-columns:1fr 1fr">
+      <button type="button" class="btn ghost sm" id="rebuildBtn">Rebuild plan</button>
+      <button type="button" class="btn danger sm" id="deleteBtn">Delete goal</button>
+    </div>
+    <p class="print-foot">© 2026 Autoprod. All rights reserved. Achiever by Autoprod.</p>
+  </section>
+</div>
+
+<footer id="apCopyright">© 2026 Autoprod. All rights reserved.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+
+'use strict';
+const STORE = 'autoprod.achiever.v1';
+const TZ = 'Australia/Sydney';
+const TYPES = [
+  { id:'savings', label:'Savings' },
+  { id:'income', label:'Income' },
+  { id:'business', label:'Side business' },
+  { id:'fitness', label:'Fitness' },
+  { id:'career', label:'Career' },
+  { id:'learning', label:'Learning' },
+  { id:'other', label:'Other' }
+];
+const DEFAULT_HOURS = { savings:2, income:8, business:8, fitness:4, career:5, learning:5, other:4 };
+const $ = id => document.getElementById(id);
+let state = { v:1, goals:[], currentId:null };
+let selectedType = null;
+let rec = null;
+let listening = false;
+let toastTimer = 0;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+function todayISO(){
+  return new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
+function nowMs(){ return Date.now(); }
+function parseISO(s){ if(!s) return null; const [y,m,d] = s.split('-').map(Number); if(!y||!m||!d) return null; return new Date(y,m-1,d); }
+function fmtDate(iso){
+  if(!iso) return '';
+  const d = parseISO(iso);
+  if(!d) return iso;
+  return new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric'}).format(d);
+}
+function fmtMoney(n, cents){
+  if(n == null || !isFinite(n)) return '';
+  const hasCents = !!cents || Math.abs(n % 1) > 0.001;
+  const opt = { style:'currency', currency:'AUD', maximumFractionDigits: hasCents ? 2 : 0, minimumFractionDigits: hasCents ? 2 : 0 };
+  return new Intl.NumberFormat('en-AU', opt).format(n);
+}
+function addMonths(iso, months){
+  const d = parseISO(iso) || parseISO(todayISO());
+  const day = d.getDate();
+  d.setMonth(d.getMonth() + months);
+  if(d.getDate() !== day) d.setDate(0);
+  return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+}
+function addDays(iso, days){
+  const d = parseISO(iso) || parseISO(todayISO());
+  d.setDate(d.getDate() + days);
+  return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+}
+function daysBetween(a,b){
+  const A = parseISO(a), B = parseISO(b);
+  if(!A||!B) return null;
+  return Math.round((B-A)/86400000);
+}
+function weeksBetween(a,b){ const d = daysBetween(a,b); return d==null?null:Math.max(1, Math.round(d/7)); }
+function monthsBetween(a,b){ const d = daysBetween(a,b); return d==null?null:Math.max(1, Math.round(d/30.44)); }
+function num(v){ const n = Number(v); return isFinite(n) ? n : null; }
+function titleCase(s){ return String(s||'').replace(/\s+/g,' ').trim(); }
+
+const WORDS = { a:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12 };
+
+function extractMoney(text){
+  const t = ' ' + text + ' ';
+  const found = [];
+  const re = /(?:A\$|AU\$|\$)\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s*(k|m)?|\b(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(k)?\s*(?:dollars|bucks)\b|\b(\d+(?:\.\d+)?)\s*k\b/gi;
+  let m;
+  while((m = re.exec(t))){
+    let val=0, cad=null;
+    if(m[1]){
+      val = parseFloat(m[1].replace(/,/g,''));
+      if(m[2]) val += parseFloat('0.'+m[2]);
+      if((m[3]||'').toLowerCase()==='k') val *= 1000;
+      if((m[3]||'').toLowerCase()==='m') val *= 1e6;
+    } else if(m[4]){
+      val = parseFloat(m[4].replace(/,/g,''));
+      if((m[5]||'').toLowerCase()==='k') val *= 1000;
+    } else if(m[6]){
+      val = parseFloat(m[6]) * 1000;
+    }
+    const after = t.slice(m.index + m[0].length, m.index + m[0].length + 28).toLowerCase();
+    const cm = after.match(/^\s*(?:\/|per|a|an|each)\s*(day|week|wk|weekly|fortnight|fortnightly|month|monthly|year|annual|annually|pa)\b/);
+    if(cm){
+      const x = cm[1];
+      cad = /day/.test(x)?'day':/week|wk/.test(x)?'week':/fortnight/.test(x)?'fortnight':/month/.test(x)?'month':'year';
+    }
+    if(val>0) found.push({ amount:val, cadence:cad, index:m.index });
+  }
+  if(!found.length) return { amount:null, cadence:null };
+  const withCad = found.filter(f=>f.cadence);
+  return withCad.length && !/save|saving|deposit/.test(text.toLowerCase()) ? withCad[0] : (found.find(f=>!f.cadence) || found[0]);
+}
+
+function extractTimeframe(text, startISO){
+  const t = text.toLowerCase();
+  let months=null, weeks=null, days=null;
+  const numUnit = t.match(/\b(?:in|within|after|over|for)\s+(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(day|week|month|year)s?\b/);
+  if(numUnit){
+    const n = WORDS[numUnit[1]] || parseInt(numUnit[1],10);
+    const u = numUnit[2];
+    if(u==='day') days=n; else if(u==='week') weeks=n; else if(u==='month') months=n; else months=n*12;
+  }
+  const endYear = t.match(/\bby (?:the end of )?(\d{4})\b/);
+  const monthNames = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+  const byMon = t.match(/\bby (?:the end of )?((?:early |late |mid )?)(january|february|march|april|may|june|july|august|september|october|november|december)(?:\s+(\d{4}))?\b/);
+  let deadline=null;
+  if(days) deadline = addDays(startISO, days);
+  else if(weeks) deadline = addDays(startISO, weeks*7);
+  else if(months) deadline = addMonths(startISO, months);
+  else if(byMon){
+    const mi = monthNames.indexOf(byMon[2]);
+    const year = byMon[3] ? parseInt(byMon[3],10) : (function(){
+      const now = parseISO(startISO);
+      const y = now.getFullYear();
+      const trial = new Date(y, mi, 28);
+      return trial < now ? y+1 : y;
+    })();
+    const day = /end/.test(t) || byMon[1].includes('late') ? new Date(year, mi+1, 0).getDate() : (/early/.test(byMon[1])?7:15);
+    deadline = year + '-' + String(mi+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+  } else if(endYear){
+    deadline = endYear[1] + '-12-31';
+  }
+  const w = weeks || (days?Math.max(1,Math.round(days/7)):null) || (deadline?weeksBetween(startISO,deadline):null);
+  const mo = months || (deadline?monthsBetween(startISO,deadline):null);
+  return { deadline, weeks:w, months:mo };
+}
+
+function classifyGoal(text){
+  const t = text.toLowerCase();
+  const score = { savings:0, income:0, business:0, fitness:0, career:0, learning:0, other:0 };
+  const add = (k,n,re)=>{ if(re.test(t)) score[k]+=n; };
+  add('savings',6,/\b(save|saving|savings|put aside|set aside|nest egg|emergency fund|house deposit|home deposit|rainy day)\b/);
+  add('savings',3,/\b(holiday|holiday fund|christmas fund|wedding fund|bond|offset)\b/);
+  add('income',5,/\b(earn|earning|income|extra (cash|money)|side income|pay rise|overtime|more money|make \$?\d)\b/);
+  add('income',2,/\b(wage|salary|paid more|higher pay)\b/);
+  add('business',6,/\b(side business|side hustle|hustle|start a business|my business|freelance|freelancer|consulting|clients|agency|online shop|product to sell)\b/);
+  add('business',3,/\b(abn|gst|invoices?|small business)\b/);
+  add('fitness',6,/\b(fitness|gym|workout|work out|exercise|run a|running|marathon|lose weight|lose \d|kg|strength|muscle|get fit|get fitter|walk(ing)?|cycle|yoga|pb)\b/);
+  add('career',6,/\b(promotion|promoted|career|new job|job change|change jobs|resume|cv\b|interview|linkedin|recruiter|higher duties)\b/);
+  add('career',3,/\b(role|apply for|job hunt|job search)\b/);
+  add('learning',6,/\b(learn|learning|study|studying|course|skill|language|certificate|diploma|degree|exam|practise|practice|tutor)\b/);
+  if(/\bsave\b/.test(t) && /\$|\d/.test(t)) score.savings += 3;
+  if(/\bside business\b|\bside hustle\b/.test(t)) score.business += 4;
+  let type='other', best=0;
+  for(const k of Object.keys(score)){ if(score[k]>best){ best=score[k]; type=k; } }
+  if(best===0) type='other';
+  return { type, score };
+}
+
+function parseGoal(text, fields){
+  const start = todayISO();
+  const money = extractMoney(text);
+  const time = extractTimeframe(text, start);
+  const cls = classifyGoal(text);
+  const deadline = (fields && fields.deadline) || time.deadline;
+  return {
+    text: titleCase(text),
+    type: (fields && fields.type) || cls.type,
+    amount: money.amount,
+    cadence: money.cadence,
+    deadline,
+    weeks: deadline ? weeksBetween(start, deadline) : time.weeks,
+    months: deadline ? monthsBetween(start, deadline) : time.months,
+    hours: fields && num(fields.hours),
+    budget: fields && num(fields.budget),
+    detectedType: cls.type
+  };
+}
+
+function weeklyFrom(amount, cadence, weeks, months){
+  if(amount==null) return null;
+  if(cadence==='day') return amount*7;
+  if(cadence==='week') return amount;
+  if(cadence==='fortnight') return amount/2;
+  if(cadence==='month') return amount*12/52;
+  if(cadence==='year') return amount/52;
+  if(weeks) return amount/weeks;
+  if(months) return amount/(months*52/12);
+  return null;
+}
+
+function step(tag, title, who, next, when){
+  return { id: uid(), tag, title, who, next, when, done:false };
+}
+
+function oddsObj(pct, label, why){ return { pct, label, why }; }
+
+function planSavings(p){
+  const start = todayISO();
+  const weeks = p.weeks || 26;
+  const months = p.months || Math.max(1, Math.round(weeks*7/30.44));
+  const deadline = p.deadline || addDays(start, weeks*7);
+  const target = p.amount || null;
+  const weekly = target ? weeklyFrom(target, null, weeks, null) : null;
+  const fortnight = weekly ? weekly*2 : null;
+  const hours = p.hours || DEFAULT_HOURS.savings;
+  const budget = p.budget;
+  const t = target ? fmtMoney(target) : 'your target';
+  const w = weekly ? fmtMoney(Math.ceil(weekly)) : 'a set amount';
+  const f = fortnight ? fmtMoney(Math.ceil(fortnight)) : 'a set amount';
+  const boost = target ? fmtMoney(Math.min(target, Math.max(1000, Math.round(target*0.15)))) : '$1,000-$2,000';
+  let pct = 62;
+  if(weekly && weekly > 600) pct = 48;
+  if(weekly && weekly > 1000) pct = 36;
+  if(hours >= 4) pct += 6;
+  if(budget && target && budget >= target*0.15) pct += 8;
+  if(weeks <= 8 && weekly && weekly>400) pct -= 10;
+  pct = Math.max(22, Math.min(84, pct));
+  const summary = target
+    ? ('To have ' + t + ' by ' + fmtDate(deadline) + ' you need about ' + w + ' a week, or ' + f + ' a fortnight, for ' + weeks + ' weeks. The highest-probability path is automatic: open a high-interest account, name it after the goal, and move the money the day after payday so it never sits in everyday spending. The hard, faster path is to front-load ' + boost + ' in the first fortnight by selling unused items, cutting the biggest leaks, and parking any tax refund or bonus straight into the account.')
+    : 'The highest-probability path is automatic: a named high-interest account and a payday transfer you do not have to think about. Add a short burst of selling and bill-cutting in the first fortnight so the balance jumps early and motivation holds.';
+  const steps = [
+    step('you','Open a high-interest savings account in the goal\'s name','You — a 10-minute application at a bank you already use, or a no-fee saver such as ING, UBank or Macquarie','Pick the account and start the application today. Turn off a linked spending card if the bank offers one.','Today'),
+    step('automate','Set a payday auto-transfer of ' + w + ' (or ' + f + ' each fortnight)','Your banking app, scheduled transfer or round-up and sweep rule','Set the transfer for the day after payday, starting with the next pay. If the full amount will bounce, start with a smaller automatic amount and add a second sweep of leftovers each Sunday night.','Today'),
+    step('you','Do a 30-minute spend audit of the last 90 days','You, with your bank\'s category view or a simple export into a spreadsheet','List the top three leaks (subscriptions, takeaway, impulse orders). Pause or cancel at least two of them today.','Today'),
+    step('you','Front-load the account by selling unused items','You, on Facebook Marketplace, Gumtree or eBay Australia','Photograph 8-12 items this evening and list them tomorrow. Aim for a first-fortnight boost of ' + boost + '.','This week'),
+    step('delegate','Get the household on the same rule','Partner, housemate or family who share spending','Agree the automatic transfer and a simple "if it is not in the plan, it waits a week" rule. Share the running balance once a week.','This week'),
+    step('delegate','Cut the big recurring bills and park the difference','A comparison site (Energy Made Easy, Finder or Canstar) or a broker for insurance','Compare electricity, phone and insurance this week. Move every dollar saved into the goal account the day a cheaper plan starts.','This week'),
+    step('automate','Turn on cashback and leftover sweeps','ShopBack or Cashrewards, plus your bank\'s round-ups (Up, CommBank or similar)','Install cashback on the browser or app you already shop with. Keep using a card you pay off in full — interest would wipe the gain.','This week'),
+    step('automate','Send windfalls to the goal, not everyday spending','Payday rules, ATO refund destination, and a calendar reminder at tax time','Lodge early if a refund is likely, or note any bonus, and pre-commit it to this account. Use an AI chat only to list deductions — a tax agent should check anything unusual.','This month'),
+    step('delegate','Use a professional if the numbers are tight','A tax agent, financial counsellor (free via the National Debt Helpline) or mortgage broker if you have a home loan offset','If the weekly transfer will not fit, ask whether an offset, a short spending plan, or a tax variation is appropriate. This is not financial advice.','This month'),
+    step('you','Review once a month and adjust early','You, 15 minutes on the first Sunday of the month','If you are more than one transfer behind, add a sell-off week or trim the trip, do not hope the last month will catch up.','Monthly')
+  ];
+  const first3 = [
+    'Start the high-interest account application and name it after the goal.',
+    'Schedule the payday transfer of ' + w + ' (or a starter amount plus a Sunday leftover sweep).',
+    'Cancel or pause two spending leaks, and photograph the first items you will sell.'
+  ];
+  return finish(p, 'savings', summary, steps, first3,
+    [
+      { when:'Today', text:'Account open, payday transfer booked, two leaks cut.' },
+      { when:'First fortnight', text: boost + ' head start from selling and cuts is in the account.' },
+      { when:'Halfway (' + fmtDate(addDays(start, Math.round(weeks*3.5))) + ')', text:'At least 50% of ' + t + ' is in, or the plan has already been revised.' },
+      { when:fmtDate(deadline), text: t + ' is sitting in the account, ready to use.' }
+    ],
+    [
+      { when:'Week 1', text:'Set-up week: account, automation, audit, first listings.' },
+      { when:'Weeks 2-4', text:'Head-start fortnight and first automatic transfers land.' },
+      { when:'Weeks 5-' + (weeks-2), text:'Hold the rhythm. Monthly check-ins only.' },
+      { when:'Final 2 weeks', text:'Lock the balance, buy travel insurance if this is a trip, and stop last-minute spending from the goal account.' }
+    ],
+    oddsObj(pct, pct>=60?'Better than even, if automation holds':'Possible, but only with the hard path as well as automation',
+      (target?('You need ' + w + ' a week for ' + weeks + ' weeks. '):'') +
+      'Odds stay healthier when the transfer is automatic and a head start lands in the first fortnight. They drop sharply if the transfer is optional, or if ' + w + ' a week is more than leftover income and nothing is sold. Hours assumed: ' + hours + ' a week for set-up, then almost none once automation is on.' +
+      (budget!=null?(' Budget noted: ' + fmtMoney(budget) + '.'):'')
+    ),
+    [
+      { risk:'The payday transfer is skipped when the week feels tight.', mitigation:'Make it automatic, and keep a small everyday buffer in a different account so the goal transfer is not the emergency fund.' },
+      { risk:'Lifestyle creep or a treat week wipes a month of progress.', mitigation:'Share a weekly balance with someone at home, and wait seven days on unplanned purchases over $50.' },
+      { risk:'The target date is shorter than the savings rate can honestly support.', mitigation:'Raise the early lump sum (sell more, lodge tax early) or cut the goal cost. Do not gamble the gap on speculation.' }
+    ]
+  );
+}
+
+function planBusiness(p){
+  const start = todayISO();
+  const weeklyTarget = p.cadence ? weeklyFrom(p.amount, p.cadence) : weeklyFrom(p.amount, p.cadence, p.weeks, p.months);
+  const weekAmt = weeklyTarget || 500;
+  const yearAmt = weekAmt*52;
+  const hours = p.hours || DEFAULT_HOURS.business;
+  const rate = hours ? weekAmt/hours : null;
+  const deadline = p.deadline || addDays(start, 84);
+  const weeks = p.weeks || weeksBetween(start,deadline);
+  let pct = 52;
+  if(hours && hours < 4) pct -= 10;
+  if(hours && hours >= 10) pct += 6;
+  if(rate && rate > 80) pct -= 8;
+  if(rate && rate <= 50) pct += 6;
+  pct = Math.max(22, Math.min(78, pct));
+  const summary = 'A recurring ' + fmtMoney(weekAmt) + ' a week is ' + fmtMoney(yearAmt) + ' a year. The highest-probability, fastest path is not a new product or a polished website — it is selling a service you can already deliver, to people or businesses who already have the problem, starting this week. At ' + hours + ' hours a week that is about ' + (rate?fmtMoney(rate):'a professional rate') + ' an hour, so price as a specialist (retainers or fixed-result jobs), not casual hourly work. The harder, richer path is B2B retainers: two clients at ' + fmtMoney(weekAmt/2) + ' a week, or one at ' + fmtMoney(weekAmt) + ', beat ten cheap one-offs.';
+  const steps = [
+    step('you','Write a one-sentence offer you can deliver this month','You — who it is for, the result, and the price','Write: "I help [type of client] get [result] for [price]." Pick a price that can reach ' + fmtMoney(weekAmt) + ' a week with a handful of clients, not 20 tiny jobs.','Today'),
+    step('automate','Use AI to sharpen the offer, a one-page PDF and message scripts','ChatGPT, Claude or Gemini — then you approve every word','Paste the sentence and ask for a one-pager, 10 short message variants, and a simple price ladder (one-off, package, retainer). Do not start a website yet.','Today'),
+    step('you','List 20 people or businesses who already trust you or have the problem','You, from your phone contacts, past workplaces, local businesses and community groups','Write the list today. Message the first 10 before tonight with a short, specific offer — not a flyer blast.','Today'),
+    step('you','Register an ABN (free) so you can invoice properly','You, on business.gov.au via myGov, about 15 minutes','Apply today. You do not need a company, a logo or a registered trademark to take the first job.','Today or tomorrow'),
+    step('automate','Set up PayID and a simple invoice tool','PayID on your bank, plus Hnry (tax handled), Wave, or Square','Send a test invoice to yourself. Set aside 25-30% of every payment for tax and super in a separate account, automatically if your bank allows a rule.','This week'),
+    step('you','Land and deliver the first paid job within two weeks','You — even a slightly lower first-client price is fine if you collect a testimonial and raise the price after','Book the first paid session or job this fortnight. Deliver fast, ask for the testimonial and two introductions.','This fortnight'),
+    step('automate','Put booking and follow-up on rails','Google Calendar or Calendly, plus a saved follow-up message, or Zapier/Make to ping unpaid invoices','Share one booking link in every message. A 48-hour follow-up should be a paste, not a new composition.','This week'),
+    step('delegate','Optional polish only — never a blocker','Canva (or a $50-$150 Fiverr or AirTasker logo) and a bookkeeper or Hnry once money is regular','If a simple logo or one Canva flyer helps you message people, do it in an hour. Do not spend the first month getting ready.','As needed'),
+    step('you','Switch the main path to retainers and higher prices','You, pitching local businesses or repeat clients','After three jobs, raise the price and offer a monthly retainer that covers part or all of ' + fmtMoney(weekAmt) + ' a week. Pitch five businesses this month. This is the harder, higher-money path.','Weeks 3-8'),
+    step('delegate','Stay legal and tax-ready once money is flowing','Hnry, a registered tax agent, and public liability insurance if you visit sites or serve the public','Confirm the GST threshold (currently $75,000 in Australia), keep records, and ask a professional before you hire anyone or sign a lease.','This month and ongoing'),
+    step('automate','A 20-minute weekly pipeline review','A recurring calendar event and a simple three-column list: talking, booked, unpaid','Every Sunday, count conversations, jobs booked and cash in. If conversations drop, message 10 more people the same day.','Weekly')
+  ];
+  return finish(p,'business',summary,steps,[
+    'Write the one-sentence offer and a starting price that can reach ' + fmtMoney(weekAmt) + ' a week.',
+    'Build the list of 20 contacts and message the first 10.',
+    'Start the ABN application and set up PayID so you can invoice the first yes.'
+  ],[
+    { when:'Today', text:'Offer written, 10 messages sent, ABN started.' },
+    { when:'Day 14', text:'First paid invoice is issued or already paid.' },
+    { when:'Week 6-8', text:'A retainer or a raised-price package is on the table; weekly cash is trending toward ' + fmtMoney(weekAmt) + '.' },
+    { when:fmtDate(deadline), text:'A repeatable weekly rhythm at or above the target, with tax set aside.' }
+  ],[
+    { when:'Days 1-3', text:'Offer, messages, ABN, invoices. No website project.' },
+    { when:'Days 4-14', text:'Conversations every day. First paid job booked and delivered.' },
+    { when:'Weeks 3-8', text:'Raise prices, productise the offer, and pitch retainers.' },
+    { when:'Weeks 8-' + weeks, text:'Protect time, keep the pipeline full, and tidy tax and insurance.' }
+  ],
+    oddsObj(pct, hours&&hours<4?'Tight on time — price must be high':'Realistic if you sell this week, not after a set-up month',
+      fmtMoney(weekAmt) + ' a week at ' + hours + ' hours a week is ' + (rate?fmtMoney(rate)+' an hour effective. ':'') +
+      'That is a specialist service or a small number of retainers, not rideshare or cheap marketplace gigs. Odds are much higher if you already have a skill people pay for and you start conversations today. They fall below a quarter if the first month is spent building a brand or a product with no buyers.'
+    ),
+    [
+      { risk:'Hiding behind set-up work (logo, website, course-buying) instead of talking to buyers.', mitigation:'A one-week cap on set-up. No new tools until 10 conversations or one paid job.' },
+      { risk:'Underpricing until you are exhausted.', mitigation:'Publish a retainer option early. Raise prices after three jobs, without apology.' },
+      { risk:'Tax, burnout, or a conflict with your main job.', mitigation:'Separate tax account from the first payment. Cap weekly hours. Check your employment contract before you take clients in the same field.' }
+    ]
+  );
+}
+
+function planIncome(p){
+  const start = todayISO();
+  const weekAmt = weeklyFrom(p.amount, p.cadence, p.weeks, p.months) || p.amount || 500;
+  const hours = p.hours || DEFAULT_HOURS.income;
+  const deadline = p.deadline || addDays(start, 70);
+  const weeks = p.weeks || weeksBetween(start, deadline);
+  const rate = hours? weekAmt/hours : null;
+  let pct = 50;
+  if(rate && rate>70) pct -= 6;
+  if(hours>=8) pct += 4;
+  pct = Math.max(24, Math.min(76, pct));
+  const summary = 'An extra ' + fmtMoney(weekAmt) + ' a week is ' + fmtMoney(weekAmt*52) + ' a year. The highest-probability order is: first, money you can unlock from work you already have (overtime, higher duties, a shift allowance, or a pay review); second, a specialist side service sold this week; third, a better-paid role if the first two cannot hold the number. Selling unused items helps once, but it will not fund a weekly target. At ' + hours + ' hours a week of spare time, the side path needs to be worth about ' + (rate?fmtMoney(rate):'a professional rate') + ' an hour — or you need a raise, not more low-paid hours.';
+  const steps = [
+    step('you','Map the fastest legal extra from work you already do','You, plus your award, enterprise agreement or contract','Today, list overtime, higher duties, allowances, a pay review or an internal secondment. Write one request you can send to your manager this week if any of those are real.','Today'),
+    step('delegate','If a review or role change is the path, use a recruiter or your internal HR process','A specialist recruiter in your field, or HR','Ask what the role actually pays, not the range on the ad. Practise the number you will request out loud.','This week'),
+    step('you','Stand up a specialist side offer for the gap a raise will not cover','You — one service, one price, people you already know','Write a one-sentence offer and message 10 contacts today. Price toward ' + fmtMoney(weekAmt) + ' a week with a few clients, not dozens of cheap jobs.','Today'),
+    step('automate','Let AI draft the ask, the offer and the messages','ChatGPT, Claude or Gemini','Generate a concise pay-review script and 10 client messages. You edit and send them — do not leave them in the drafts folder.','Today'),
+    step('you','Register an ABN and a PayID if you will invoice anyone','business.gov.au and your banking app','Do this tomorrow at the latest so a yes can be invoiced the same day. Set aside 25-30% of side income for tax and super.','This week'),
+    step('you','Sell unused items this fortnight for a cash spike, not as the plan','Marketplace, Gumtree or eBay Australia','List 8 items. Put every dollar toward a buffer so the weekly target is less fragile. This is a boost, not the income engine.','This fortnight'),
+    step('automate','Track the weekly number in one place','A simple Notes, spreadsheet or banking category, with a Sunday reminder','Record work extras, side invoices and one-off sales separately so you can see what is actually recurring.','This week'),
+    step('you','If the number still is not closing, run a targeted job search for higher pay','You, with Seek and LinkedIn alerts, and applications only to roles that beat the gap','Cap this at a few strong applications a week, each tailored. A better-paid role is the harder, often richer path — do not spray 40 generic CVs.','Weeks 3-10'),
+    step('delegate','Get a second pair of eyes on the CV and the number you will ask for','A trusted peer, a paid CV review, or a recruiter','One review beats five more hours of tinkering. Practise the salary conversation once with them.','This fortnight'),
+    step('automate','Protect the gain: auto-move the extra out of everyday spending','A payday rule into a named savings or offset account','Otherwise a higher income disappears into lifestyle and the goal was never achieved in practice.','When the first extra pay lands')
+  ];
+  return finish(p,'income',summary,steps,[
+    'List every realistic extra from your current job and, if one exists, draft the request.',
+    'Write a one-sentence side offer and message 10 people.',
+    'Start the ABN and PayID set-up if you expect to invoice anyone.'
+  ],[
+    { when:'Today', text:'Work-extra options listed; 10 side-offer messages sent.' },
+    { when:'Day 14', text:'Either a work request is in, or the first side invoice is out — ideally both.' },
+    { when:'Week 6', text:'A recurring weekly amount is visible, or a higher-pay application process is underway.' },
+    { when:fmtDate(deadline), text:'The extra ' + fmtMoney(weekAmt) + ' a week is coming from a stable source, and it is being swept out of everyday spending.' }
+  ],[
+    { when:'This week', text:'Work path and side path both started. No month of preparation.' },
+    { when:'Weeks 2-4', text:'First extra cash landed. Keep conversations going.' },
+    { when:'Weeks 4-' + weeks, text:'Double down on whatever is actually paying; drop the rest. Start a job search only if needed.' }
+  ],
+    oddsObj(pct,'Doable if you start both the work path and a specialist side path this week',
+      'Recurring ' + fmtMoney(weekAmt) + ' a week is a serious number. Odds are highest when some of it comes from work you already have, and the rest from a specialist service, not from more low-paid hours. Hours assumed: ' + hours + ' a week.'
+    ),
+    [
+      { risk:'Chasing many small gigs that cannot hit the weekly number.', mitigation:'If the effective hourly rate is below a specialist level, change the offer or pursue a raise or a better role instead.' },
+      { risk:'A one-off burst (overtime or a sale) is mistaken for a recurring result.', mitigation:'Track recurring vs one-off cash every Sunday.' },
+      { risk:'Extra income is spent before it can change your position.', mitigation:'Automatic sweep to a named account on the day it arrives.' }
+    ]
+  );
+}
+
+function planFitness(p){
+  const start = todayISO();
+  const deadline = p.deadline || addDays(start, 84);
+  const weeks = p.weeks || weeksBetween(start, deadline);
+  const hours = p.hours || DEFAULT_HOURS.fitness;
+  const sessions = Math.max(3, Math.min(6, Math.round(hours >= 5 ? 5 : hours)));
+  let pct = 64;
+  if(weeks<4) pct -= 12;
+  if(hours<2) pct -= 14;
+  if(hours>=4) pct += 6;
+  pct = Math.max(25, Math.min(82, pct));
+  const summary = 'The highest-probability path is a boring one you will actually keep: ' + sessions + ' sessions a week, walking on the other days, enough protein and sleep, and a program that is already written for you. Extreme challenges look faster and usually fail. This is not medical advice — see a GP before you start if you have a health condition, chest pain, dizziness, or you are returning from injury.';
+  const steps = [
+    step('you','Pick one measurable outcome and a start-line check','You, and a GP if anything is medically uncertain','Write the outcome in one line (for example a step count, a walk-run distance, or a set of lifts) and book a GP check if needed. Take simple start measures today: weight if it is relevant, a timed walk, or a few lifts with easy form.','Today'),
+    step('automate','Install a program so you do not invent workouts','A proven template in Hevy, Strong, Nike Run Club, or a Couch to 5K style plan','Choose one program today and schedule the ' + sessions + ' sessions in your calendar as repeating events. The program is the coach; you just show up.','Today'),
+    step('automate','Default the meals and a protein target','A simple repeating grocery list, and a notes or app reminder. An AI chat can build a 7-day default menu from foods you already eat','Write a default breakfast, lunch and dinner you can repeat on busy days. Shop once. Do not start a harsh cut.','Today'),
+    step('you','Protect sleep and a daily walk, even on non-training days','You — a fixed lights-out time and a 20-40 minute walk','Set an alarm for the walk and for winding down. These two habits carry progress when training days are messy.','Today'),
+    step('delegate','One or two form sessions if you are lifting, or a club if you are running','A local PT for a short block, or a running or walking group','Book this week if you are unsure about form. After that, most sessions should be self-run so the plan is cheap and repeatable.','This week'),
+    step('automate','Track only three numbers, once a week','Your training app plus a Sunday reminder','Sessions completed, average sleep, and one performance measure. Ignore daily scale noise if fat loss is the goal.','This week'),
+    step('you','Stack the first 14 days without missed sessions','You — treat the fortnight as a proving run','If a session is missed, do a 20-minute backup walk or a shortened session the same day, not a restart on Monday.','This fortnight'),
+    step('delegate','Tell one person the plan and the session times','A friend, partner, or a group chat','A single weekly check-in beats a public announcement you will dread.','This week'),
+    step('you','Review at week 4 and adjust volume, not the whole identity','You, 15 minutes','If energy is poor, drop intensity before dropping consistency. If it feels easy, add a little load, not a new program.','Week 4'),
+    step('automate','Pre-book the next 12 weeks so the plan outlives motivation','Calendar holds and a repeated grocery order','Keep going past the first burst. Long-term consistency is the fastest honest path.','Week 2 and month-end')
+  ];
+  return finish(p,'fitness',summary,steps,[
+    'Write the one-line outcome and take a simple start-line measure (and book a GP if you should).',
+    'Choose one training program and put the week\'s sessions in your calendar.',
+    'Write default meals, set a walk alarm, and a lights-out time.'
+  ],[
+    { when:'Today', text:'Outcome written, program chosen, first sessions in the calendar.' },
+    { when:'Day 14', text: sessions + ' sessions a week have actually happened, with a backup used if life got in the way.' },
+    { when:'Week 4', text:'A review has been done; the plan is still the same shape, just adjusted.' },
+    { when:fmtDate(deadline), text:'The measure you chose has moved, and the weekly rhythm is still standing.' }
+  ],[
+    { when:'This week', text:'Set-up and first sessions. Keep it light enough that you come back tomorrow.' },
+    { when:'Weeks 2-4', text:'Prove consistency. Do not add extra challenges yet.' },
+    { when:'Weeks 5-' + weeks, text:'Slowly progress the load or the distance. Protect sleep.' }
+  ],
+    oddsObj(pct,'Good, if the plan is repeatable and not heroic',
+      'Most people who get the result they wanted trained steadily for weeks, not perfectly for ten days. Hours assumed: ' + hours + ' a week, including walking. Odds fall if the plan depends on two-hour sessions or a strict diet you cannot shop or cook.'
+    ),
+    [
+      { risk:'Starting too hard and stopping by week three.', mitigation:'Cap early sessions. Use a short backup session instead of missing the day.' },
+      { risk:'All-or-nothing eating after one off-plan meal.', mitigation:'Default meals most days; one flexible meal does not reset the fortnight.' },
+      { risk:'Pain or a health issue being pushed through.', mitigation:'Stop and see a GP or physio. Speed is worthless if you are injured.' }
+    ]
+  );
+}
+
+function planCareer(p){
+  const start = todayISO();
+  const deadline = p.deadline || addDays(start, 90);
+  const weeks = p.weeks || weeksBetween(start, deadline);
+  const hours = p.hours || DEFAULT_HOURS.career;
+  let pct = 56;
+  if(hours>=6) pct += 6;
+  if(weeks<6) pct -= 8;
+  pct = Math.max(24, Math.min(78, pct));
+  const summary = 'The highest-probability path is not sending 40 generic applications. It is a short list of roles or employers that actually pay what you want, proof of work they can see, and conversations with people already in the room. The harder, richer path is targeting better-paid work and negotiating, rather than taking the first comfortable lateral move.';
+  const steps = [
+    step('you','Write a one-line target: role, pay band, and by when','You','Today, write the role family, a realistic but ambitious pay band in Australian dollars, and the date. If you do not know the band, check two recent ads and a recruiter conversation this week.','Today'),
+    step('automate','Set tight job alerts and a tracker','Seek and LinkedIn alerts, plus a simple spreadsheet or Notion board','Alerts should match the target, not anything in the industry. Cap active applications so each one is tailored.','Today'),
+    step('automate','Use AI to draft tailored CVs and letters, then edit them hard','ChatGPT, Claude or Gemini, working from your facts only','Feed the ad and your evidence, then cut anything you would not say out loud. Never invent experience.','Today'),
+    step('you','Build a 20-person conversation list','You — former colleagues, managers, alumni, and two or three specialist recruiters','Send five messages today asking for 15 minutes, not a job. Conversations raise the odds more than another hour of CV polish.','Today'),
+    step('you','Publish or refresh one piece of proof','You — a case note, portfolio piece, internal result (if shareable), or LinkedIn summary','Make it specific and recent. This supports both applications and conversations.','This week'),
+    step('delegate','Put at least one specialist recruiter to work for you','A recruiter who already fills the role you want','Have a frank pay conversation. If they only offer lateral roles, say what would be worth a move.','This week'),
+    step('you','Practise the interview and the salary conversation out loud','You, with a friend or a recorded pass','Do this before the first serious interview. Know the number you will ask for and the number you will walk away from.','This fortnight'),
+    step('you','Send a small number of excellent applications each week','You','Block a weekly session of ' + hours + ' hours. Two or three strong applications beat a dozen average ones.','Weekly'),
+    step('delegate','Ask for recommendations and a second reading of your CV','A former manager or peer','One specific recommendation and one tough edit are worth more than another course certificate.','This fortnight'),
+    step('you','Negotiate the offer, or keep going','You','When an offer arrives, ask about the full package (super, leave, flexibility, review date) and take a night before you accept. If it misses the band, continue the search.','When an offer lands')
+  ];
+  return finish(p,'career',summary,steps,[
+    'Write the target role, pay band and date.',
+    'Turn on tight Seek and LinkedIn alerts, and start a simple tracker.',
+    'Message five people from a new 20-person conversation list.'
+  ],[
+    { when:'Today', text:'Target written; alerts on; five messages sent.' },
+    { when:'Week 2', text:'Proof is visible, a recruiter has been briefed, and the first tailored applications are in.' },
+    { when:'Week 6', text:'Interviews or warm conversations are happening, or the target list has been revised with evidence.' },
+    { when:fmtDate(deadline), text:'An offer in the band, or a clear next cycle with a stronger pipeline.' }
+  ],[
+    { when:'This week', text:'Target, proof, conversations, recruiter. Applications only once the story is tight.' },
+    { when:'Weeks 2-' + weeks, text:'Weekly tailored applications and conversations. Practise interviews before you need them.' }
+  ],
+    oddsObj(pct,'Reasonable if conversations and a tight target lead, not mass applications',
+      'Hours assumed: ' + hours + ' a week. Odds rise when you already have proof and a network in the field, and when you will negotiate. They fall if the only activity is online applications.'
+    ),
+    [
+      { risk:'Spray-and-pray applications that never get a reply.', mitigation:'A short target list, a tailored CV, and conversations every week.' },
+      { risk:'Accepting the first comfortable offer and stalling the money goal.', mitigation:'Write the walk-away number in advance.' },
+      { risk:'Burnout from job-searching on top of full-time work.', mitigation:'A fixed weekly block, and a cap on live applications.' }
+    ]
+  );
+}
+
+function planLearning(p){
+  const start = todayISO();
+  const deadline = p.deadline || addDays(start, 90);
+  const weeks = p.weeks || weeksBetween(start, deadline);
+  const hours = p.hours || DEFAULT_HOURS.learning;
+  let pct = 60;
+  if(hours<3) pct -= 10;
+  if(weeks>16) pct += 4;
+  pct = Math.max(26, Math.min(80, pct));
+  const summary = 'The fastest high-probability path is a project you can show, practised on a schedule, with a tutor or cohort only where it shortens the path. Binge-watching courses feels like progress and rarely is. Use AI as a tutor and a quizzer, not as a replacement for doing the work.';
+  const steps = [
+    step('you','Define "good enough" as something you can demonstrate','You','Write one sentence: "I will have learned this when I can [perform a specific task] by [date]." If a certificate is required for work, name it; otherwise the project is the proof.','Today'),
+    step('automate','Build a short syllabus and a spaced-repetition deck','An AI chat to outline the syllabus, plus Anki or a similar deck for the facts you must remember','Cap the syllabus at what fits ' + hours + ' hours a week for ' + weeks + ' weeks. Cut anything that does not serve the demonstration.','Today'),
+    step('you','Block a recurring practice session in the calendar','You','Put the first session on today or tomorrow, and repeat it. Practice beats rearranging notes.','Today'),
+    step('delegate','Add a tutor, TAFE class, or cohort only if it clearly saves time','A tutor, a TAFE or short course, or a study partner','Book a short paid block if you are stuck on fundamentals, or if a credential is the point. Otherwise keep the money and do the project.','This week'),
+    step('automate','Use AI as a Socratic tutor and a source of drills, with your brain doing the recall','ChatGPT, Claude or Gemini','Ask it to quiz you, critique the project, and explain errors. Do not paste a blank "write this for me" and walk away.','This week'),
+    step('you','Start the proof project in week 1, not after enough theory','You','Ship an ugly first version this week. Improve it weekly in public or in a shared folder so you cannot hide.','This week'),
+    step('you','A weekly review: what you can do now that you could not do last week','You, 15 minutes on Sunday','If the answer is nothing, cut theory and double practice.','Weekly'),
+    step('delegate','Get critique from someone who already has the skill','A practitioner, teacher, or a relevant online community','One tough review a fortnight is enough. Apply it on the next session, do not collect opinions.','Fortnightly'),
+    step('you','Sit the exam or present the project by the target date','You','Book the exam or the presentation early so the date is real. Work backwards from it.','By ' + fmtDate(deadline))
+  ];
+  return finish(p,'learning',summary,steps,[
+    'Write the one-sentence demonstration and the date.',
+    'Build a short syllabus that fits your weekly hours, and start a recall deck.',
+    'Put the first practice session and the first ugly version of the project on the calendar this week.'
+  ],[
+    { when:'Today', text:'Outcome sentence written; first practice blocked.' },
+    { when:'End of week 1', text:'A rough project version exists.' },
+    { when:'Halfway', text:'A practitioner has given critique; the project has been revised.' },
+    { when:fmtDate(deadline), text:'You can demonstrate the skill, or the credential is booked or completed.' }
+  ],[
+    { when:'Week 1', text:'Syllabus, schedule, first project version.' },
+    { when:'Weeks 2-' + weeks, text:'Practice, recall, weekly proof of progress, occasional critique.' }
+  ],
+    oddsObj(pct,'Good if practice is scheduled and the project starts immediately',
+      'Hours assumed: ' + hours + ' a week for about ' + weeks + ' weeks. Odds drop if learning stays in watch-mode or if the syllabus is bigger than the calendar.'
+    ),
+    [
+      { risk:'Course-collecting without practice.', mitigation:'A project in week 1 and a weekly "what can I do now?" review.' },
+      { risk:'Burnout from unsustainable daily hours.', mitigation:'A repeatable block. Missed days get a short catch-up, not a restart.' },
+      { risk:'AI doing the work so you cannot perform it later.', mitigation:'Use AI to quiz and critique. You produce the project.' }
+    ]
+  );
+}
+
+function planOther(p){
+  const start = todayISO();
+  const deadline = p.deadline || addDays(start, 60);
+  const weeks = p.weeks || weeksBetween(start, deadline);
+  const hours = p.hours || DEFAULT_HOURS.other;
+  const goal = p.text || 'this goal';
+  let pct = 54;
+  if(hours>=5) pct += 6;
+  pct = Math.max(28, Math.min(76, pct));
+  const summary = 'For "' + goal + '", the highest-probability path is to define a visible finish line, remove the work you do not have to do yourself, and start the first irreversible action today. Speed comes from cutting scope and starting, not from a more elaborate plan.';
+  const steps = [
+    step('you','Write a finish line you can see','You','In one sentence: what will be true, by when, and how you will know. If it is still vague, add a number or a date.','Today'),
+    step('you','List every step, then mark Automate or Delegate on as many as possible','You, with an AI chat to help spot tools and services','Today, strike out anything that does not change the finish line. For each remaining step, name the tool or the person. Keep only the steps that must be yours.','Today'),
+    step('automate','Put the finish line and weekly reviews on the calendar','Google Calendar or a reminders app','Create the end date and a 15-minute Sunday review. If a tool can do a weekly status, use it.','Today'),
+    step('you','Take the first irreversible action in the next 24 hours','You','Send the message, book the appointment, open the account, or publish the draft. A completed first action beats more planning.','Today'),
+    step('delegate','Hand off research, admin and specialist tasks','A suitable service, assistant, professional, or a willing person at home','Write a short brief and a deadline. Check the output once; do not redo it from scratch.','This week'),
+    step('automate','Track one or two numbers only','A note, spreadsheet, or an app you already open','If you cannot see weekly movement, the finish line is still too soft — tighten it.','This week'),
+    step('you','Run a mid-point review and cut scope if you are behind','You','Cut features, not the deadline, unless the deadline was fantasy. The fastest honest path is a smaller win that actually happens.','Mid-point'),
+    step('you','Close the loop and write the next target if you want one','You','Mark the finish line, keep any automation that is useful, and stop extra work that was only there to soothe anxiety.','By ' + fmtDate(deadline))
+  ];
+  return finish(p,'other',summary,steps,[
+    'Write the one-sentence finish line and how you will know it is done.',
+    'Mark every supporting task as Automate or Delegate, and name the tool or person.',
+    'Take one irreversible first action in the next 24 hours, and put the Sunday review in your calendar.'
+  ],[
+    { when:'Today', text:'Finish line written; first action taken.' },
+    { when:'End of week 1', text:'Automation and hand-offs are in place; one number is being tracked.' },
+    { when:'Mid-point', text:'Scope has been cut if needed; the finish line is still visible.' },
+    { when:fmtDate(deadline), text:'The finish line is met, or a revised date is explicit and honest.' }
+  ],[
+    { when:'This week', text:'Define, cut, automate, delegate, and start.' },
+    { when:'Weeks 2-' + weeks, text:'Weekly reviews, visible numbers, mid-point cuts.' }
+  ],
+    oddsObj(pct,'Fair, once the finish line is concrete and the first action is done',
+      'Vague goals fail quietly. Hours assumed: ' + hours + ' a week. Odds rise as soon as the finish line is observable and someone or something else carries the admin.'
+    ),
+    [
+      { risk:'Endless planning in place of a first action.', mitigation:'A 24-hour deadline on the first irreversible step.' },
+      { risk:'Doing every task yourself.', mitigation:'Force an Automate or Delegate tag onto every step that is not uniquely yours.' },
+      { risk:'A missed week becomes a quiet abandonment.', mitigation:'The Sunday review happens even if the only update is "nothing moved, here is tomorrow\'s action".' }
+    ]
+  );
+}
+
+function finish(p, type, summary, steps, first3, milestones, timeline, odds, risks){
+  const typeLabel = (TYPES.find(t=>t.id===type)||{}).label || type;
+  return {
+    mode:'builtin',
+    modeLabel:'Built-in plan',
+    type, typeLabel, summary, steps, first3, milestones, timeline, odds, risks,
+    generatedAt: todayISO(),
+    assumptions:{
+      hours: p.hours || DEFAULT_HOURS[type],
+      budget: p.budget,
+      deadline: p.deadline,
+      amount: p.amount,
+      cadence: p.cadence
+    }
+  };
+}
+
+function buildPlan(fields){
+  const p = parseGoal(fields.goalText, fields);
+  const builders = { savings:planSavings, income:planIncome, business:planBusiness, fitness:planFitness, career:planCareer, learning:planLearning, other:planOther };
+  const fn = builders[p.type] || planOther;
+  return { parsed:p, plan: fn(p) };
+}
+
+function load(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if(raw && raw.v===1 && Array.isArray(raw.goals)) state = raw;
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(STORE, JSON.stringify(state)); }
+  catch(e){ toast('Could not save on this phone (storage may be full).'); }
+}
+function current(){ return state.goals.find(g=>g.id===state.currentId) || null; }
+
+function toast(msg){
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 2600);
+}
+
+function renderChips(){
+  const box = $('typeChips');
+  box.innerHTML = TYPES.map(t=>'<button type="button" class="chip" data-type="'+t.id+'" aria-pressed="'+(selectedType===t.id?'true':'false')+'">'+esc(t.label)+'</button>').join('');
+}
+function detectTypeFromInput(){
+  const text = $('goalInput').value.trim();
+  if(!text){ renderChips(); return; }
+  selectedType = classifyGoal(text).type;
+  const tf = extractTimeframe(text, todayISO());
+  if(tf.deadline && !$('deadline').value) $('deadline').value = tf.deadline;
+  renderChips();
+}
+
+function renderSaved(){
+  const wrap = $('savedWrap'), list = $('savedList');
+  if(!state.goals.length){ wrap.classList.add('hidden'); list.innerHTML=''; return; }
+  wrap.classList.remove('hidden');
+  list.innerHTML = state.goals.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).map(g=>{
+    const done = (g.plan.steps||[]).filter(s=>s.done).length;
+    const total = (g.plan.steps||[]).length;
+    return '<button type="button" class="saved-item" data-open="'+g.id+'"><div><div class="t">'+esc(g.goalText)+'</div><div class="m">'+esc(g.plan.typeLabel||'')+' · '+done+'/'+total+' steps · '+esc(g.plan.modeLabel||'Built-in plan')+'</div></div></button>';
+  }).join('');
+}
+
+function tagClass(tag){ return tag==='automate'?'automate':tag==='delegate'?'delegate':'you'; }
+function tagLabel(tag){ return tag==='automate'?'Automate':tag==='delegate'?'Delegate':'You do it'; }
+function whoLabel(tag){ return tag==='automate'?'Tool / AI:':tag==='delegate'?'Who / service:':'Who:'; }
+
+function renderPlan(){
+  const g = current();
+  if(!g){ showHome(); return; }
+  const p = g.plan;
+  const done = p.steps.filter(s=>s.done).length;
+  const pctDone = p.steps.length ? Math.round(done/p.steps.length*100) : 0;
+  const deadlineBit = p.assumptions && p.assumptions.deadline ? ('Target '+esc(fmtDate(p.assumptions.deadline))+' · ') : '';
+  const hoursBit = p.assumptions && p.assumptions.hours ? (p.assumptions.hours+' hours a week · ') : '';
+  $('planHead').innerHTML =
+    '<span class="badge" id="modeBadge">'+esc(p.modeLabel)+'</span>' +
+    '<p class="mode-note">This plan was built on your device from Achiever\'s '+esc((p.typeLabel||'').toLowerCase())+' template. It is not a live AI answer.</p>' +
+    '<h2 style="font-size:22px;margin:12px 0 0">'+esc(g.goalText)+'</h2>' +
+    '<p class="muted small" style="margin-top:6px">'+deadlineBit+hoursBit+'Saved on this phone</p>' +
+    '<p class="summary">'+esc(p.summary)+'</p>';
+  $('first3').innerHTML = '<h2>First 3 actions today</h2><p class="muted">'+esc(fmtDate(todayISO()))+'</p><ol>'+p.first3.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
+  $('stepsCard').innerHTML = '<h2 style="font-size:20px">Your steps</h2>' +
+    '<div class="muted small">'+done+' of '+p.steps.length+' done</div>' +
+    '<div class="prog" aria-hidden="true"><span style="width:'+pctDone+'%"></span></div>' +
+    p.steps.map(s =>
+      '<label class="step'+(s.done?' done':'')+'">' +
+        '<input type="checkbox" data-step="'+s.id+'" '+(s.done?'checked':'')+'>' +
+        '<div>' +
+          '<div class="tag '+tagClass(s.tag)+'">'+tagLabel(s.tag)+'</div>' +
+          '<div class="step-title">'+esc(s.title)+'</div>' +
+          '<div class="who"><strong>'+whoLabel(s.tag)+'</strong> '+esc(s.who)+'</div>' +
+          '<div class="next"><strong>Next action:</strong> '+esc(s.next)+'</div>' +
+          '<div class="when"><strong>When:</strong> '+esc(s.when)+'</div>' +
+        '</div>' +
+      '</label>'
+    ).join('');
+  $('timelineCard').innerHTML = '<h2 style="font-size:20px">Timeline</h2><ul class="timeline">'+p.timeline.map(t=>'<li><div class="t-when">'+esc(t.when)+'</div><div>'+esc(t.text)+'</div></li>').join('')+'</ul>';
+  $('milesCard').innerHTML = '<h2 style="font-size:20px">Milestones</h2><ul class="miles">'+p.milestones.map(t=>'<li><div class="t-when">'+esc(t.when)+'</div><div>'+esc(t.text)+'</div></li>').join('')+'</ul>';
+  $('oddsCard').innerHTML = '<div class="odds-head"><h2 style="font-size:20px">Odds and risks</h2><div class="odds-val">'+p.odds.pct+'%</div></div>' +
+    '<div class="meter" aria-label="Estimated odds '+p.odds.pct+' percent"><span style="width:'+p.odds.pct+'%"></span></div>' +
+    '<p class="summary"><strong>'+esc(p.odds.label)+'.</strong> '+esc(p.odds.why)+'</p>' +
+    '<div class="grouphd" style="margin-top:16px">Main risks</div>' +
+    '<ul class="risks">'+p.risks.map(r=>'<li><strong>'+esc(r.risk)+'</strong><div class="muted">'+esc(r.mitigation)+'</div></li>').join('')+'</ul>' +
+    '<div class="banner warn">This is a planning estimate, not a promise and not financial, legal or medical advice.</div>';
+}
+
+function showHome(){
+  state.currentId = null;
+  $('view-home').classList.remove('hidden');
+  $('view-plan').classList.add('hidden');
+  renderSaved();
+}
+function showPlan(id){
+  state.currentId = id;
+  save();
+  $('view-home').classList.add('hidden');
+  $('view-plan').classList.remove('hidden');
+  renderPlan();
+  window.scrollTo(0,0);
+}
+
+function planToText(g){
+  const p = g.plan;
+  const lines = [
+    'ACHIEVER PLAN',
+    g.goalText,
+    'Mode: '+p.modeLabel+' (built on-device from an Achiever template, not a live AI answer)',
+    '',
+    p.summary,
+    '',
+    'FIRST 3 ACTIONS TODAY',
+    ...p.first3.map((x,i)=> (i+1)+'. '+x),
+    '',
+    'STEPS',
+    ...p.steps.map((s,i)=> (i+1)+'. ['+tagLabel(s.tag)+(s.done?' · done':'')+'] '+s.title+'\n   '+whoLabel(s.tag)+' '+s.who+'\n   Next action: '+s.next+'\n   When: '+s.when),
+    '',
+    'TIMELINE',
+    ...p.timeline.map(t=> '• '+t.when+': '+t.text),
+    '',
+    'MILESTONES',
+    ...p.milestones.map(t=> '• '+t.when+': '+t.text),
+    '',
+    'ODDS: '+p.odds.pct+'% — '+p.odds.label,
+    p.odds.why,
+    '',
+    'RISKS',
+    ...p.risks.map(r=> '• '+r.risk+' — '+r.mitigation),
+    '',
+    '© 2026 Autoprod. All rights reserved. Achiever by Autoprod.'
+  ];
+  return lines.join('\n');
+}
+
+function aiPrompt(g){
+  const p = g.plan;
+  const deadline = g.deadline || (p.assumptions && p.assumptions.deadline) || 'not set';
+  const budget = g.budget!=null ? fmtMoney(g.budget) : 'not set';
+  const hours = g.hours!=null ? g.hours : ((p.assumptions && p.assumptions.hours) || 'not set');
+  return 'You are a tough, practical planner. Produce a step-by-step plan to achieve the goal below with, in this order of emphasis:\n' +
+    '1) the highest probability of success,\n' +
+    '2) the fastest realistic timeline, and\n' +
+    '3) the most money possible if the goal involves money — even if that path is hard.\n\n' +
+    'Keep my labour to a minimum. Every step must be tagged Automate (name the tool or AI), Delegate (name the person or service), or You do it (only where I must act). For each step give a clear next action, a when, and what "done" looks like.\n\n' +
+    'Also include:\n' +
+    '- a short rationale for why this path beats the obvious alternatives,\n' +
+    '- a timeline,\n' +
+    '- milestones,\n' +
+    '- honest odds as a percentage with the assumptions behind them,\n' +
+    '- the main risks and how to cut them,\n' +
+    '- and a "first 3 actions today" box.\n\n' +
+    'Use Australian English and, where relevant, Australian context (ABN, GST threshold, ATO, super, PayID, local banks and services). Do not give licensed financial, legal or medical advice; say when I should speak to a professional. Be specific and concrete. Do not pad the plan with set-up work that delays the first real action.\n\n' +
+    'Goal: ' + g.goalText + '\n' +
+    'Target date: ' + deadline + '\n' +
+    'Budget I can put towards this: ' + budget + '\n' +
+    'Hours a week I can spare: ' + hours + '\n' +
+    'Goal type I chose: ' + (p.typeLabel || '') + '\n\n' +
+    'Here is the built-in plan I already have from Achiever. Improve it, make it more specific to my goal, and challenge any weak assumptions. Keep the same structure (tags, next actions, timeline, milestones, odds, risks, first 3 actions today).\n\n' +
+    planToText(g);
+}
+
+async function copyText(text, okMsg){
+  try{
+    await navigator.clipboard.writeText(text);
+    toast(okMsg);
+    return true;
+  }catch(e){
+    try{
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+      toast(okMsg); return true;
+    }catch(e2){ toast('Could not copy. Select the text manually.'); return false; }
+  }
+}
+
+function speechSupported(){
+  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+function markMicUnavailable(msg){
+  const text = msg || 'Voice is not available in this browser. Type your goal instead.';
+  $('micStatus').textContent = text;
+  $('micBtn').classList.add('is-unavailable');
+  $('micBtn').setAttribute('aria-pressed','false');
+  $('micBtn').setAttribute('title', text);
+  $('micBtn').setAttribute('aria-label', text);
+}
+function startMic(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    markMicUnavailable();
+    toast('Voice is not available here. Type your goal instead.');
+    return;
+  }
+  if(listening && rec){ try{ rec.stop(); }catch(e){} return; }
+  rec = new SR();
+  rec.lang = 'en-AU';
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.onstart = ()=>{ listening=true; $('micBtn').setAttribute('aria-pressed','true'); $('micStatus').textContent='Listening… speak your goal.'; };
+  rec.onerror = ev=>{
+    listening=false; $('micBtn').setAttribute('aria-pressed','false');
+    const map = { 'not-allowed':'Microphone permission was declined. Type your goal instead.', 'no-speech':'No speech heard. Try again, or type the goal.', 'service-not-allowed':'Voice is not available here. Type your goal instead.', 'aborted':'Stopped listening.' };
+    const msg = map[ev.error] || 'Could not take voice input. Type your goal instead.';
+    if(ev.error === 'service-not-allowed' || ev.error === 'not-allowed') markMicUnavailable(msg);
+    else $('micStatus').textContent = msg;
+  };
+  rec.onend = ()=>{ listening=false; $('micBtn').setAttribute('aria-pressed','false'); if($('micStatus').textContent==='Listening… speak your goal.') $('micStatus').textContent=''; };
+  rec.onresult = ev=>{
+    let final='', interim='';
+    for(let i=0;i<ev.results.length;i++){
+      const t = ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) final += t; else interim += t;
+    }
+    const spoken = (final || interim).trim();
+    if(!spoken) return;
+    const cur = $('goalInput').value.trim();
+    $('goalInput').value = final ? (cur && cur!==spoken ? cur.replace(/[.\s]+$/,'') + '. ' + spoken : spoken) : spoken;
+    if(final){ detectTypeFromInput(); $('micStatus').textContent='Goal captured. Check the type and details, then build the plan.'; }
+  };
+  try{ rec.start(); }catch(e){ $('micStatus').textContent='Could not start the microphone. Type your goal instead.'; }
+}
+
+function collectFields(){
+  return {
+    goalText: $('goalInput').value.trim(),
+    type: selectedType || classifyGoal($('goalInput').value).type,
+    deadline: $('deadline').value || '',
+    hours: $('hours').value,
+    budget: $('budget').value
+  };
+}
+
+function createGoal(){
+  $('homeErr').textContent = '';
+  const fields = collectFields();
+  if(!fields.goalText){ $('homeErr').textContent = 'Type or speak a goal first.'; $('goalInput').focus(); return; }
+  const built = buildPlan(fields);
+  const g = {
+    id: uid(),
+    created: nowMs(),
+    updated: nowMs(),
+    goalText: built.parsed.text,
+    type: built.parsed.type,
+    deadline: built.parsed.deadline || '',
+    hours: built.parsed.hours,
+    budget: built.parsed.budget,
+    plan: built.plan
+  };
+  state.goals.push(g);
+  save();
+  showPlan(g.id);
+}
+
+function onTick(id, checked){
+  const g = current(); if(!g) return;
+  const s = g.plan.steps.find(x=>x.id===id); if(!s) return;
+  s.done = !!checked; g.updated = nowMs(); save(); renderPlan();
+}
+
+function bind(){
+  renderChips();
+  $('typeChips').addEventListener('click', e=>{
+    const b = e.target.closest('[data-type]'); if(!b) return;
+    selectedType = b.getAttribute('data-type'); renderChips();
+  });
+  $('goalInput').addEventListener('input', ()=>{ detectTypeFromInput(); });
+  $('micBtn').addEventListener('click', startMic);
+  $('buildBtn').addEventListener('click', createGoal);
+  $('backBtn').addEventListener('click', showHome);
+  $('savedList').addEventListener('click', e=>{
+    const b = e.target.closest('[data-open]'); if(!b) return;
+    showPlan(b.getAttribute('data-open'));
+  });
+  $('stepsCard').addEventListener('change', e=>{
+    const c = e.target.closest('input[data-step]'); if(!c) return;
+    onTick(c.getAttribute('data-step'), c.checked);
+  });
+  $('copyBtn').addEventListener('click', ()=>{ const g=current(); if(g) copyText(planToText(g), 'Plan copied.'); });
+  $('shareBtn').addEventListener('click', async ()=>{
+    const g=current(); if(!g) return;
+    const text = planToText(g);
+    if(navigator.share){
+      try{ await navigator.share({ title:'Achiever plan', text }); return; }catch(e){ if(e && e.name==='AbortError') return; }
+    }
+    copyText(text, 'Share is not available here, so the plan was copied instead.');
+  });
+  $('printBtn').addEventListener('click', ()=>window.print());
+  $('aiBtn').addEventListener('click', ()=>{ const g=current(); if(g) copyText(aiPrompt(g), 'AI prompt copied. Paste it into any AI chat.'); });
+  $('rebuildBtn').addEventListener('click', ()=>{
+    const g = current(); if(!g) return;
+    if(!confirm('Rebuild this plan from the current goal and details? Ticked steps will be reset.')) return;
+    $('goalInput').value = g.goalText;
+    selectedType = g.type;
+    $('deadline').value = g.deadline || '';
+    $('hours').value = g.hours != null ? g.hours : '';
+    $('budget').value = g.budget != null ? g.budget : '';
+    const built = buildPlan({ goalText:g.goalText, type:g.type, deadline:g.deadline, hours:g.hours, budget:g.budget });
+    g.plan = built.plan; g.type = built.parsed.type; g.deadline = built.parsed.deadline || g.deadline; g.updated = nowMs();
+    save(); renderPlan(); toast('Plan rebuilt.');
+  });
+  $('deleteBtn').addEventListener('click', ()=>{
+    const g = current(); if(!g) return;
+    if(!confirm('Delete this saved goal and its progress from this phone?')) return;
+    state.goals = state.goals.filter(x=>x.id!==g.id);
+    save(); showHome(); toast('Goal deleted.');
+  });
+}
+
+function registerShell(){
+  if(!('serviceWorker' in navigator)) return;
+  if(location.protocol === 'file:') return;
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+function init(){
+  load();
+  selectedType = null;
+  bind();
+  detectTypeFromInput();
+  renderSaved();
+  if(!speechSupported()){
+    $('micBtn').classList.add('is-unavailable');
+    $('micBtn').setAttribute('title','Voice is not available in this browser. Type your goal instead.');
+    $('micBtn').setAttribute('aria-label','Voice is not available. Type your goal instead.');
+  }
+  if(state.currentId && current()) showPlan(state.currentId);
+  registerShell();
+}
+
+window.Achiever = { parseGoal, classifyGoal, buildPlan, getState:()=>state, fmtMoney, extractMoney, extractTimeframe, speechSupported, STORE, version:'1.1.0' };
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
