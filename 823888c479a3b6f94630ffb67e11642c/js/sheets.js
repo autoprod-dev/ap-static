@@ -191,7 +191,7 @@
   async function exportXlsx(model){
     await MO.loadScript('vendor/exceljs.min.js');
     const eng = Engine(model); eng.warm();
-    const wb = new ExcelJS.Workbook(); wb.creator = 'My Office';
+    const wb = new ExcelJS.Workbook(); wb.creator = 'GP3 Office Suite';
     model.sheets.forEach((sh, si) => {
       const ws = wb.addWorksheet(sh.name.slice(0, 31) || ('Sheet' + (si + 1)));
       for (const a in sh.cells) {

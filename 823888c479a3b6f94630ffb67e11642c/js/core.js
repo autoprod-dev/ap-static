@@ -1,7 +1,7 @@
 /* App shell: home, routing, lazy loading, open/save, PWA file handling, settings. */
 (function(){
   'use strict';
-  const VERSION = '0.1.1';
+  const VERSION = '0.1.2';
   const $ = s => document.querySelector(s);
   const KIND = {
     doc:   {label:'Document', badge:'Doc', ext:'.docx', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', script:'js/docs.js'},
@@ -73,7 +73,7 @@
       const host = $('#editor-host'); host.innerHTML = '';
       current = {file, app, inst:null, saveTimer:null};
       current.inst = await app.mount(host, file, {changed: scheduleSave, toast, busy, loadScripts, esc, download});
-      document.title = file.name + ' – My Office';
+      document.title = file.name + ' – GP3 Office Suite';
     } catch (e) {
       console.error(e); toast('Could not open: ' + e.message, 5000); location.hash = '';
     } finally { busy(false); }
@@ -95,7 +95,7 @@
     if (!current) return;
     if (current.saveTimer) await saveNow();
     try { current.inst && current.inst.destroy && current.inst.destroy(); } catch(e){}
-    $('#editor-host').innerHTML = ''; current = null; document.title = 'My Office';
+    $('#editor-host').innerHTML = ''; current = null; document.title = 'GP3 Office Suite';
   }
   async function exportBlob(){
     if (current.file.kind === 'pdf') return current.file.blob;
@@ -214,7 +214,7 @@
   }
   async function del(id){
     const f = await MOStore.get(id);
-    if (!confirm(`Delete "${f.name}"? This removes it from My Office${MOSync.adapterName() ? ' on all synced devices' : ''}.`)) return;
+    if (!confirm(`Delete "${f.name}"? This removes it from GP3 Office Suite${MOSync.adapterName() ? ' on all synced devices' : ''}.`)) return;
     if (current && current.file.id === id) { clearTimeout(current.saveTimer); current.saveTimer = null; }
     await MOStore.remove(id); toast('Deleted'); location.hash = ''; renderHome();
   }
@@ -257,8 +257,8 @@
         <div class="row"><button class="btn" id="backup-dl">Download backup</button><button class="btn" id="backup-restore">Restore from backup</button></div>
         <input type="file" id="backup-input" accept=".zip" hidden>
       </section>
-      <section><h2>About</h2><p class="small">My Office ${VERSION}. A private office suite for personal use, built from open-source libraries (see LICENCES.md). Not for sale.</p>
-      <p class="small muted">Install: in Chrome or Edge choose "Install My Office" from the address bar or menu. After installing, it can be set as the app that opens .docx, .xlsx, .pptx and .pdf files.</p></section>`;
+      <section><h2>About</h2><p class="small">GP3 Office Suite ${VERSION}. A private office suite for personal use, built from open-source libraries (see LICENCES.md). Not for sale.</p>
+      <p class="small muted">Install: in Chrome or Edge choose "Install GP3 Office Suite" from the address bar or menu. After installing, it can be set as the app that opens .docx, .xlsx, .pptx and .pdf files.</p></section>`;
     const mode = $('#sync-mode'); mode.value = cfg.mode || 'off';
     const vis = () => { $('#gdrive-fields').hidden = mode.value !== 'gdrive'; $('#mock-fields').hidden = mode.value !== 'mock'; };
     mode.onchange = vis; vis();

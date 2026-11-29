@@ -146,7 +146,7 @@
           const K = window.DocxKit;
           const clean = normalize(ed.cloneNode(true));
           const children = K.htmlToContent(clean.innerHTML, {stylesheet: DOC_CSS, maxImageWidth: 600});
-          const doc = new K.Document({creator: 'My Office', styles: {default: {document: {run: {font: 'Arial', size: 22}}}}, sections: [{children: children.length ? children : [new K.Paragraph('')]}]});
+          const doc = new K.Document({creator: 'GP3 Office Suite', styles: {default: {document: {run: {font: 'Arial', size: 22}}}}, sections: [{children: children.length ? children : [new K.Paragraph('')]}]});
           return K.Packer.toBlob(doc);
         },
         printView: () => ({html: `<div class="print-doc">${normalize(ed.cloneNode(true)).innerHTML}</div>`, page: 'size:A4;margin:20mm'}),

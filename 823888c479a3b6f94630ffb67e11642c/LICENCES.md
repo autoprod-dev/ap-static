@@ -1,6 +1,6 @@
 # Licences
 
-My Office is a private, personal tool (not for sale, not published). It is built only from open-source libraries whose licences allow personal use, copying and changes. Full licence texts are in `vendor/licences/`.
+GP3 Office Suite is a private, personal tool (not for sale, not published). It is built only from open-source libraries whose licences allow personal use, copying and changes. Full licence texts are in `vendor/licences/`.
 
 | Library | Version | Used for | Licence |
 |---|---|---|---|

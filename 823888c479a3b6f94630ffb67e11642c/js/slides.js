@@ -41,7 +41,7 @@
   /* ---------- PPTX export ---------- */
   async function exportPptx(model){
     await MO.loadScript('vendor/pptxgen.bundle.js');
-    const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_16x9'; pptx.author = 'My Office'; pptx.title = model.title || 'Presentation';
+    const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_16x9'; pptx.author = 'GP3 Office Suite'; pptx.title = model.title || 'Presentation';
     const t = THEMES[model.theme] || THEMES.light;
     const inch = px => +(px / 96).toFixed(3), hex = c => (c || '').replace('#', '').slice(0, 6) || '000000';
     for (const s of model.slides) {
