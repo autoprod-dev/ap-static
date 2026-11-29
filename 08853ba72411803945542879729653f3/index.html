@@ -525,6 +525,45 @@ h3{margin:10px 0 6px}
 .oh-qty{font-size:.88rem}
 .movebtn{min-height:40px;padding:0 10px}
 
+
+/* v1.8.0 Stock tab: one hospital, sticky search + view tabs, order-first on hand */
+.sx-tools{position:sticky;top:var(--bar-h,96px);z-index:30;background:var(--bg);margin:0 -12px 8px;padding:8px 12px 8px;box-shadow:0 6px 10px -10px rgba(0,0,0,.35)}
+.sx-searchwrap{position:relative}
+.sx-searchwrap .search{margin:0;padding-right:44px;min-height:48px;font-size:1rem}
+.sx-searchwrap .search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;font-size:1.4rem;color:var(--muted);cursor:pointer}
+.sx-tabs{display:flex;gap:3px;margin:8px 0 0;background:#e6eeef;border-radius:12px;padding:3px}
+.sx-tabs button{flex:1;min-height:44px;border:0;background:transparent;font-weight:800;font-size:.9rem;border-radius:10px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:5px}
+.sx-tabs button.on{background:#fff;color:var(--teal-d);box-shadow:var(--shadow)}
+.sx-dot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--amber);color:#fff;font-size:.7rem}
+.sx-sum{display:flex;align-items:center;gap:6px;margin:8px 0 0;flex-wrap:wrap}
+.sx-chip{min-height:38px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:.85rem;color:inherit;cursor:pointer}
+.sx-chip b{margin-left:3px}
+.sx-chip.on{background:var(--teal-s);border-color:var(--teal);color:var(--teal-d)}
+.sx-chip.warn{border-color:#f6d19a;color:#9a5300;background:var(--amber-s)}
+.sx-chip.warn.on{background:var(--amber);border-color:var(--amber);color:#fff}
+.sx-chip.warn.zero{opacity:.6}
+.sx-chip.neg{border-color:#fecaca;color:#b91c1c;background:#fff1f1}
+.sx-chip.neg.on{background:#dc2626;color:#fff}
+.sx-saved{margin-left:auto;font-size:.75rem;color:var(--muted);font-weight:700}
+.sx-info{margin:0 0 8px}
+.sx-info summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:800;color:var(--teal-d);min-height:32px}
+.sx-info summary::-webkit-details-marker{display:none}
+.sx-info p{margin:4px 0 0;font-size:.85rem}
+.sx-i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;font-style:italic;font-family:Georgia,serif;font-size:.72rem}
+.sx-group{margin:0 0 6px}
+.sx-gh{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 0 4px}
+.sx-group.order .sx-gh{color:#9a5300}
+.stock-page.sx .oh-row{min-height:56px;padding:8px 0;gap:10px}
+.stock-page.sx .oh-row .code{font-size:1.02rem;font-weight:800}
+.stock-page.sx .oh-qty{font-size:1.1rem;font-weight:800;white-space:nowrap;text-align:right;min-width:64px}
+.stock-page.sx .oh-row.sx-order{box-shadow:inset 4px 0 0 var(--amber);padding-left:10px;border-radius:6px;background:linear-gradient(90deg,var(--amber-s),transparent 75%)}
+.stock-page.sx .oh-row.sx-order .flag-order{display:none}
+.sx-more{margin:10px 0}
+.sx-more > summary{cursor:pointer;font-weight:800;font-size:.88rem;color:var(--teal-d);padding:10px 4px;min-height:44px}
+.stock-site.sx-view-onhand,.stock-site.sx-view-count,.stock-site.sx-view-delivery,.stock-site.sx-view-par{scroll-margin-top:calc(var(--bar-h,96px) + 140px)}
+.sx-empty,.sx-nomatch{padding:14px 0;text-align:center;font-weight:700}
+.stock-page.sx .stockrow,.stock-page.sx .par-row{min-height:52px}
+.stock-page.sx .stock-in{width:72px;min-height:44px;font-size:1rem}
 </style>
 </head>
 <body>
@@ -555,7 +594,7 @@ h3{margin:10px 0 6px}
 (function(){
 "use strict";
 
-const VERSION = "1.7.9";
+const VERSION = "1.8.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -726,6 +765,9 @@ let weeklyCopyTotals = false;
 let toastTimer = 0;
 let draftOrder = null;
 let stockQuery = "";
+/* v1.8.0: Stock tab is one hospital at a time with four views; UI state only, never synced. */
+let stockView = (() => { try { return sessionStorage.getItem("fr-stock-view") || "onhand"; } catch(e){ return "onhand"; } })();
+let stockFilter = "all";
 let fluidQuery = "";
 let unusedOpen = {};
 let wardPane = "codes";
@@ -4594,7 +4636,7 @@ function render(opts){
   if (page==="round") view.innerHTML = renderRoundList(z);
   else if (page==="round-ward") view.innerHTML = renderRoundWard(z);
   else if (page==="trolleys") view.innerHTML = renderTrolleys(z);
-  else if (page==="stock") view.innerHTML = renderStock();
+  else if (page==="stock"){ view.innerHTML = renderStock(); syncStockGroups(); }
   else if (page==="order") view.innerHTML = renderOrder(z);
   else if (page==="history" || page==="more") view.innerHTML = renderMore(z);
   else if (page==="report") view.innerHTML = renderReport(z);
@@ -5937,12 +5979,25 @@ function restoreStockItem(siteId, codeId){
   }, 50);
 }
 
+function stockOnHandSummary(siteId){
+  let items = 0, neg = 0;
+  stockCodes(siteId).forEach(c => {
+    if (!isFluidUsedAt(siteId, c.id) || !knownStockItem(siteId, c)) return;
+    const u = onHandUnits(siteId, c.id);
+    if (onHandIsZero(u) && !onHandIsNeg(u) && !((S.stockRestored && S.stockRestored[siteId]) || {})[c.id]) return;
+    items++;
+    if (onHandIsNeg(u)) neg++;
+  });
+  return {items, order: halfParCount(siteId), neg};
+}
+function stockInfo(text){
+  return `<details class="sx-info"><summary><span class="sx-i" aria-hidden="true">i</span> How this works</summary><p class="muted">${text}</p></details>`;
+}
 function renderOnHandSite(siteId, opts){
-  const site = siteById(siteId);
-  const title = site ? site.name : siteId;
   const st = ensureStocktake(siteId);
   const restored = (S.stockRestored && S.stockRestored[siteId]) || {};
   const q = stockQuery.trim().toLowerCase();
+  const orderRows = [];
   const rows = [];
   const zeroUnused = [];
   const notUsed = [];
@@ -5969,7 +6024,8 @@ function renderOnHandSite(siteId, opts){
     const zero = onHandIsZero(u);
     const neg = onHandIsNeg(u);
     const hide = zero && !neg && !restored[c.id];
-    const row = `<div class="oh-row ${hide|| (zero&&!neg)?"stock-unused":""}" data-cid="${esc(c.id)}" data-name="${esc(nm)}"${hideSearch?' style="display:none"':""}>
+    if (stockFilter==="neg" && !neg) return;
+    const row = `<div class="oh-row${half?" sx-order":""}${hide|| (zero&&!neg)?" stock-unused":""}" data-cid="${esc(c.id)}" data-name="${esc(nm)}"${hideSearch?' style="display:none"':""}>
       <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
         <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>
         ${flag}
@@ -5978,27 +6034,32 @@ function renderOnHandSite(siteId, opts){
       <div class="oh-qty${neg?" neg":""}">${esc(formatStockQty(u))}</div>
       ${hide?`<button type="button" class="btn ghost" data-act="stock-restore" data-site="${esc(siteId)}" data-cid="${esc(c.id)}">Bring back</button>`:""}
     </div>`;
-    if (hide) zeroUnused.push(row);
+    /* v1.8.0: every fluid flagged for order is listed first, including ones at zero. */
+    if (half) orderRows.push(row);
+    else if (stockFilter==="order") return;
+    else if (hide) zeroUnused.push(row);
     else rows.push(row);
   });
+  const showRest = stockFilter==="all";
   const notUsedMatch = !q || notUsed.some(html => html.indexOf('style="display:none"')===-1);
-  const unusedBlock = renderUnusedGroup(siteId, "onhand", notUsed.join(""), notUsed.length, !!(q && notUsedMatch));
-  const hist = (S.stockDeliveries||[]).filter(d => d.siteId===siteId).slice().sort((a,b) => String(b.addedAt||"").localeCompare(String(a.addedAt||""))).slice(0,8);
-  const histLabel = hist.length
-    ? `<p class="muted" style="margin:10px 0 0">Recent deliveries</p><ul class="deliv-hist">${hist.map(d => `<li>${esc(prettyDate(d.date))} · ${esc(d.code||d.name||"Item")} · ${esc(String(d.qty))} ${esc(d.unit)}</li>`).join("")}</ul>`
-    : `<p class="muted" style="margin:10px 0 0">No added deliveries yet.</p>`;
-  const heading = (opts && opts.embedded) ? "" : `<h2>${esc(title)}</h2>`;
-  const halfN = halfParCount(siteId);
-  const banner = halfN ? `<p class="low-banner">${halfParBadge("Order – half par or less")} ${halfN} fluid${halfN===1?"":"s"} at this hospital</p>` : "";
-  return `<div class="card" data-oh-site="${esc(siteId)}">
-    ${heading}
-    ${banner}
-    <p class="saved-at">${esc(formatStockSavedAt(st.savedAt))}</p>
-    ${rows.join("") || (zeroUnused.length || notUsed.length?"":'<div class="muted">No items on hand.</div>')}
-    ${zeroUnused.length?`<div class="notinuse-head">Not in use</div>${zeroUnused.join("")}`:""}
+  const unusedBlock = showRest ? renderUnusedGroup(siteId, "onhand", notUsed.join(""), notUsed.length, !!(q && notUsedMatch)) : "";
+  const group = (cls, title, list, n) => list.length ? `<div class="sx-group ${cls}"><div class="sx-gh">${title} <span class="chip${cls==="order"?" warn":""}">${n}</span></div>${list.join("")}</div>` : "";
+  const empty = !orderRows.length && !rows.length && !zeroUnused.length && !notUsed.length;
+  const emptyMsg = stockFilter==="order" ? "Nothing to order at this hospital." : stockFilter==="neg" ? "No items need a recount." : "No items on hand.";
+  return `<div class="card sx-oh" data-oh-site="${esc(siteId)}">
+    ${group("order", "Order now", orderRows, orderRows.length)}
+    ${stockFilter==="neg" ? group("neg", "Recount", rows, rows.length) : group("instock", "In stock", rows, rows.length)}
+    ${showRest && zeroUnused.length?`<div class="sx-group"><div class="notinuse-head">Not in use</div>${zeroUnused.join("")}</div>`:""}
     ${unusedBlock}
-    ${histLabel}
+    ${(empty || (!orderRows.length && !rows.length && !showRest)) ? `<div class="muted sx-empty">${emptyMsg}</div>` : ""}
+    <div class="muted sx-nomatch" hidden>No matching codes.</div>
   </div>`;
+}
+function renderStockDeliveryHistory(siteId){
+  const hist = (S.stockDeliveries||[]).filter(d => d.siteId===siteId).slice().sort((a,b) => String(b.addedAt||"").localeCompare(String(a.addedAt||""))).slice(0,8);
+  return hist.length
+    ? `<div class="card"><h2>Recent deliveries</h2><ul class="deliv-hist">${hist.map(d => `<li>${esc(prettyDate(d.date))} · ${esc(d.code||d.name||"Item")} · ${esc(String(d.qty))} ${esc(d.unit)}</li>`).join("")}</ul></div>`
+    : `<p class="muted" style="margin:10px 4px 0">No added deliveries yet.</p>`;
 }
 
 function stockSiteList(){
@@ -6040,7 +6101,7 @@ function renderStockCountForm(siteId){
   const savedId = siteId===currentSiteId() ? ' id="stock-saved-at"' : "";
   return `<div class="card" data-count-site="${esc(siteId)}">
     <h2>Count — ${esc(siteName)} storeroom</h2>
-    <p class="muted">Enter today’s counts in whole boxes, then Save. Save replaces the on-hand total for each item you enter (a fresh stocktake). Leave a field blank to keep its current remaining total. Fields then reset to 0, ready for the next count. Ward deliveries are deducted as soon as you enter them, in boxes or each, as packets using packets per box.</p>
+    ${stockInfo("Enter today’s counts in whole boxes, then Save. Save replaces the on-hand total for each item you enter (a fresh stocktake). Leave a field blank to keep its current remaining total. Fields then reset to 0, ready for the next count. Ward deliveries are deducted as soon as you enter them, in boxes or each, as packets using packets per box.")}
     <button type="button" class="scanbtn" data-act="scan-stock" data-site="${esc(siteId)}"><span aria-hidden="true">📷</span>Scan to find an item</button>
     ${formRows || '<div class="muted">No codes yet.</div>'}
     ${unusedBlock}
@@ -6060,7 +6121,7 @@ function renderStockDeliveryForm(siteId){
   })).join("");
   return `<div class="card stock-add" data-deliv-site="${esc(siteId)}">
     <h2>Add delivery — ${esc(siteName)}</h2>
-    <p class="muted">Newly received stock is added to on hand and listed in the delivery history. This is separate from a stocktake.</p>
+    ${stockInfo("Newly received stock is added to on hand and listed in the delivery history. This is separate from a stocktake.")}
     <div class="field"><label>Item</label><select data-act="stock-delivery-code" data-site="${esc(siteId)}">${options}</select></div>
     <div class="rowline">
       <div class="field"><label>Quantity</label>
@@ -6072,37 +6133,63 @@ function renderStockDeliveryForm(siteId){
     <div class="btnrow"><button type="button" class="btn" data-act="stock-delivery-add" data-site="${esc(siteId)}">Add delivery</button></div>
   </div>`;
 }
+const STOCK_VIEWS = [["onhand","On hand"],["count","Count"],["delivery","Delivery"],["par","Par"]];
 function renderStockSite(siteId){
   const site = siteById(siteId);
   const name = site ? site.name : siteId;
-  return `<section class="stock-site" id="stock-${esc(siteId)}">
-    <h2>${esc(name)}</h2>
-    <h3 class="stock-subh">On hand</h3>
-    <p class="muted">Calculated in real time as you enter each ward: last stocktake, plus deliveries added since, minus fluids entered on the wards. Unticking puts the quantity back. Carry-over and transfer do not deduct until ticked. Remaining stock becomes the next day’s starting stocktake.</p>
+  const v = STOCK_VIEWS.some(x => x[0]===stockView) ? stockView : "onhand";
+  let body = "";
+  if (v==="onhand"){
+    body = `${stockInfo("Calculated in real time as you enter each ward: last stocktake, plus deliveries added since, minus fluids entered on the wards. Unticking puts the quantity back. Carry-over and transfer do not deduct until ticked. Remaining stock becomes the next day’s starting stocktake. On hand at or below half of par is flagged in amber, listed first under Order now, and added to the next order as a top-up to par. Fluids with no par sit in a greyed “Not used at this hospital” group until you set a par or choose Bring back.")}
     ${renderOnHandSite(siteId, {embedded:true})}
-    <h3 class="stock-subh">Redo stocktake</h3>
-    ${renderStockCountForm(siteId)}
-    ${renderStockDeliveryForm(siteId)}
-    <h3 class="stock-subh">Par stock</h3>
-    <p class="muted par-help">The amount needed in storage per fluid to maintain and to prevent running out, in whole boxes. If on hand is at or below half of par, the Order tab flags the fluid and pre-fills a top-up to par. Leave par blank if you don’t use the fluid at this hospital. This list is only for ${esc(name)} and is shared with both phones.</p>
-    ${renderParStockSite(siteId, {embedded:true})}
-  </section>`;
+    <details class="sx-more"><summary>Stocktake table and Excel/CSV export (both hospitals)</summary>${renderStocktakeCard()}</details>`;
+  } else if (v==="count"){
+    body = renderStockCountForm(siteId);
+  } else if (v==="delivery"){
+    body = renderStockDeliveryForm(siteId) + renderStockDeliveryHistory(siteId);
+  } else {
+    body = `<div class="card sx-parhead"><h2>Par stock — ${esc(name)}</h2>${stockInfo("The amount needed in storage per fluid to maintain and to prevent running out, in whole boxes. If on hand is at or below half of par, the Order tab flags the fluid and pre-fills a top-up to par. Leave par blank if you don’t use the fluid at this hospital. This list is only for "+esc(name)+" and is shared with both phones. Each hospital has its own storeroom, on-hand figure, stocktake and par list. Each/box pack sizes can be set in Setup.")}</div>
+    ${renderParStockSite(siteId, {embedded:true})}`;
+  }
+  return `<section class="stock-site sx-view-${v}" id="stock-${esc(siteId)}" data-view="${v}">${body}</section>`;
 }
 function renderStock(){
-  const sites = stockSiteList();
-  const qid = "stock-q";
-  const search = `<div class="wardtools stocktools">
-    <input class="search" id="${qid}" data-act="filter-stock" placeholder="Search codes" type="search" enterkeyhint="search" value="${esc(stockQuery)}" aria-label="Search stock codes">
-    <div class="wardjumps" role="navigation" aria-label="Jump to hospital">
-      ${[SITE_POW, SITE_CH].concat(prabinAreaOn()?[SITE_PRABIN]:[]).map(id => {
-        const site = siteById(id);
-        return `<button type="button" data-act="jump-stock-site" data-id="${esc(id)}" class="${id===currentSiteId()?"on":""}">${esc(site?site.name:id)}</button>`;
-      }).join("")}
-    </div>
+  const siteId = stockSiteList()[0];
+  const st = ensureStocktake(siteId);
+  const sum = stockOnHandSummary(siteId);
+  const v = STOCK_VIEWS.some(x => x[0]===stockView) ? stockView : "onhand";
+  if (stockFilter==="neg" && !sum.neg) stockFilter = "all";
+  const fOn = (f) => v==="onhand" && stockFilter===f ? " on" : "";
+  const chips = `<div class="sx-sum" role="group" aria-label="Filter on hand">
+      <button type="button" class="sx-chip${fOn("all")}" data-act="stock-filter" data-f="all">All <b>${sum.items}</b></button>
+      <button type="button" class="sx-chip warn${fOn("order")}${sum.order?"":" zero"}" data-act="stock-filter" data-f="order">To order <b>${sum.order}</b></button>
+      ${sum.neg?`<button type="button" class="sx-chip neg${fOn("neg")}" data-act="stock-filter" data-f="neg">Recount <b>${sum.neg}</b></button>`:""}
+      <span class="sx-saved">${esc(formatStockSavedAt(st.savedAt).replace(/^Last saved /, "Saved "))}</span>
+    </div>`;
+  const tabs = `<div class="sx-tabs" role="tablist" aria-label="Stock view">${STOCK_VIEWS.map(([id,label]) =>
+    `<button type="button" role="tab" aria-selected="${id===v?"true":"false"}" class="${id===v?"on":""}" data-act="stock-view" data-v="${id}">${label}${id==="onhand"&&sum.order?` <span class="sx-dot">${sum.order}</span>`:""}</button>`).join("")}</div>`;
+  const tools = `<div class="sx-tools">
+    <div class="sx-searchwrap"><input class="search" id="stock-q" data-act="filter-stock" placeholder="Search code or name" type="search" enterkeyhint="search" autocomplete="off" value="${esc(stockQuery)}" aria-label="Search stock codes"><button type="button" class="search-clear" data-act="clear-stock-search" aria-label="Clear search"${stockQuery?"":" hidden"}>×</button></div>
+    ${tabs}
+    ${v==="onhand"?chips:""}
   </div>`;
-  const body = sites.map(renderStockSite).join("");
-  return `<div id="par-stock" class="stock-page">${search}${body}${renderStocktakeCard()}
-    <p class="muted">Par stock is set in whole boxes, separately for each hospital. Each hospital has its own storeroom, on-hand figure, stocktake and par list. Each/box pack sizes can be set in Setup. Fluids with no par sit in a greyed “Not used at this hospital” group until you set a par or choose Bring back. On hand at or below half of par is flagged in amber and added to the next order as a top-up to par.</p>` + brandFoot() + `</div>`;
+  return `<div id="par-stock" class="stock-page sx">${tools}${renderStockSite(siteId)}` + brandFoot() + `</div>`;
+}
+function syncStockGroups(){
+  const page = document.querySelector(".stock-page.sx");
+  if (!page) return;
+  let anyVisible = false;
+  page.querySelectorAll(".sx-group").forEach(g => {
+    const any = Array.from(g.querySelectorAll(".oh-row")).some(r => r.style.display !== "none");
+    g.style.display = any ? "" : "none";
+    if (any) anyVisible = true;
+  });
+  const rows = Array.from(page.querySelectorAll(".oh-row, .stockrow, .par-row"));
+  const vis = rows.some(r => r.style.display !== "none");
+  const nm = page.querySelector(".sx-nomatch");
+  if (nm) nm.hidden = !(stockQuery.trim() && !vis);
+  const clr = page.querySelector('[data-act="clear-stock-search"]');
+  if (clr) clr.hidden = !stockQuery;
 }
 function renderParStockSite(siteId, opts){
   const site = siteById(siteId);
@@ -7195,6 +7282,7 @@ document.addEventListener("click", (ev) => {
   if (act==="scan-stock"){
     openScanner(b.dataset.site || currentSiteId(), (c) => {
       stockQuery = displayCode(c);
+      if (route.page==="stock") stockView = "count";
       render();
       const row = document.querySelector('.stockrow[data-cid="' + (window.CSS && CSS.escape ? CSS.escape(c.id) : c.id) + '"]');
       if (row){ row.classList.add("flash"); row.scrollIntoView({block:"center"}); }
@@ -7232,6 +7320,27 @@ document.addEventListener("click", (ev) => {
     const el = document.getElementById("trolley-" + b.dataset.wid);
     if (el) el.scrollIntoView({behavior:"smooth", block:"start"});
     document.querySelectorAll(".wardjumps [data-act=jump-ward]").forEach(x => x.classList.toggle("on", x.dataset.wid===b.dataset.wid));
+    return;
+  }
+  if (act==="stock-view"){
+    stockView = b.dataset.v || "onhand";
+    try { sessionStorage.setItem("fr-stock-view", stockView); } catch(e){}
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (act==="stock-filter"){
+    const f = b.dataset.f || "all";
+    stockFilter = (stockFilter===f && f!=="all") ? "all" : f;
+    stockView = "onhand";
+    render();
+    return;
+  }
+  if (act==="clear-stock-search"){
+    stockQuery = "";
+    render();
+    const inp = document.getElementById("stock-q");
+    if (inp) inp.focus();
     return;
   }
   if (act==="jump-stock-site"){
@@ -7528,6 +7637,7 @@ document.addEventListener("input", (ev) => {
       row.style.display = !q || (row.dataset.name||"").includes(q) ? "" : "none";
     });
     syncUnusedBlocks(q);
+    syncStockGroups();
   }
   if (act==="spot-count"){
     const sid = currentSiteId();
