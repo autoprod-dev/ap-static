@@ -1,5 +1,5 @@
 /* Achiever by Autoprod — cache the app shell so it works offline after the first visit. */
-const VERSION = 'achiever-v1.1.0';
+const VERSION = 'achiever-v1.2.0';
 const PRECACHE = [
   './',
   './index.html',
