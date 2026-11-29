@@ -2,7 +2,7 @@
   "format": "fluid-run-history-merge",
   "version": 1,
   "title": "23–25 Nov 2026",
-  "note": "Merge-only History days. A date already on the phone is left unchanged. Shared live records are not changed. No names.",
+  "note": "Merge-only History days. A date already on the phone is left unchanged. Shared live records are not changed. No names. Corrections only change a line that exactly matches the old value (2026 on Tue 24 Nov: 5 box → 5 EA).",
   "siteNote": "Every ward in these three days matches a Children's Hospital ward in the app (Ot1, Rec1, C1SW, C1N, Rec 2 station, Rec 2 rooms a/b, CT, L1s, L1n, B1 Ed, 8n–3n, R1, R2). None are POW official wards (those have names like 8N Neuro or CT ICU).",
   "days": [
     {
@@ -537,7 +537,7 @@
             {
               "code": "2026",
               "qty": 5,
-              "unit": "box",
+              "unit": "ea",
               "written": "2026 5 sa",
               "catalogue": true,
               "codeId": "c-2026"
@@ -1116,6 +1116,22 @@
           "lines": []
         }
       ]
+    }
+  ],
+  "corrections": [
+    {
+      "date": "2026-11-24",
+      "wardId": "w-ot1",
+      "codeId": "c-2026",
+      "from": {
+        "qty": 5,
+        "unit": "box"
+      },
+      "to": {
+        "qty": 5,
+        "unit": "ea"
+      },
+      "label": "2026 on Tue 24 Nov → 5 EA"
     }
   ]
 }

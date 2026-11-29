@@ -555,7 +555,7 @@ h3{margin:10px 0 6px}
 (function(){
 "use strict";
 
-const VERSION = "1.7.8";
+const VERSION = "1.7.9";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -6907,17 +6907,33 @@ function applyHistoryMerge(obj, opts){
     S.rounds[iso] = round;
     added.push(iso);
   });
-  if (added.length){
+  /* v1.7.9: a file may carry exact-match corrections (e.g. a unit fixed after the first import).
+     A correction only edits one existing line that still holds the old value, so it never duplicates and never touches other data. */
+  const corrected = [];
+  (obj.corrections||[]).forEach(c => {
+    if (!c || !c.date || !c.wardId || !c.codeId || !c.from || !c.to) return;
+    const e = S.rounds && S.rounds[c.date] && S.rounds[c.date].wards && S.rounds[c.date].wards[c.wardId];
+    if (!e || !e.lines) return;
+    const fromUnit = c.from.unit==="ea" ? "ea" : "box", toUnit = c.to.unit==="ea" ? "ea" : "box";
+    const line = e.lines.find(l => l && l.codeId===c.codeId && lineUnit(l)===fromUnit && qtyNum(l.qty)===Number(c.from.qty));
+    if (!line) return;
+    if (e.lines.some(l => l!==line && l && l.codeId===c.codeId && lineUnit(l)===toUnit)) return;
+    line.qty = Number(c.to.qty);
+    line.unit = toUnit;
+    corrected.push({date:c.date, label:c.label || (c.codeId + " " + c.to.qty + " " + toUnit)});
+  });
+  if (added.length || corrected.length){
     save();
     if (!silent) render();
   }
-  return {ok:true, added:added, skipped:skipped, unmatched:unmatched};
+  return {ok:true, added:added, skipped:skipped, unmatched:unmatched, corrected:corrected};
 }
 function historyMergeSummary(result){
   if (!result || !result.ok) return (result && result.error) || "Could not add those days";
   const bits = [];
   if (result.added && result.added.length) bits.push("Added " + result.added.map(shortDate).join(", "));
   if (result.skipped && result.skipped.length) bits.push("already on this phone: " + result.skipped.map(shortDate).join(", ") + " (unchanged)");
+  if (result.corrected && result.corrected.length) bits.push("Corrected " + result.corrected.map(c => c.label).join(", "));
   if (!bits.length) bits.push("No new days to add");
   return bits.join(" · ");
 }
@@ -6973,7 +6989,7 @@ function maybeConsumeHistoryImport(){
     }
     const result = applyHistoryMerge(obj);
     toast(historyMergeSummary(result));
-    const first = (result.added && result.added.length ? result.added.slice().sort()[0] : (result.skipped && result.skipped[0]) ) || "";
+    const first = (result.added && result.added.length ? result.added.slice().sort()[0] : (result.corrected && result.corrected.length ? result.corrected[0].date : (result.skipped && result.skipped[0])) ) || "";
     location.hash = first ? "history/" + first : "history";
   }).catch(() => {
     toast("Could not load that History file");
