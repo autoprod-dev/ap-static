@@ -594,7 +594,7 @@ h3{margin:10px 0 6px}
 (function(){
 "use strict";
 
-const VERSION = "1.8.0";
+const VERSION = "1.8.1";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -778,6 +778,16 @@ const USUAL_SHOW = 3;
 function esc(s){
   return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 }
+/* v1.8.1 performance: reuse Intl formatters (creating one costs milliseconds on a phone). Output is identical. */
+const DTF_CACHE = new Map();
+function dtf(opts){
+  const k = JSON.stringify(opts);
+  let f = DTF_CACHE.get(k);
+  if (!f){ f = new Intl.DateTimeFormat("en-AU", opts); DTF_CACHE.set(k, f); }
+  return f;
+}
+/* v1.8.1 performance: stock tick totals are memoised for the length of one render only. */
+let tickMemo = null;
 function uid(prefix){ return prefix + Math.random().toString(36).slice(2,8); }
 function slug(name){ return String(name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""); }
 
@@ -795,7 +805,7 @@ function zonedNow(){
     return {iso:test, weekday:DAY_LABELS[dow], hour:9, minute:0, dow};
   }
   const parts = {};
-  for (const p of new Intl.DateTimeFormat("en-AU",{
+  for (const p of dtf({
     timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit",
     weekday:"short", hour:"2-digit", minute:"2-digit", hour12:false
   }).formatToParts(new Date())){
@@ -822,13 +832,13 @@ function prettyDate(iso){
   if (!iso) return "";
   const [y,m,d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m-1, d, 12));
-  return new Intl.DateTimeFormat("en-AU",{timeZone:"UTC", weekday:"short", day:"numeric", month:"short", year:"numeric"}).format(dt);
+  return dtf({timeZone:"UTC", weekday:"short", day:"numeric", month:"short", year:"numeric"}).format(dt);
 }
 function shortDate(iso){
   if (!iso) return "";
   const [y,m,d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m-1, d, 12));
-  return new Intl.DateTimeFormat("en-AU",{timeZone:"UTC", weekday:"short", day:"numeric", month:"short"}).format(dt);
+  return dtf({timeZone:"UTC", weekday:"short", day:"numeric", month:"short"}).format(dt);
 }
 
 function mondayOf(iso){
@@ -839,7 +849,7 @@ function weekHeading(monday){
   const [y,m,d] = String(monday||"").split("-").map(Number);
   if (!y) return "";
   const dt = new Date(Date.UTC(y, m-1, d, 12));
-  return new Intl.DateTimeFormat("en-AU",{timeZone:"UTC", day:"numeric", month:"short", year:"numeric"}).format(dt);
+  return dtf({timeZone:"UTC", day:"numeric", month:"short", year:"numeric"}).format(dt);
 }
 function monthOf(iso){
   return String(iso||"").slice(0,7);
@@ -848,7 +858,7 @@ function monthHeading(ym){
   const [y,m] = String(ym||"").split("-").map(Number);
   if (!y) return "";
   const dt = new Date(Date.UTC(y, m-1, 1, 12));
-  return new Intl.DateTimeFormat("en-AU",{timeZone:"UTC", month:"long", year:"numeric"}).format(dt);
+  return dtf({timeZone:"UTC", month:"long", year:"numeric"}).format(dt);
 }
 function daysInMonth(ym){
   if (!/^\d{4}-\d{2}$/.test(String(ym||""))) return [];
@@ -863,7 +873,7 @@ function daysInMonth(ym){
 function formatSydneyClock(ts){
   if (!ts) return "";
   try{
-    return new Intl.DateTimeFormat("en-AU",{timeZone:TZ, hour:"numeric", minute:"2-digit", hour12:true}).format(new Date(ts));
+    return dtf({timeZone:TZ, hour:"numeric", minute:"2-digit", hour12:true}).format(new Date(ts));
   }catch(e){ return ""; }
 }
 function siteLabel(id){
@@ -1108,7 +1118,7 @@ function dayShort(iso){
   const [y,m,d] = String(iso||"").split("-").map(Number);
   if (!y) return "";
   const dt = new Date(Date.UTC(y, m-1, d, 12));
-  return new Intl.DateTimeFormat("en-AU",{timeZone:"UTC", weekday:"short"}).format(dt);
+  return dtf({timeZone:"UTC", weekday:"short"}).format(dt);
 }
 function itemKey(line){
   if (line.codeId) return "id:"+line.codeId;
@@ -1482,8 +1492,8 @@ function formatDayNumMon(iso){
   if (!iso) return "";
   const [y,m,d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m-1, d, 12));
-  const day = new Intl.DateTimeFormat("en-AU",{timeZone:"UTC", day:"numeric"}).format(dt);
-  const mon = new Intl.DateTimeFormat("en-AU",{timeZone:"UTC", month:"short"}).format(dt);
+  const day = dtf({timeZone:"UTC", day:"numeric"}).format(dt);
+  const mon = dtf({timeZone:"UTC", month:"short"}).format(dt);
   return day + " " + mon;
 }
 function weeklyCopyRangeLabel(mon){
@@ -2556,7 +2566,7 @@ function renderStocktakeCard(){
 /* ---- manager export ---- */
 function sydneyStamp(){
   const parts = {};
-  for (const p of new Intl.DateTimeFormat("en-AU",{timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false}).formatToParts(new Date())){
+  for (const p of dtf({timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false}).formatToParts(new Date())){
     if (p.type!=="literal") parts[p.type] = p.value;
   }
   const hh = parts.hour==="24" ? "00" : parts.hour;
@@ -4610,6 +4620,10 @@ function parseRoute(){
 let keepScroll = false;
 let resumeScroll = null;
 function render(opts){
+  tickMemo = new Map();
+  try { return renderInner(opts); } finally { tickMemo = null; }
+}
+function renderInner(opts){
   parseRoute();
   const z = zonedNow();
   const stay = keepScroll || (opts && opts.keepScroll);
@@ -5658,13 +5672,15 @@ function onHandIsNeg(u){
 }
 function formatStockSavedAt(iso){
   if (!iso) return "Not yet saved";
-  const txt = new Intl.DateTimeFormat("en-AU",{timeZone:TZ, weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit", hour12:true}).format(new Date(iso));
+  const txt = dtf({timeZone:TZ, weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit", hour12:true}).format(new Date(iso));
   return "Last saved " + txt;
 }
 function tickTotalsForSite(siteId, store, dayPred, keyPred){
   const s = store || S;
   const bag = {};
   const wards = s.wards||[];
+  const wardMap = new Map();
+  wards.forEach(x => { if (x && !wardMap.has(x.id)) wardMap.set(x.id, x); });
   Object.keys(s.trolley||{}).forEach(day => {
     if (dayPred && !dayPred(day)) return;
     const ticks = s.trolley[day]||{};
@@ -5674,7 +5690,7 @@ function tickTotalsForSite(siteId, store, dayPred, keyPred){
       const parts = String(key).split("|");
       if (parts.length!==3) return;
       const wid = parts[1], cid = parts[2];
-      const w = wards.find(x => x.id===wid);
+      const w = wardMap.get(wid);
       if (!w || w.siteId!==siteId) return;
       const e = s.rounds && s.rounds[day] && s.rounds[day].wards && s.rounds[day].wards[wid];
       const line = ((e && e.lines)||[]).find(l => l.codeId===cid);
@@ -5742,6 +5758,16 @@ function tickCountsAfterStocktake(st, day, key){
   return at > savedMs ? 1 : 0;
 }
 function stockTickTotals(siteId, st, dayPred){
+  if (tickMemo && !dayPred){
+    const hit = tickMemo.get(siteId);
+    if (hit && hit.st===st && hit.savedAt===st.savedAt) return hit.out;
+    const out = stockTickTotalsRaw(siteId, st);
+    tickMemo.set(siteId, {st, savedAt: st.savedAt, out});
+    return out;
+  }
+  return stockTickTotalsRaw(siteId, st, dayPred);
+}
+function stockTickTotalsRaw(siteId, st, dayPred){
   if (!st.savedAt){
     const nowT = tickTotalsForSite(siteId, S, dayPred);
     const thenT = st.tickedAtSave||{};
@@ -5768,10 +5794,18 @@ function deliveredSinceUnits(siteId, codeId){
     ea: (nowT[codeId+"|ea"]||0) - (thenT[codeId+"|ea"]||0)
   };
 }
+const ZONED_ISO_CACHE = new Map();
 function zonedIsoFromTimestamp(ts){
   if (!ts) return null;
+  if (ZONED_ISO_CACHE.has(ts)) return ZONED_ISO_CACHE.get(ts);
+  const out = zonedIsoFromTimestampRaw(ts);
+  if (ZONED_ISO_CACHE.size > 5000) ZONED_ISO_CACHE.clear();
+  ZONED_ISO_CACHE.set(ts, out);
+  return out;
+}
+function zonedIsoFromTimestampRaw(ts){
   const parts = {};
-  for (const p of new Intl.DateTimeFormat("en-AU",{timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit"}).formatToParts(new Date(ts))){
+  for (const p of dtf({timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit"}).formatToParts(new Date(ts))){
     if (p.type!=="literal") parts[p.type] = p.value;
   }
   return (parts.year && parts.month && parts.day) ? (parts.year+"-"+parts.month+"-"+parts.day) : null;
@@ -5792,7 +5826,14 @@ function deliveredBeforeDay(siteId, codeId, isoDay){
   const st = ensureStocktake(siteId);
   const savedDay = zonedIsoFromTimestamp(st.savedAt);
   if (savedDay && savedDay >= isoDay) return {box:0, ea:0};
-  const nowT = stockTickTotals(siteId, st, day => day < isoDay);
+  let nowT;
+  const mk = siteId+"|<"+isoDay;
+  const hit = tickMemo && tickMemo.get(mk);
+  if (hit && hit.st===st && hit.savedAt===st.savedAt) nowT = hit.out;
+  else {
+    nowT = stockTickTotals(siteId, st, day => day < isoDay);
+    if (tickMemo) tickMemo.set(mk, {st, savedAt: st.savedAt, out: nowT});
+  }
   const thenT = {};
   return {
     box: (nowT[codeId+"|box"]||0) - (thenT[codeId+"|box"]||0),
