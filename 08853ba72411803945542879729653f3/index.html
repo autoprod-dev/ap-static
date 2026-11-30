@@ -124,6 +124,10 @@ a.btn:visited{color:var(--ink)}
 .fluid-group h3,.favblock h3{margin:14px 0 6px;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .wardbar{height:3px;background:#e8ecef;border-radius:99px;margin-top:6px;overflow:hidden}
 .wardbar>span{display:block;height:100%;background:var(--teal);border-radius:99px}
+.wardbar.partial>span{background:var(--amber)}
+.wardbar.ok>span{background:#16a34a}
+.ward.recorded{border-left-color:var(--teal);background:linear-gradient(90deg,#e7f6f6,#fff 60%)}
+.ward.recorded .medal{background:var(--teal);color:#fff}
 .streakchip{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:800;color:var(--teal-d);margin-top:4px}
 .quicktaps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
 .quicktaps button{min-height:40px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:.82rem}
@@ -587,7 +591,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.9.2";
+const VERSION = "1.9.3";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -2502,6 +2506,7 @@ function defaultState(){
     rounds: {},
     orders: [],
     trolley: {},
+    deliveryTick: {},
     stockDraft: {},
     stocktake: {},
     stockDeliveries: [],
@@ -2558,18 +2563,22 @@ function remapCodeId(s, idMap){
     (s.undoMove.dest||[]).forEach(d => { if (d && idMap.has(d.codeId)) d.codeId = idMap.get(d.codeId); });
   }
   (s.clearedMoves||[]).forEach(touchLine);
-  Object.keys(s.trolley||{}).forEach(day => {
-    const bag = s.trolley[day];
-    if (!bag || typeof bag!=="object") return;
-    Object.keys(bag).forEach(key => {
-      const parts = String(key).split("|");
-      if (parts.length===3 && idMap.has(parts[2])){
-        const nk = parts[0]+"|"+parts[1]+"|"+idMap.get(parts[2]);
-        if (bag[nk]==null) bag[nk] = bag[key];
-        delete bag[key];
-      }
+  const remapTickBag = bagByDay => {
+    Object.keys(bagByDay||{}).forEach(day => {
+      const bag = bagByDay[day];
+      if (!bag || typeof bag!=="object") return;
+      Object.keys(bag).forEach(key => {
+        const parts = String(key).split("|");
+        if (parts.length===3 && idMap.has(parts[2])){
+          const nk = parts[0]+"|"+parts[1]+"|"+idMap.get(parts[2]);
+          if (bag[nk]==null) bag[nk] = bag[key];
+          delete bag[key];
+        }
+      });
     });
-  });
+  };
+  remapTickBag(s.trolley);
+  remapTickBag(s.deliveryTick);
   try{
     const o = bLoad();
     let changed = false;
@@ -2620,6 +2629,7 @@ function migrate(s){
   if (!s.orders) s.orders = [];
   if (!s.trolley) s.trolley = {};
   if (!s.trolleyLoad) s.trolleyLoad = {};
+  if (!s.deliveryTick) s.deliveryTick = {};
   if (!Array.isArray(s.clearedMoves)) s.clearedMoves = [];
   if (!s.settings) s.settings = {};
   const st = s.settings;
@@ -4647,10 +4657,20 @@ function addSuggested(wid, cid, qty, unit){
   toast("Added " + (c ? displayCode(c) : "") + (q==null?"":" · "+q+" "+u));
 }
 
+function isDeliveryTicked(iso, wid, cid){
+  return !!(S.deliveryTick && S.deliveryTick[iso] && S.deliveryTick[iso][tickKey(iso, wid, cid)]);
+}
+function setDeliveryTicked(iso, wid, cid, on){
+  if (viewOnlyMode()) return;
+  if (!S.deliveryTick) S.deliveryTick = {};
+  if (!S.deliveryTick[iso]) S.deliveryTick[iso] = {};
+  const k = tickKey(iso, wid, cid);
+  if (on) S.deliveryTick[iso][k] = true;
+  else delete S.deliveryTick[iso][k];
+}
 function wardDeliveryProgress(iso, wid, e){
   const lines = splitCarriedLines((e && e.lines) || []).today.filter(l => l && l.codeId);
-  const ticks = (S.trolley && S.trolley[iso]) || {};
-  const tickN = lines.filter(l => ticks[tickKey(iso, wid, l.codeId)]).length;
+  const tickN = lines.filter(l => isDeliveryTicked(iso, wid, l.codeId)).length;
   return {tickN, lineN: lines.length, all: lines.length>0 && tickN===lines.length};
 }
 function renderWardButton(w, r, pop, medal, extraCls){
@@ -4659,31 +4679,34 @@ function renderWardButton(w, r, pop, medal, extraCls){
   const n = e ? (e.lines||[]).length : 0;
   const isoDay = zonedNow().iso;
   const deliv = wardDeliveryProgress(isoDay, w.id, e);
+  const todayN = deliv.lineN;
+  const recorded = status==="checked" || todayN>0;
   let chip = `<span class="chip idle">To do</span>`;
   let meta = "Not started";
   if (status==="nothing"){ chip = `<span class="chip">Nothing needed</span>`; meta="Checked, nothing needed"; }
-  else if (status==="checked"){
+  else if (recorded){
     chip = `<span class="chip ok">Recorded</span>`;
     meta = n + (n===1?" code":" codes");
     if (deliv.lineN){
       if (deliv.all) chip += `<span class="chip ok">Delivered</span>`;
-      else chip += `<span class="chip warn">${deliv.tickN}/${deliv.lineN} delivered</span>`;
+      else if (deliv.tickN) chip += `<span class="chip warn">${deliv.tickN}/${deliv.lineN} delivered</span>`;
+      else chip += `<span class="chip warn">Not delivered yet</span>`;
     }
   }
   else if (n){ chip = `<span class="chip warn">In progress</span>`; meta = n + (n===1?" code":" codes"); }
-  const done = isDone(e);
   let bar = "";
-  if (status==="checked" && deliv.lineN){
+  if (recorded && deliv.lineN){
     const pct = Math.round(deliv.tickN/deliv.lineN*100);
-    meta = deliv.all ? "Delivered" : (deliv.tickN + "/" + deliv.lineN + " delivered");
-    bar = `<div class="wardbar" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
+    meta = deliv.all ? "Delivered" : (deliv.tickN ? (deliv.tickN + "/" + deliv.lineN + " delivered") : "Not delivered yet");
+    bar = `<div class="wardbar ${deliv.all?"ok":"partial"}" aria-hidden="true"><span style="width:${deliv.tickN?pct:0}%"></span></div>`;
   }
-  const cls = (done ? " done" : (n ? " prog" : "")) + (extraCls ? " "+extraCls : "");
+  const delivered = recorded && deliv.all;
+  const cls = (status==="nothing" || delivered ? " done" : (recorded ? " recorded" : (n ? " prog" : ""))) + (extraCls ? " "+extraCls : "");
   const day = `<span class="daychip">${esc(fmtDays(w))}</span>`;
   const note = w.notes ? `<div class="wardnote">${esc(w.notes)}</div>` : "";
   const usual = renderUsualNeeds(w.id, zonedNow().iso, false);
   const btn = `<button class="ward${cls}" data-act="open-ward" data-id="${esc(w.id)}">
-    <span class="medal" aria-hidden="true">${done?"✓":medal}</span>
+    <span class="medal" aria-hidden="true">${(status==="nothing"||recorded||delivered)?"✓":medal}</span>
     <div class="grow"><div class="name">${esc(w.name)}</div><div class="muted">${day}${esc(meta)}</div>${bar}${note}</div>
     <span class="wardchips">${chip}</span>
   </button>`;
@@ -4892,8 +4915,7 @@ function ensureWardEntry(iso, wid){
 }
 function openLinesOn(iso, wid){
   const e = S.rounds[iso] && S.rounds[iso].wards[wid];
-  const ticks = (S.trolley[iso]||{});
-  return ((e && e.lines)||[]).filter(l => l && l.codeId && !ticks[tickKey(iso, wid, l.codeId)]);
+  return ((e && e.lines)||[]).filter(l => l && l.codeId && !isDeliveryTicked(iso, wid, l.codeId));
 }
 function findLine(lines, codeId, unit){
   return (lines||[]).find(l => l.codeId===codeId && lineUnit(l)===unit);
@@ -5647,18 +5669,16 @@ function renderTrolleys(z){
   const extras = renderCloseoutCard(z) + renderMissingBarcodes() +
     `<div class="btnrow" style="margin:8px 0 12px"><a class="btn" href="#spotcheck">Weekly spot-check</a></div>`;
   if (!groups.length) return chips + renderLoadTrolley(z) + extras + `<div class="card empty">No pick list yet. Add codes on today’s round first.</div>` + brandFoot();
-  const ticks = S.trolley[z.iso] || {};
   const body = groups.map(g => {
     const split = splitCarriedLines(g.lines);
     const total = split.today.length;
-    const done = split.today.filter(l => ticks[tickKey(z.iso,g.ward.id,l.codeId)]).length;
-    const openN = g.lines.filter(l => !ticks[tickKey(z.iso,g.ward.id,l.codeId)]).length;
+    const done = split.today.filter(l => isDeliveryTicked(z.iso,g.ward.id,l.codeId)).length;
+    const openN = g.lines.filter(l => l && l.codeId && !isDeliveryTicked(z.iso,g.ward.id,l.codeId)).length;
     const next = nextDeliveryDay(g.ward, z.iso);
     const tickRow = (l, withClear) => {
       const c = codeById(l.codeId);
       if (!c) return "";
-      const key = tickKey(z.iso,g.ward.id,l.codeId);
-      const on = !!ticks[key];
+      const on = isDeliveryTicked(z.iso,g.ward.id,l.codeId);
       const u = lineUnit(l);
       const q = l.qty==null||l.qty==="" ? u : ("× "+l.qty+" "+u);
       const moved = movedFromLabel(l);
@@ -6852,13 +6872,10 @@ function markLineEntered(wid, cid){
 function tickItem(wid, cid){
   if (!confirmLiveChange(siteOfWard(wid))) return;
   const day = zonedNow().iso;
-  if (!S.trolley[day]) S.trolley[day] = {};
-  const key = tickKey(day, wid, cid);
-  S.trolley[day][key] = !S.trolley[day][key];
-  if (S.trolley[day][key]){ sfx("tick"); buzz(8); }
-  syncCodeStockFromOnHand();
-  shareTouchTick(day, wid, cid);
-  save(); renderStay(); shareKick();
+  const on = !isDeliveryTicked(day, wid, cid);
+  setDeliveryTicked(day, wid, cid, on);
+  if (on){ sfx("tick"); buzz(8); }
+  save(); renderStay();
   maybeWardAllTicked(wid, day);
 }
 function maybeWardAllTicked(wid, day){
@@ -6866,8 +6883,7 @@ function maybeWardAllTicked(wid, day){
   const e = r && r.wards && r.wards[wid];
   const lines = splitCarriedLines((e && e.lines) || []).today;
   if (!lines.length) return;
-  const ticks = S.trolley[day]||{};
-  if (!lines.every(l => l && l.codeId && ticks[tickKey(day, wid, l.codeId)])) return;
+  if (!lines.every(l => l && l.codeId && isDeliveryTicked(day, wid, l.codeId))) return;
   if (REDUCED) return;
   const old = document.querySelector(".ward-pop");
   if (old) old.remove();
@@ -8037,7 +8053,7 @@ if (historyImportSpec()){
 } else render();
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isTrolleyLoaded, setTrolleyLoaded, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, setDeliveryTicked, isTrolleyLoaded, setTrolleyLoaded, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
