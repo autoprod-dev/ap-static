@@ -591,7 +591,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.9.3";
+const VERSION = "1.9.4";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1472,9 +1472,9 @@ function wardHasTickData(iso, wid){
   return Object.keys(ticks).some(k => k.indexOf(prefix)===0);
 }
 function lineDeliveredLabel(iso, wid, cid, entry){
+  /* v1.9.4: Delivered Yes/No follows the shared pick-list tick only. */
   const ticks = (S.trolley && S.trolley[iso]) || {};
-  if (cid && wardHasTickData(iso, wid)) return ticks[tickKey(iso, wid, cid)] ? "Yes" : "No";
-  if (entry && entry.status==="checked") return "Yes";
+  if (cid) return ticks[tickKey(iso, wid, cid)] ? "Yes" : "No";
   if (entry && entry.status==="nothing") return "Nothing needed";
   if (entry && entry.status==="pending") return "No";
   return "";
@@ -1547,14 +1547,11 @@ function formatWeeklyCodeLine(rec){
   return code + " × " + bits.join(" + ");
 }
 function weeklyCopyDeliveredLines(iso, wid, e){
+  /* v1.9.4: Sales counts only lines ticked on the shared Trolleys pick list. */
   const all = deliveredLines(e);
   if (!all.length) return [];
   const ticks = (S.trolley && S.trolley[iso]) || {};
-  if (wardHasTickData(iso, wid)){
-    return all.filter(l => !!ticks[tickKey(iso, wid, l.codeId)]);
-  }
-  if (e && e.status==="checked") return all;
-  return [];
+  return all.filter(l => !!ticks[tickKey(iso, wid, l.codeId)]);
 }
 function weeklyCopyText(monday, siteIds, withTotals){
   monday = monday || weeklyCopyMon();
@@ -2506,7 +2503,6 @@ function defaultState(){
     rounds: {},
     orders: [],
     trolley: {},
-    deliveryTick: {},
     stockDraft: {},
     stocktake: {},
     stockDeliveries: [],
@@ -2629,7 +2625,11 @@ function migrate(s){
   if (!s.orders) s.orders = [];
   if (!s.trolley) s.trolley = {};
   if (!s.trolleyLoad) s.trolleyLoad = {};
-  if (!s.deliveryTick) s.deliveryTick = {};
+  /* v1.9.4: drop the phone-only deliveryTick layer. Existing S.trolley ticks
+     (including those auto-set on ward entry in 1.9.2/1.9.3) stay as they are
+     so on-hand and Sales do not jump. Do not copy deliveryTick into S.trolley
+     — that could add ticks and change stock. */
+  if (s.deliveryTick) delete s.deliveryTick;
   if (!Array.isArray(s.clearedMoves)) s.clearedMoves = [];
   if (!s.settings) s.settings = {};
   const st = s.settings;
@@ -4658,15 +4658,7 @@ function addSuggested(wid, cid, qty, unit){
 }
 
 function isDeliveryTicked(iso, wid, cid){
-  return !!(S.deliveryTick && S.deliveryTick[iso] && S.deliveryTick[iso][tickKey(iso, wid, cid)]);
-}
-function setDeliveryTicked(iso, wid, cid, on){
-  if (viewOnlyMode()) return;
-  if (!S.deliveryTick) S.deliveryTick = {};
-  if (!S.deliveryTick[iso]) S.deliveryTick[iso] = {};
-  const k = tickKey(iso, wid, cid);
-  if (on) S.deliveryTick[iso][k] = true;
-  else delete S.deliveryTick[iso][k];
+  return !!(S.trolley && S.trolley[iso] && S.trolley[iso][tickKey(iso, wid, cid)]);
 }
 function wardDeliveryProgress(iso, wid, e){
   const lines = splitCarriedLines((e && e.lines) || []).today.filter(l => l && l.codeId);
@@ -6859,23 +6851,20 @@ function markWard(wid, status){
   render();
 }
 function markLineEntered(wid, cid){
-  /* Entering a fluid on a ward marks it delivered so stock deducts immediately. */
-  const day = zonedNow().iso;
-  if (!S.trolley[day]) S.trolley[day] = {};
-  const key = tickKey(day, wid, cid);
-  if (!S.trolley[day][key]){
-    S.trolley[day][key] = true;
-    shareTouchTick(day, wid, cid);
-  }
-  syncCodeStockFromOnHand();
+  /* v1.9.4: recording a line does not tick it delivered or change stock.
+     Stock and Sales follow the shared Trolleys pick-list tick instead. */
 }
 function tickItem(wid, cid){
   if (!confirmLiveChange(siteOfWard(wid))) return;
   const day = zonedNow().iso;
-  const on = !isDeliveryTicked(day, wid, cid);
-  setDeliveryTicked(day, wid, cid, on);
-  if (on){ sfx("tick"); buzz(8); }
-  save(); renderStay();
+  if (!S.trolley[day]) S.trolley[day] = {};
+  const key = tickKey(day, wid, cid);
+  S.trolley[day][key] = !S.trolley[day][key];
+  if (S.trolley[day][key]){ sfx("tick"); buzz(8); }
+  else delete S.trolley[day][key];
+  syncCodeStockFromOnHand();
+  shareTouchTick(day, wid, cid);
+  save(); renderStay(); shareKick();
   maybeWardAllTicked(wid, day);
 }
 function maybeWardAllTicked(wid, day){
@@ -8053,7 +8042,7 @@ if (historyImportSpec()){
 } else render();
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, setDeliveryTicked, isTrolleyLoaded, setTrolleyLoaded, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
