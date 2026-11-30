@@ -74,6 +74,7 @@ a.btn:visited{color:var(--ink)}
 .chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:.7rem;font-weight:700;background:var(--chip);color:var(--muted)}
 .chip.ok{background:var(--ok-s);color:var(--ok)}
 .chip.warn{background:var(--amber-s);color:var(--amber)}
+.wardchips{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .chip.idle{background:#eef1f3}
 .codes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;min-width:0}
 .codewrap{position:relative;min-width:0;max-width:100%;overflow:hidden}
@@ -212,6 +213,21 @@ a.btn:visited{color:var(--ink)}
 .line.carried{flex-direction:column;align-items:stretch;gap:6px}
 .carried-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .carried-acts .clearbtn,.carried-acts .btn{min-height:40px}
+.view-banner{background:#f3e6c8;color:#5c4a22;border:1px solid #e4d3a6;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:.86rem;font-weight:650}
+.sales-nav{display:flex;align-items:center;gap:8px;margin:8px 0 10px}
+.sales-nav button{flex:none;min-width:44px;min-height:44px}
+.sales-nav .period{flex:1;text-align:center;font-weight:800;font-size:.95rem;line-height:1.25}
+.sales-tot{font-size:1.15rem;font-weight:800;margin:4px 0 2px}
+.sales-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sales-row .lab{font-weight:700;min-width:0}
+.sales-row .qty{flex:none;font-weight:800;text-align:right}
+.sales-line{padding:9px 0;border-bottom:1px solid var(--line)}
+.sales-line .meta{font-size:.75rem;color:var(--muted);font-weight:650}
+.sales-line .item{font-weight:700;margin-top:2px}
+.sales-line .qty{font-weight:800;float:right;margin-left:8px}
+body.view-only nav.tabbar{display:none}
+body.view-only main{padding-bottom:24px}
+.sales-nav button:disabled{opacity:.4}
 .pickdays{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .pickdays button{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:.82rem;cursor:pointer}
 .pickdays button:hover,.pickdays button:focus{border-color:var(--teal)}
@@ -567,10 +583,11 @@ h3{margin:10px 0 6px}
 /* Fluid Run — one file (markup, CSS, this script). No build step.
    Do not rename storage: ward-run-v1, ward-run-game-v1, ward-run-barcodes-v1.
    Do not rename shared tables (ward_run_*). ?e2e=1 pins the day and blocks sync.
+   ?view=sales (or ?mode=view-only) opens Sales data in a read-only manager view.
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.9.1";
+const VERSION = "1.9.2";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -734,6 +751,10 @@ let S = null;
 let route = {page:"round", wardId:null, day:null, week:null};
 let reportLayout = "item";
 let histRange = "day";
+let salesRange = "week";
+let salesAnchor = null;
+let salesGroup = "fluid";
+let salesSites = "current";
 let histAnchor = null;
 let weeklyCopyMonday = null;
 let weeklyCopyFilter = "";
@@ -769,6 +790,9 @@ function slug(name){ return String(name).toLowerCase().replace(/[^a-z0-9]+/g,"-"
 
 function e2eMode(){
   return /[?&]e2e=1(?:&|$)/.test(location.search);
+}
+function viewOnlyMode(){
+  return /[?&](?:view=sales|mode=view-only|readonly=1)(?:&|$)/.test(location.search);
 }
 function testIsoDay(){
   try{
@@ -1909,11 +1933,12 @@ function ringSvg(done, total){
 function renderHero(z){
   const sid = currentSiteId();
   const p = siteProgress(sid);
+  const left = p.total - p.done;
   const status = (p.total && p.done===p.total)
-    ? "Round done"
-    : (p.total - p.done) + " ward" + (p.total-p.done===1?"":"s") + " to go";
+    ? "All wards recorded"
+    : left + " ward" + (left===1?"":"s") + " to record";
   return `<section class="hero" aria-label="Today's progress">
-    <div class="ring" role="img" aria-label="${p.done} of ${p.total} wards done">${ringSvg(p.done, p.total)}
+    <div class="ring" role="img" aria-label="${p.done} of ${p.total} wards recorded">${ringSvg(p.done, p.total)}
       <div class="rt"><b>${p.done}/${p.total}</b><span>wards</span></div></div>
     <div class="grow">
       <div class="hs">${esc(status)}</div>
@@ -2873,6 +2898,10 @@ function siteOfWard(wid){
   return (w && w.siteId) || currentSiteId();
 }
 function confirmLiveChange(siteId){
+  if (viewOnlyMode()){
+    toast("View only — this link cannot change records or stock");
+    return false;
+  }
   if (!staffName()){
     toast("Choose who is using this phone first");
     askStaffName(false);
@@ -3230,6 +3259,7 @@ async function shareSelect(table){
   return rows;
 }
 async function shareUpsert(table, conflict, rows){
+  if (viewOnlyMode()) return;
   if (!rows || !rows.length) return;
   for (let i=0;i<rows.length;i+=80){
     const part = rows.slice(i, i+80);
@@ -3715,7 +3745,7 @@ async function shareSync(){
   setShareStatus("syncing");
   try{
     const changed = await sharePull();
-    await sharePush();
+    if (!viewOnlyMode()) await sharePush();
     const sh = ensureShare();
     sh.lastOkAt = shareNow();
     sh.lastError = "";
@@ -4336,6 +4366,7 @@ function parseRoute(){
   else if (page==="setup") route = {page:"setup", wardId:null, day:null, week:null};
   else if (page==="closeouts") route = {page:"closeouts", wardId:null, day:parts[1] ? decodeURIComponent(parts[1]) : null, week:null};
   else if (page==="spotcheck") route = {page:"spotcheck", wardId:null, day:null, week:null};
+  else if (page==="sales") route = {page:"sales", wardId:null, day:null, week:null};
   else route = {page, wardId:null, day:null, week:null};
 }
 
@@ -4403,6 +4434,7 @@ function renderInner(opts){
   }
   renderBar(z);
   renderBanners(z);
+  document.body.classList.toggle("view-only", viewOnlyMode());
   const view = document.getElementById("view");
   const page = route.page;
   if (page!=="round-ward") lastWardId = null;
@@ -4422,8 +4454,9 @@ function renderInner(opts){
   else if (page==="setup") view.innerHTML = renderSetup();
   else if (page==="closeouts") view.innerHTML = renderCloseoutHistory(z);
   else if (page==="spotcheck") view.innerHTML = renderSpotCheck(z);
+  else if (page==="sales") view.innerHTML = renderSales(z);
   else view.innerHTML = renderRoundList(z);
-  const navPage = (page==="round-ward") ? "round" : (page==="history"||page==="setup"||page==="report"||page==="closeouts"||page==="spotcheck") ? "more" : page;
+  const navPage = (page==="round-ward") ? "round" : (page==="history"||page==="setup"||page==="report"||page==="closeouts"||page==="spotcheck"||page==="sales") ? (page==="sales" ? "trolleys" : "more") : page;
   document.querySelectorAll("nav.tabbar a").forEach(a => a.classList.toggle("on", a.dataset.nav===navPage));
   const pin = () => window.scrollTo(0, y);
   pin();
@@ -4458,7 +4491,7 @@ function renderSiteToggle(){
 
 function renderBar(z){
   const bar = document.getElementById("appbar");
-  const back = route.page==="round-ward" || route.page==="setup" || route.page==="history" || route.page==="report" || route.page==="closeouts" || route.page==="spotcheck";
+  const back = !viewOnlyMode() && (route.page==="round-ward" || route.page==="setup" || route.page==="history" || route.page==="report" || route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales");
   let title = "Fluid Run";
   let sub = shortDate(z.iso);
   if (route.page==="round-ward"){
@@ -4474,6 +4507,7 @@ function renderBar(z){
   else if (route.page==="more") title = "More";
   else if (route.page==="closeouts") title = route.day ? "Close-out "+shortDate(route.day) : "Close-out history";
   else if (route.page==="spotcheck") title = "Spot-check";
+  else if (route.page==="sales") title = "Sales data";
   let extra = "";
   if (route.page==="round" || route.page==="round-ward"){
     const r = todayRound();
@@ -4485,6 +4519,7 @@ function renderBar(z){
   }
   const site = siteById(currentSiteId());
   if (site && route.page!=="round-ward") sub = (sub ? sub + " · " : "") + site.name;
+  if (viewOnlyMode()) sub = "View only" + (sub ? " · " + sub : "");
   extra = ""; /* v1.2: progress lives in the hero ring and the ward header */
   const gchips = `<button type="button" class="gchip snd" data-act="sound" aria-pressed="${G.sound?"true":"false"}" aria-label="${G.sound?"Sound and vibration on, tap to mute":"Muted, tap for sound and vibration"}">${G.sound?"🔊":"🔇"}</button>`;
   const siteTog = (route.page==="report") ? "" : renderSiteToggle();
@@ -4612,23 +4647,35 @@ function addSuggested(wid, cid, qty, unit){
   toast("Added " + (c ? displayCode(c) : "") + (q==null?"":" · "+q+" "+u));
 }
 
+function wardDeliveryProgress(iso, wid, e){
+  const lines = splitCarriedLines((e && e.lines) || []).today.filter(l => l && l.codeId);
+  const ticks = (S.trolley && S.trolley[iso]) || {};
+  const tickN = lines.filter(l => ticks[tickKey(iso, wid, l.codeId)]).length;
+  return {tickN, lineN: lines.length, all: lines.length>0 && tickN===lines.length};
+}
 function renderWardButton(w, r, pop, medal, extraCls){
   const e = r.wards[w.id];
   const status = e ? e.status : "pending";
   const n = e ? (e.lines||[]).length : 0;
+  const isoDay = zonedNow().iso;
+  const deliv = wardDeliveryProgress(isoDay, w.id, e);
   let chip = `<span class="chip idle">To do</span>`;
   let meta = "Not started";
   if (status==="nothing"){ chip = `<span class="chip">Nothing needed</span>`; meta="Checked, nothing needed"; }
-  else if (status==="checked"){ chip = `<span class="chip ok">Checked</span>`; meta = n + (n===1?" code":" codes"); }
+  else if (status==="checked"){
+    chip = `<span class="chip ok">Recorded</span>`;
+    meta = n + (n===1?" code":" codes");
+    if (deliv.lineN){
+      if (deliv.all) chip += `<span class="chip ok">Delivered</span>`;
+      else chip += `<span class="chip warn">${deliv.tickN}/${deliv.lineN} delivered</span>`;
+    }
+  }
   else if (n){ chip = `<span class="chip warn">In progress</span>`; meta = n + (n===1?" code":" codes"); }
   const done = isDone(e);
-  const ticks = (S.trolley[zonedNow().iso]||{});
-  const lineN = n;
-  const tickN = (e && e.lines||[]).filter(l => l && l.codeId && ticks[tickKey(zonedNow().iso, w.id, l.codeId)]).length;
   let bar = "";
-  if (lineN){
-    const pct = Math.round(tickN/lineN*100);
-    meta = tickN + " of " + lineN + " done";
+  if (status==="checked" && deliv.lineN){
+    const pct = Math.round(deliv.tickN/deliv.lineN*100);
+    meta = deliv.all ? "Delivered" : (deliv.tickN + "/" + deliv.lineN + " delivered");
     bar = `<div class="wardbar" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
   }
   const cls = (done ? " done" : (n ? " prog" : "")) + (extraCls ? " "+extraCls : "");
@@ -4638,7 +4685,7 @@ function renderWardButton(w, r, pop, medal, extraCls){
   const btn = `<button class="ward${cls}" data-act="open-ward" data-id="${esc(w.id)}">
     <span class="medal" aria-hidden="true">${done?"✓":medal}</span>
     <div class="grow"><div class="name">${esc(w.name)}</div><div class="muted">${day}${esc(meta)}</div>${bar}${note}</div>
-    ${chip}
+    <span class="wardchips">${chip}</span>
   </button>`;
   return usual ? `<div class="wardwrap">${btn}${usual}</div>` : btn;
 }
@@ -4724,7 +4771,7 @@ function renderRoundWard(z){
     </div>
     <div class="btnrow" style="margin-top:12px">
       <button class="btn big ${st==="nothing"?"warn":""}" data-act="mark" data-wid="${esc(w.id)}" data-status="nothing">${st==="nothing"?"Nothing needed — tap to uncheck":"Nothing needed"}</button>
-      <button class="btn big grow ${st==="checked"?"ok":"primary"}" data-act="mark" data-wid="${esc(w.id)}" data-status="checked">${st==="checked"?"Done ✓ — tap to uncheck":"Mark done ✓"}</button>
+      <button class="btn big grow ${st==="checked"?"ok":"primary"}" data-act="mark" data-wid="${esc(w.id)}" data-status="checked">${st==="checked"?"Recorded ✓ — tap to undo":"Save ward ✓"}</button>
     </div>
     ${renderUsualNeeds(w.id, z.iso, true)}
   `;
@@ -4740,7 +4787,7 @@ function renderRoundWard(z){
   const tools = `<div class="wardtools">
     <div class="wardtabs" role="tablist" aria-label="Ward sections">
       <button type="button" role="tab" aria-selected="${notesOn?"false":"true"}" class="${notesOn?"":"on"}" data-act="ward-pane" data-pane="codes">Codes</button>
-      <button type="button" role="tab" aria-selected="${notesOn?"true":"false"}" class="${notesOn?"on":""}" data-act="ward-pane" data-pane="notes">Notes / Done</button>
+      <button type="button" role="tab" aria-selected="${notesOn?"true":"false"}" class="${notesOn?"on":""}" data-act="ward-pane" data-pane="notes">Notes / Record</button>
     </div>
     ${notesOn ? "" : renderFluidSearch(w)}
   </div>`;
@@ -5223,6 +5270,7 @@ function isTrolleyLoaded(day, wid, cid){
   return !!(S.trolleyLoad && S.trolleyLoad[day] && S.trolleyLoad[day][loadTickKey(day,wid,cid)]);
 }
 function setTrolleyLoaded(day, wid, cid, on){
+  if (viewOnlyMode()) return;
   if (!S.trolleyLoad) S.trolleyLoad = {};
   if (!S.trolleyLoad[day]) S.trolleyLoad[day] = {};
   const k = loadTickKey(day, wid, cid);
@@ -5296,7 +5344,7 @@ function renderLoadTrolley(z){
       ${rows}${earlier}
     </section>`;
   }).join("");
-  return `<div class="card"><h2>Load trolley</h2><p class="muted">Today’s entered list, grouped by ward in round order. Items carried from earlier days sit in their own group. Tick an item or the ward tick when it is loaded.</p>${body}</div>`;
+  return `<div class="card"><h2>Load trolley</h2><p class="muted">Today’s entered list, grouped by ward in round order. Items carried from earlier days sit in their own group. Tick an item or the ward tick when it is loaded. Ticks here only mark what’s loaded. Stock comes off when you add a fluid on a ward.</p>${body}</div>`;
 }
 function renderMissingBarcodes(){
   const miss = missingBarcodeCodes();
@@ -5308,6 +5356,202 @@ function renderMissingBarcodes(){
   return `<div class="card"><h2>Missing barcode <span class="chip warn">${miss.length}</span></h2>
     <p class="muted">Items with no barcode linked yet. Tap one, scan its box, and it drops off this list. Links sync to the other phone once shared.</p>${rows}</div>`;
 }
+
+function yearOf(iso){ return String(iso||"").slice(0,4); }
+function yearHeading(y){ return String(y||""); }
+function addMonths(iso, n){
+  const [y,m,d] = String(iso||"").split("-").map(Number);
+  if (!y) return iso;
+  const dt = new Date(Date.UTC(y, (m||1)-1+n, 1, 12));
+  const ym = dt.getUTCFullYear() + "-" + String(dt.getUTCMonth()+1).padStart(2,"0");
+  const last = daysInMonth(ym).length;
+  const day = Math.min(d||1, last);
+  return ym + "-" + String(day).padStart(2,"0");
+}
+function daysInYear(y){
+  const year = String(y||"");
+  if (!/^\d{4}$/.test(year)) return [];
+  const days = [];
+  let iso = year + "-01-01";
+  while (iso.slice(0,4)===year){
+    days.push(iso);
+    iso = addDays(iso, 1);
+  }
+  return days;
+}
+function salesAnchorDay(z){
+  z = z || zonedNow();
+  if (salesAnchor && /^\d{4}-\d{2}-\d{2}$/.test(salesAnchor)) return salesAnchor;
+  return z.iso;
+}
+function salesRangeKind(){
+  return salesRange==="day" || salesRange==="week" || salesRange==="month" || salesRange==="year" ? salesRange : "week";
+}
+function salesSiteFilter(){
+  return salesSites==="all" ? "all" : currentSiteId();
+}
+function salesRangeDays(z){
+  z = z || zonedNow();
+  const kind = salesRangeKind();
+  const anchor = salesAnchorDay(z);
+  const today = z.iso;
+  const site = salesSiteFilter();
+  if (kind==="week"){
+    const mon = mondayOf(anchor);
+    const days = weekDates(mon, "all").slice();
+    if (mondayOf(today)===mon && !days.includes(today)) days.push(today);
+    days.sort();
+    return days;
+  }
+  if (kind==="month"){
+    const ym = monthOf(anchor);
+    return daysInMonth(ym).filter(iso => iso===today || dayHasDeliveries(iso, site));
+  }
+  if (kind==="year"){
+    const y = yearOf(anchor);
+    return daysInYear(y).filter(iso => iso===today || dayHasDeliveries(iso, site));
+  }
+  return [anchor];
+}
+function salesPeriodLabel(z){
+  z = z || zonedNow();
+  const kind = salesRangeKind();
+  const anchor = salesAnchorDay(z);
+  if (kind==="week"){
+    const mon = mondayOf(anchor);
+    return "Week of " + weeklyCopyRangeLabel(mon);
+  }
+  if (kind==="month") return monthHeading(monthOf(anchor));
+  if (kind==="year") return "Year " + yearHeading(yearOf(anchor));
+  return prettyDate(anchor);
+}
+function salesCanGoNext(z){
+  z = z || zonedNow();
+  const kind = salesRangeKind();
+  const anchor = salesAnchorDay(z);
+  const today = z.iso;
+  if (kind==="week") return mondayOf(anchor) < mondayOf(today);
+  if (kind==="month") return monthOf(anchor) < monthOf(today);
+  if (kind==="year") return yearOf(anchor) < yearOf(today);
+  return anchor < today;
+}
+function salesShift(dir){
+  const z = zonedNow();
+  const kind = salesRangeKind();
+  let anchor = salesAnchorDay(z);
+  if (kind==="week") anchor = addDays(mondayOf(anchor), dir*7);
+  else if (kind==="month") anchor = addMonths(anchor, dir);
+  else if (kind==="year"){
+    const y = Number(yearOf(anchor)) + dir;
+    anchor = String(y) + anchor.slice(4);
+  } else {
+    anchor = addDays(anchor, dir);
+  }
+  const today = z.iso;
+  if (dir>0){
+    if (kind==="week" && mondayOf(anchor) > mondayOf(today)) anchor = today;
+    if (kind==="month" && monthOf(anchor) > monthOf(today)) anchor = today;
+    if (kind==="year" && yearOf(anchor) > yearOf(today)) anchor = today;
+    if (kind==="day" && anchor > today) anchor = today;
+  }
+  salesAnchor = anchor;
+}
+function salesLineWhen(iso, e){
+  const clock = e && e.savedAt ? formatSydneyClock(e.savedAt) : "";
+  return clock ? (shortDate(iso) + " · " + clock) : shortDate(iso);
+}
+function salesDeliveredRows(z){
+  const site = salesSiteFilter();
+  const rows = [];
+  salesRangeDays(z).forEach(iso => {
+    const report = dayReport(iso, site);
+    (report.wards||[]).forEach(w => {
+      const wid = w.id;
+      const e = (S.rounds[iso] && S.rounds[iso].wards && S.rounds[iso].wards[wid]) || null;
+      const lines = weeklyCopyDeliveredLines(iso, wid, e);
+      const when = salesLineWhen(iso, e);
+      const ts = (e && e.savedAt) || (iso + "T00:00:00");
+      lines.forEach(l => {
+        const label = l.label || [l.code, l.name].filter(Boolean).join("  ") || "Item";
+        rows.push({
+          iso, ts, when, wid,
+          ward: (w && w.name) || (wardById(wid) && wardById(wid).name) || wid,
+          siteName: (w && w.siteName) || "",
+          codeId: l.codeId, code: l.code||"", name: l.name||"", label,
+          qty: Number(l.qty)||0, unit: l.unit || "box",
+          spend: formatLineSpend(l)
+        });
+      });
+    });
+  });
+  rows.sort((a,b) => String(a.ts).localeCompare(String(b.ts)) || String(a.ward).localeCompare(String(b.ward)) || String(a.label).localeCompare(String(b.label)));
+  return rows;
+}
+function salesGroupRows(rows, byWard){
+  const order = [];
+  const bag = {};
+  (rows||[]).forEach(r => {
+    const key = byWard ? ("w|" + (r.wid || r.ward)) : ("f|" + (r.codeId || r.code || r.label));
+    if (!bag[key]){
+      bag[key] = {key, label: byWard ? r.ward : r.label, lines:[]};
+      order.push(key);
+    }
+    if (byWard && r.siteName && bag[key].label===r.ward && salesSites==="all") bag[key].label = r.ward + " · " + r.siteName;
+    bag[key].lines.push(r);
+  });
+  return order.map(k => {
+    const g = bag[k];
+    g.total = formatSpend(spendOfLines(g.lines));
+    return g;
+  });
+}
+function renderSales(z){
+  z = z || zonedNow();
+  const kind = salesRangeKind();
+  const rows = salesDeliveredRows(z);
+  const total = formatSpend(spendOfLines(rows));
+  const byWard = salesGroup==="ward";
+  const groups = salesGroupRows(rows, byWard);
+  const canNext = salesCanGoNext(z);
+  const banner = viewOnlyMode() ? `<div class="view-banner">View only — records and stock cannot be changed on this link. This list is delivered quantities, not dollar spending.</div>` : "";
+  const tabs = ["day","week","month","year"].map(id => {
+    const lab = id[0].toUpperCase() + id.slice(1);
+    return `<button type="button" data-act="sales-range" data-id="${id}" class="${kind===id?"on":""}">${lab}</button>`;
+  }).join("");
+  const siteBtns = `<div class="filt" role="group" aria-label="Hospitals">
+      <button type="button" data-act="sales-sites" data-id="current" class="${salesSites!=="all"?"on":""}">This hospital</button>
+      <button type="button" data-act="sales-sites" data-id="all" class="${salesSites==="all"?"on":""}">Both hospitals</button>
+    </div>`;
+  const groupBtns = `<div class="filt" role="group" aria-label="Totals">
+      <button type="button" data-act="sales-group" data-id="fluid" class="${!byWard?"on":""}">Per fluid</button>
+      <button type="button" data-act="sales-group" data-id="ward" class="${byWard?"on":""}">Per ward</button>
+    </div>`;
+  const nav = `<div class="sales-nav">
+      <button type="button" class="btn" data-act="sales-prev" aria-label="Previous ${esc(kind)}">‹</button>
+      <div class="period">${esc(salesPeriodLabel(z))}</div>
+      <button type="button" class="btn" data-act="sales-next" aria-label="Next ${esc(kind)}" ${canNext?"":"disabled"}>›</button>
+    </div>`;
+  const groupHtml = groups.length
+    ? groups.map(g => `<div class="sales-row"><div class="lab">${esc(g.label)}</div><div class="qty">${esc(g.total)}</div></div>`).join("")
+    : `<p class="muted">No delivered fluids in this period.</p>`;
+  const linesHtml = rows.length
+    ? rows.map(r => `<div class="sales-line"><span class="qty">${esc(r.spend)}</span><div class="meta">${esc(r.when)}${r.siteName && salesSites==="all" ? " · "+esc(r.siteName):""} · ${esc(r.ward)}</div><div class="item">${esc(r.label)}</div></div>`).join("")
+    : "";
+  return `${banner}<div class="card sales-card">
+    <h2>Sales data</h2>
+    <p class="muted">Delivered quantities for the period (ticked on the pick list, or recorded as done when no ticks were kept). Quantities only — dollar totals need a price list.</p>
+    <div class="filt">${tabs}</div>
+    ${nav}
+    ${siteBtns}
+    <div class="sales-tot">${esc(total)}</div>
+    <p class="muted">${rows.length} line${rows.length===1?"":"s"} · ${esc(kind)} total</p>
+    ${groupBtns}
+    <div class="sales-group">${groupHtml}</div>
+    <h3 style="margin:14px 0 4px;font-size:.95rem">Line list</h3>
+    ${linesHtml}
+  </div>` + brandFoot();
+}
+
 function renderCloseoutCard(z){
   const sid = currentSiteId();
   const rec = latestCloseout(sid, z.iso);
@@ -5317,12 +5561,15 @@ function renderCloseoutCard(z){
     body = `<p class="muted">Latest for today (${esc(when)}). Earlier saves stay in history.</p>` +
       (rec.totals||[]).map(row => `<div class="co-row"><div class="grow"><div class="code">${esc(row.code||"")}</div><div class="muted">${esc(row.name||"")}</div></div><b>${esc(row.onHand || ((row.box||0)+" box"+(row.ea?" + "+row.ea+" ea":"")))}</b></div>`).join("");
   } else {
-    body = `<p class="muted">One tap stores today’s closing total for each fluid. It carries into tomorrow’s start and is kept as a dated record.</p>`;
+    body = `<p class="muted">No close-out saved for today yet.</p>`;
   }
-  return `<div class="card"><h2>Daily close-out</h2>${body}
+  return `<div class="card"><h2>Storeroom on hand</h2>
+    <p class="muted">Remaining stock after deliveries already taken off. Save files a dated copy — it does not deduct again. See Stock for the live total.</p>
+    ${body}
     <div class="btnrow">
       <button type="button" class="btn primary" data-act="closeout-save">Save today’s close-out</button>
       <a class="btn" href="#closeouts">Close-out history</a>
+      <a class="btn" href="#sales" data-nav="sales">Sales data</a>
     </div>
   </div>`;
 }
@@ -7031,11 +7278,20 @@ document.addEventListener("click", (ev) => {
   const act = b.dataset.act;
   const z = zonedNow();
 
+  if (viewOnlyMode()){
+    const allowed = { "sales-range":1, "sales-prev":1, "sales-next":1, "sales-group":1, "sales-sites":1, "sound":1, "set-site":1, "share-retry":1 };
+    if (act==="back") return;
+    if (!allowed[act]){
+      toast("View only — this link cannot change records or stock");
+      return;
+    }
+  }
+
   if (act==="back"){
     if (route.page==="round-ward") location.hash="round";
     else if (route.page==="history" && route.day) location.hash="history";
     else if (route.page==="closeouts" && route.day) location.hash="closeouts";
-    else if (route.page==="closeouts" || route.page==="spotcheck") location.hash="trolleys";
+    else if (route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales") location.hash="trolleys";
     else location.hash="more";
     return;
   }
@@ -7054,6 +7310,26 @@ document.addEventListener("click", (ev) => {
   }
   if (act==="export-week-xlsx"){ exportWeekXlsx(reportMonday()); return; }
   if (act==="print-report"){ window.print(); return; }
+  if (act==="sales-range"){
+    salesRange = b.dataset.id || "week";
+    renderStay();
+    return;
+  }
+  if (act==="sales-prev" || act==="sales-next"){
+    salesShift(act==="sales-next" ? 1 : -1);
+    renderStay();
+    return;
+  }
+  if (act==="sales-group"){
+    salesGroup = b.dataset.id==="ward" ? "ward" : "fluid";
+    renderStay();
+    return;
+  }
+  if (act==="sales-sites"){
+    salesSites = b.dataset.id==="all" ? "all" : "current";
+    renderStay();
+    return;
+  }
   if (act==="hist-range"){
     const id = b.dataset.id;
     histRange = (id==="week" || id==="month") ? id : "day";
@@ -7705,6 +7981,10 @@ document.addEventListener("keydown", (ev) => {
 });
 
 window.addEventListener("hashchange", () => {
+  if (viewOnlyMode() && (location.hash||"").replace(/^#/, "") !== "sales"){
+    location.hash = "#sales";
+    return;
+  }
   if (historyImportSpec()){ maybeConsumeHistoryImport(); return; }
   if (!/^#stock/.test(location.hash)) stockQuery = "";
   if (!/^#round\//.test(location.hash)){ fluidQuery = ""; wardPane = "codes"; }
@@ -7742,6 +8022,9 @@ load();
 gLoad();
 if (historyImportSpec()){
   maybeConsumeHistoryImport();
+} else if (viewOnlyMode()){
+  if ((location.hash||"").replace(/^#/, "") !== "sales") location.hash = "#sales";
+  else render();
 } else if (!location.hash){
   const last = S && S.settings && S.settings.lastHash;
   if (last && !/^import-history/.test(last)){
@@ -7754,12 +8037,12 @@ if (historyImportSpec()){
 } else render();
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isTrolleyLoaded, setTrolleyLoaded, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
-if (!staffName()) setTimeout(() => askStaffName(false), 0);
+if (!staffName() && !viewOnlyMode()) setTimeout(() => askStaffName(false), 0);
 shareStart();
 })();
 </script>
