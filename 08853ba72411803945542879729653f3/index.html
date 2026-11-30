@@ -210,6 +210,19 @@ a.btn:visited{color:var(--ink)}
 .more-opts{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line)}
 .more-opts summary{cursor:pointer;color:var(--muted);font-weight:700;font-size:13px;padding:6px 0}
 .more-opts .btnrow{margin-top:6px;flex-wrap:wrap}
+.ql-btnrow{margin:10px 0 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tickrow.suggested,.line.suggested{border-style:dashed;background:#f7fbfc;box-shadow:none}
+.tickrow.suggested.open{border-color:#94a3b8;background:#f8fafc}
+.chip.sug{background:#e8eef3;color:#334155;font-weight:800}
+.ql-totals .ql-row,.ql-ward .ql-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ql-totals .ql-row:last-child,.ql-ward .ql-row:last-child{border-bottom:0}
+.ql-ward{margin:0 0 12px}
+.ql-ward h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:1rem}
+.ql-ward.low{opacity:.92}
+.ql-ward.off{opacity:.55}
+.ql-skip{margin-left:auto}
+.line.suggested .code{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sug-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
 .moved{display:block;font-size:.7rem;color:var(--muted);font-weight:650;font-style:italic}
 .earlier-block{margin:8px 0 6px;padding:8px 8px 4px;border:1px dashed #d6c7a1;border-radius:12px;background:#fbf7ef}
 .earlier-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
@@ -594,7 +607,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.9.5";
+const VERSION = "1.10.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -906,8 +919,18 @@ function touchEntry(wid, e){
   (e.lines||[]).forEach(stampLine);
   return e;
 }
+function isSuggestedLine(line){ return !!(line && line.suggested); }
+function confirmedLineForStats(iso, wid, line){
+  if (!line || !line.codeId || isSuggestedLine(line)) return false;
+  const ticks = (S.trolley && S.trolley[iso]) || {};
+  const prefix = iso+"|"+wid+"|";
+  const hasTickData = Object.keys(ticks).some(k => k.indexOf(prefix)===0);
+  if (hasTickData) return !!ticks[tickKey(iso, wid, line.codeId)];
+  return true;
+}
 function deliveredLines(e){
   return (e.lines||[]).map(l => {
+    if (isSuggestedLine(l)) return null;
     const qty = qtyNum(l.qty);
     if (qty==null || qty<=0) return null;
     const c = codeById(l.codeId);
@@ -2669,7 +2692,17 @@ function autoRollUnticked(todayIso, store){
     const wards = (s.rounds[fromIso] && s.rounds[fromIso].wards) || {};
     Object.keys(wards).forEach(wid => {
       const src = wards[wid];
-      const open = ((src && src.lines)||[]).filter(l => l && l.codeId && !(s.trolley && s.trolley[fromIso] && s.trolley[fromIso][tickKey(fromIso, wid, l.codeId)]));
+      const leftoverSug = ((src && src.lines)||[]).filter(l => l && l.codeId && isSuggestedLine(l) && !(s.trolley && s.trolley[fromIso] && s.trolley[fromIso][tickKey(fromIso, wid, l.codeId)]));
+      if (leftoverSug.length){
+        const dropSug = new Set(leftoverSug.map(l => l.codeId+"|"+lineUnit(l)));
+        src.lines = (src.lines||[]).filter(l => !dropSug.has(l.codeId+"|"+lineUnit(l)));
+        if (s===S){
+          leftoverSug.forEach(l => shareTouchLine(fromIso, wid, l.codeId, true));
+          shareTouchWard(fromIso, wid);
+        }
+        movedN += leftoverSug.length;
+      }
+      const open = ((src && src.lines)||[]).filter(l => l && l.codeId && !isSuggestedLine(l) && !(s.trolley && s.trolley[fromIso] && s.trolley[fromIso][tickKey(fromIso, wid, l.codeId)]));
       if (!open.length) return;
       const w = (typeof wardById==="function") ? wardById(wid) : null;
       const toIso = rollDestDay(w, fromIso, todayIso) || todayIso;
@@ -3404,6 +3437,27 @@ function dumpMoved(v){
   if (typeof v==="string") return v;
   try { return JSON.stringify(v); } catch(e){ return String(v); }
 }
+function dumpLineMoved(line){
+  if (!line) return null;
+  if (isSuggestedLine(line)){
+    const from = (line.movedFrom==null || line.movedFrom==="") ? null : line.movedFrom;
+    return dumpMoved({suggested:true, from});
+  }
+  return dumpMoved(line.movedFrom);
+}
+function applyLineMoved(line, raw){
+  const moved = parseMoved(raw);
+  if (moved && typeof moved==="object" && !Array.isArray(moved) && moved.suggested){
+    line.suggested = true;
+    const from = moved.from;
+    if (from==null || from==="") delete line.movedFrom;
+    else line.movedFrom = from;
+    return;
+  }
+  delete line.suggested;
+  if (moved==null || moved==="") delete line.movedFrom;
+  else line.movedFrom = moved;
+}
 
 function applyRemoteTick(row){
   const day = row.day, wid = row.ward_id, cid = row.code_id;
@@ -3468,8 +3522,7 @@ function applyRemoteLine(row){
   line.unit = row.unit || "box";
   if (row.code!=null) line.code = row.code;
   if (row.name!=null) line.name = row.name;
-  const moved = parseMoved(row.moved_from);
-  if (moved==null) delete line.movedFrom; else line.movedFrom = moved;
+  applyLineMoved(line, row.moved_from);
   stampLine(line);
   return true;
 }
@@ -3658,7 +3711,7 @@ function collectPushLines(){
       unit: line ? lineUnit(line) : (clr && clr.unit) || "box",
       code: line ? (line.code||"") : (clr && clr.code) || "",
       name: line ? (line.name||"") : (clr && clr.name) || "",
-      moved_from: line ? dumpMoved(line.movedFrom) : (clr ? dumpMoved(clr) : null),
+      moved_from: line ? dumpLineMoved(line) : (clr ? dumpMoved(clr) : null),
       sort_index: line && e ? (e.lines||[]).indexOf(line) : null,
       deleted: !!gone,
       updated_at: sh.lineAt[key],
@@ -4080,7 +4133,7 @@ function wardHitBag(wardId, excludeIso){
     const tickPrefix = day+"|"+wardId+"|";
     const hasTickData = Object.keys(ticks).some(k => k.indexOf(tickPrefix)===0);
     ((entry && entry.lines)||[]).forEach(l => {
-      if (!l || !l.codeId) return;
+      if (!l || !l.codeId || isSuggestedLine(l)) return;
       if (hasTickData){
         if (ticks[tickKey(day, wardId, l.codeId)]) hit(l.codeId, day);
       } else {
@@ -4138,7 +4191,7 @@ function siteUsageHits(siteId, skipIso){
       const ward = wardById(wid);
       if (!ward || ward.siteId!==siteId) return;
       (entry.lines||[]).forEach(line => {
-        if (!line || !line.codeId) return;
+        if (!line || !line.codeId || isSuggestedLine(line)) return;
         bag[line.codeId] = (bag[line.codeId]||0) + 1;
       });
     });
@@ -4572,8 +4625,9 @@ function renderInner(opts){
   else if (page==="closeouts") view.innerHTML = renderCloseoutHistory(z);
   else if (page==="spotcheck") view.innerHTML = renderSpotCheck(z);
   else if (page==="sales") view.innerHTML = renderSales(z);
+  else if (page==="quickload") view.innerHTML = renderQuickLoad(z);
   else view.innerHTML = renderRoundList(z);
-  const navPage = (page==="round-ward") ? "round" : (page==="history"||page==="setup"||page==="report"||page==="closeouts"||page==="spotcheck"||page==="sales") ? (page==="sales" ? "trolleys" : "more") : page;
+  const navPage = (page==="round-ward") ? "round" : (page==="quickload") ? "trolleys" : (page==="history"||page==="setup"||page==="report"||page==="closeouts"||page==="spotcheck"||page==="sales") ? (page==="sales" ? "trolleys" : "more") : page;
   document.querySelectorAll("nav.tabbar a").forEach(a => a.classList.toggle("on", a.dataset.nav===navPage));
   const pin = () => window.scrollTo(0, y);
   pin();
@@ -4608,7 +4662,7 @@ function renderSiteToggle(){
 
 function renderBar(z){
   const bar = document.getElementById("appbar");
-  const back = !viewOnlyMode() && (route.page==="round-ward" || route.page==="setup" || route.page==="history" || route.page==="report" || route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales");
+  const back = !viewOnlyMode() && (route.page==="round-ward" || route.page==="setup" || route.page==="history" || route.page==="report" || route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales" || route.page==="quickload");
   let title = "Fluid Run";
   let sub = shortDate(z.iso);
   if (route.page==="round-ward"){
@@ -4625,6 +4679,7 @@ function renderBar(z){
   else if (route.page==="closeouts") title = route.day ? "Close-out "+shortDate(route.day) : "Close-out history";
   else if (route.page==="spotcheck") title = "Spot-check";
   else if (route.page==="sales") title = "Sales data";
+  else if (route.page==="quickload") title = "Quick load";
   let extra = "";
   if (route.page==="round" || route.page==="round-ward"){
     const r = todayRound();
@@ -4683,7 +4738,7 @@ function usualNeedsForWard(wid, hideIso){
     if (!e) return;
     const ticks = (S.trolley && S.trolley[day]) || {};
     (e.lines||[]).forEach(line => {
-      if (!line || !line.codeId) return;
+      if (!line || !line.codeId || isSuggestedLine(line)) return;
       if (!ticks[tickKey(day, wid, line.codeId)]) return;
       if (!samples[line.codeId]) samples[line.codeId] = [];
       samples[line.codeId].push({qty:qtyNum(line.qty), unit:lineUnit(line)});
@@ -4764,6 +4819,273 @@ function addSuggested(wid, cid, qty, unit){
   toast("Added " + (c ? displayCode(c) : "") + (q==null?"":" · "+q+" "+u));
 }
 
+let quickLoadDraft = null;
+const QUICKLOAD_WEEKS = 8;
+function modeQtyUnit(samples){
+  const counts = {};
+  (samples||[]).forEach(s => {
+    const qty = qtyNum(s && s.qty);
+    if (qty==null || qty<=0) return;
+    const unit = (s.unit==="ea") ? "ea" : "box";
+    const k = unit+"|"+qty;
+    counts[k] = (counts[k]||0)+1;
+  });
+  let best=null, n=0;
+  Object.keys(counts).forEach(k => {
+    if (counts[k]>n || (counts[k]===n && best && k<best)){ n=counts[k]; best=k; }
+  });
+  if (best){
+    const p = best.split("|");
+    return {qty:Number(p[1])||1, unit:p[0]};
+  }
+  const unitCounts = {box:0, ea:0};
+  (samples||[]).forEach(s => { unitCounts[(s && s.unit)==="ea"?"ea":"box"]++; });
+  const unit = unitCounts.ea>unitCounts.box ? "ea" : "box";
+  const qty = medianInt((samples||[]).filter(s => ((s&&s.unit)||"box")===unit).map(s => qtyNum(s&&s.qty)));
+  return {qty: qty==null?1:qty, unit};
+}
+function assumedNeedsForWard(wid, iso){
+  const start = addDays(iso, -(QUICKLOAD_WEEKS*7));
+  const wantDow = dowOf(iso);
+  const weekday = {};
+  const all = {};
+  let nothingN = 0, needN = 0, seenDays = 0;
+  Object.keys(S.rounds||{}).forEach(day => {
+    if (!day || day>=iso || day<start) return;
+    const e = S.rounds[day] && S.rounds[day].wards && S.rounds[day].wards[wid];
+    if (!e) return;
+    seenDays++;
+    const lines = ((e.lines)||[]).filter(l => confirmedLineForStats(day, wid, l));
+    if (e.status==="nothing" && !lines.length){ nothingN++; return; }
+    if (!lines.length) return;
+    needN++;
+    const bag = (dowOf(day)===wantDow) ? weekday : all;
+    lines.forEach(line => {
+      if (!bag[line.codeId]) bag[line.codeId] = [];
+      bag[line.codeId].push({qty:qtyNum(line.qty), unit:lineUnit(line)});
+    });
+  });
+  const prefer = Object.keys(weekday).length ? weekday : all;
+  /* If weekday has some fluids, use those; fill gaps from all-days window. */
+  const ids = new Set([].concat(Object.keys(weekday), Object.keys(all)));
+  const items = [];
+  ids.forEach(id => {
+    if (!codeById(id)) return;
+    const samples = (weekday[id] && weekday[id].length) ? weekday[id] : (all[id]||[]);
+    if (!samples.length) return;
+    const m = modeQtyUnit(samples);
+    items.push({codeId:id, qty:m.qty, unit:m.unit, hits:samples.length, code:codeById(id)});
+  });
+  items.sort((a,b) => (b.hits-a.hits) || a.codeId.localeCompare(b.codeId));
+  const low = seenDays>0 && nothingN>=needN && nothingN>=1;
+  return {items, low, nothingN, needN, seenDays};
+}
+function buildQuickLoadDraft(fromPage){
+  const z = zonedNow();
+  const siteId = currentSiteId();
+  const wards = scheduledWards(siteId, z.iso);
+  const draft = {iso:z.iso, siteId, from: fromPage||"trolleys", wards:[]};
+  wards.forEach(w => {
+    const e = S.rounds[z.iso] && S.rounds[z.iso].wards && S.rounds[z.iso].wards[w.id];
+    const existing = ((e && e.lines)||[]).filter(l => l && l.codeId);
+    const realIds = new Set(existing.filter(l => !isSuggestedLine(l)).map(l => l.codeId));
+    const alreadyNothing = !!(e && e.status==="nothing" && !realIds.size);
+    const assumed = assumedNeedsForWard(w.id, z.iso);
+    const lines = assumed.items.filter(it => !realIds.has(it.codeId)).map(it => ({
+      codeId:it.codeId, qty:it.qty, unit:it.unit, on:true
+    }));
+    if (!lines.length && !assumed.low && !alreadyNothing) return;
+    const low = assumed.low || alreadyNothing;
+    draft.wards.push({
+      wid:w.id,
+      name:w.name,
+      on: !low && lines.length>0,
+      low,
+      already: realIds.size>0,
+      alreadyNothing,
+      lines
+    });
+  });
+  quickLoadDraft = draft;
+  return draft;
+}
+function beginQuickLoad(fromPage){
+  if (viewOnlyMode()){ toast("View only — this link cannot change records or stock"); return; }
+  buildQuickLoadDraft(fromPage || (route.page==="round" ? "round" : "trolleys"));
+  location.hash = "quickload";
+}
+function setQuickLoadWardOn(wid, on){
+  if (!quickLoadDraft) return;
+  const g = quickLoadDraft.wards.find(x => x.wid===wid);
+  if (!g) return;
+  g.on = !!on;
+  renderStay();
+}
+function setQuickLoadLine(wid, cid, field, value){
+  if (!quickLoadDraft) return;
+  const g = quickLoadDraft.wards.find(x => x.wid===wid);
+  if (!g) return;
+  const line = (g.lines||[]).find(l => l.codeId===cid);
+  if (!line) return;
+  if (field==="on") line.on = !!value;
+  else if (field==="qty"){
+    const n = qtyNum(value);
+    if (n==null || n<=0) line.qty = 1;
+    else line.qty = n;
+  } else if (field==="unit") line.unit = value==="ea" ? "ea" : "box";
+  renderStay();
+}
+function bumpQuickLoadQty(wid, cid, dir){
+  if (!quickLoadDraft) return;
+  const g = quickLoadDraft.wards.find(x => x.wid===wid);
+  const line = g && (g.lines||[]).find(l => l.codeId===cid);
+  if (!line) return;
+  const n = qtyNum(line.qty);
+  line.qty = Math.max(1, (n==null?1:n) + dir);
+  renderStay();
+}
+function confirmQuickLoad(){
+  if (!quickLoadDraft){ toast("Tap Quick load first"); return; }
+  if (!confirmLiveChange(quickLoadDraft.siteId)) return;
+  const day = quickLoadDraft.iso || zonedNow().iso;
+  let added = 0;
+  quickLoadDraft.wards.forEach(g => {
+    if (!g.on) return;
+    const lines = (g.lines||[]).filter(l => l.on && l.codeId);
+    if (!lines.length) return;
+    const e = ensureWardEntry(day, g.wid);
+    if (!e.lines) e.lines = [];
+    if (e.status==="nothing") e.status = "pending";
+    lines.forEach(it => {
+      const existing = e.lines.find(l => l.codeId===it.codeId);
+      if (existing && !isSuggestedLine(existing)) return;
+      const q = qtyNum(it.qty);
+      const u = it.unit==="ea" ? "ea" : "box";
+      if (existing){
+        existing.qty = q==null?1:q;
+        existing.unit = u;
+        existing.suggested = true;
+      } else {
+        const neu = {codeId:it.codeId, qty:q==null?1:q, unit:u, suggested:true};
+        stampLine(neu);
+        e.lines.push(neu);
+      }
+      shareTouchLine(day, g.wid, it.codeId, false);
+      added++;
+    });
+    touchEntry(g.wid, e);
+    shareTouchWard(day, g.wid);
+  });
+  quickLoadDraft = null;
+  save(); shareKick();
+  toast(added ? ("Suggested load ready · "+added+" line"+(added===1?"":"s")+". Tick when delivered — stock comes off then.") : "Nothing to add");
+  location.hash = "trolleys";
+}
+function confirmSuggestedLine(wid, cid){
+  const day = zonedNow().iso;
+  const e = S.rounds[day] && S.rounds[day].wards && S.rounds[day].wards[wid];
+  const line = ((e && e.lines)||[]).find(l => l.codeId===cid);
+  if (line && isSuggestedLine(line)){
+    delete line.suggested;
+    touchEntry(wid, e);
+    shareTouchLine(day, wid, cid, false);
+    shareTouchWard(day, wid);
+  }
+}
+function notNeededSuggested(wid, cid){
+  if (!confirmLiveChange(siteOfWard(wid))) return;
+  const e = wardEntry(todayRound(), wid);
+  const line = ((e && e.lines)||[]).find(l => l.codeId===cid);
+  if (!line || !isSuggestedLine(line)){ toast("Item not found"); return; }
+  e.lines = e.lines.filter(l => l.codeId!==cid);
+  touchEntry(wid, e);
+  shareTouchLine(zonedNow().iso, wid, cid, true);
+  shareTouchWard(zonedNow().iso, wid);
+  save(); renderStay(); shareKick();
+  toast("Not needed · not delivered");
+}
+function quickLoadPickTotals(draft){
+  const bag = {};
+  (draft && draft.wards || []).forEach(g => {
+    if (!g.on) return;
+    (g.lines||[]).forEach(l => {
+      if (!l.on || !l.codeId) return;
+      const unit = l.unit==="ea"?"ea":"box";
+      const k = l.codeId+"|"+unit;
+      if (!bag[k]) bag[k] = {codeId:l.codeId, unit, qty:0};
+      bag[k].qty += (qtyNum(l.qty)||0);
+    });
+  });
+  return Object.keys(bag).map(k => bag[k]).sort((a,b) => {
+    const ca = codeById(a.codeId), cb = codeById(b.codeId);
+    return String(displayCodeLabel(ca)||a.codeId).localeCompare(String(displayCodeLabel(cb)||b.codeId));
+  });
+}
+function renderQuickLoadButton(fromPage){
+  return `<div class="ql-btnrow noprint"><button type="button" class="btn" data-act="quick-load" data-from="${esc(fromPage)}">Quick load</button>
+    <span class="muted">Optional. Assume a trolley from recent runs if you skip the ward round.</span></div>`;
+}
+function renderQuickLoad(z){
+  const draft = quickLoadDraft;
+  if (!draft || draft.iso!==z.iso || draft.siteId!==currentSiteId()){
+    return `<div class="card"><h2>Quick load</h2>
+      <p class="muted">Nothing is suggested until you choose it. Tap Quick load on Trolleys or Round when you want an assumed trolley from recent runs.</p>
+      ${renderQuickLoadButton(draft && draft.from ? draft.from : "trolleys")}
+    </div>` + brandFoot();
+  }
+  const totals = quickLoadPickTotals(draft);
+  const totalHtml = totals.length
+    ? `<div class="card ql-totals"><h2>To pick from the storeroom</h2>
+        <p class="muted">Combined quantities for the wards you have included. Adjust below before you confirm. Stock is not taken off yet.</p>
+        ${totals.map(r => {
+          const c = codeById(r.codeId);
+          return `<div class="ql-row"><div class="grow"><div class="code">${esc(c?displayCodeLabel(c):r.codeId)}</div><div class="muted">${esc((c&&c.name)||"")}</div></div><b>${esc(String(r.qty)+" "+r.unit)}</b></div>`;
+        }).join("")}
+      </div>`
+    : `<div class="card"><h2>To pick from the storeroom</h2><p class="muted">No fluids selected yet. Include a ward below, or there may not be enough recent history.</p></div>`;
+  const wardsHtml = (draft.wards||[]).map(g => {
+    if (!g.lines.length && !g.low && !g.alreadyNothing) return "";
+    const note = g.alreadyNothing ? "Already marked nothing needed today."
+      : (g.low ? "Usually nothing needed — off unless you include it."
+      : (g.already ? "This ward already has recorded lines. Only missing usual items are listed." : ""));
+    const rows = (g.lines||[]).map(l => {
+      const c = codeById(l.codeId);
+      if (!c) return "";
+      return `<div class="ql-row">
+        <input type="checkbox" data-act="ql-line" data-wid="${esc(g.wid)}" data-cid="${esc(l.codeId)}" ${l.on?"checked":""} aria-label="Include">
+        <div class="grow"><div class="code">${esc(displayCodeLabel(c))}</div><div class="muted">${esc(c.name||"")}</div></div>
+        <div class="stepper">
+          <button type="button" data-act="ql-qty" data-dir="-1" data-wid="${esc(g.wid)}" data-cid="${esc(l.codeId)}" aria-label="Decrease">−</button>
+          <div class="q">${esc(String(l.qty))}</div>
+          <button type="button" data-act="ql-qty" data-dir="1" data-wid="${esc(g.wid)}" data-cid="${esc(l.codeId)}" aria-label="Increase">+</button>
+        </div>
+        ${unitToggle("ql-unit", {wid:g.wid, cid:l.codeId}, l.unit)}
+      </div>`;
+    }).join("");
+    return `<section class="card ql-ward ${g.low?"low":""} ${g.on?"":"off"}">
+      <h3>
+        <input type="checkbox" data-act="ql-ward" data-wid="${esc(g.wid)}" ${g.on?"checked":""} aria-label="Include ${esc(g.name)}">
+        ${esc(g.name)}
+        ${g.low?`<span class="chip">Usually nothing needed</span>`:""}
+        ${g.already?`<span class="chip">Already started</span>`:""}
+      </h3>
+      ${note?`<p class="muted">${esc(note)}</p>`:""}
+      ${g.lines.length?rows:`<p class="muted">No usual fluids to add.</p>`}
+    </section>`;
+  }).join("") || `<div class="card"><p class="muted">Not enough history yet to assume a load for today’s wards.</p></div>`;
+  const nOn = (draft.wards||[]).filter(g => g.on && (g.lines||[]).some(l => l.on)).length;
+  return `<div class="card"><h2>Quick load</h2>
+    <p class="muted">Assumed from recent runs (same weekday when there is enough history). Nothing is added until you confirm. You can adjust quantities or leave a ward out. Stock and Sales only come off when you tick delivered.</p>
+  </div>
+  ${totalHtml}
+  ${wardsHtml}
+  <div class="btnrow" style="margin:12px 0">
+    <button type="button" class="btn primary big" data-act="ql-confirm" ${nOn?"":"disabled"}>Confirm suggested load</button>
+    <button type="button" class="btn ghost" data-act="ql-cancel">Cancel</button>
+  </div>` + brandFoot();
+}
+
+
 function isDeliveryTicked(iso, wid, cid){
   return !!(S.trolley && S.trolley[iso] && S.trolley[iso][tickKey(iso, wid, cid)]);
 }
@@ -4779,10 +5101,21 @@ function renderWardButton(w, r, pop, medal, extraCls){
   const isoDay = zonedNow().iso;
   const deliv = wardDeliveryProgress(isoDay, w.id, e);
   const todayN = deliv.lineN;
-  const recorded = status==="checked" || todayN>0;
+  const sugN = ((e && e.lines)||[]).filter(l => l && !isCarriedLine(l) && isSuggestedLine(l)).length;
+  const realN = ((e && e.lines)||[]).filter(l => l && !isCarriedLine(l) && l.codeId && !isSuggestedLine(l)).length;
+  const recorded = status==="checked" || realN>0;
   let chip = `<span class="chip idle">To do</span>`;
   let meta = "Not started";
   if (status==="nothing"){ chip = `<span class="chip">Nothing needed</span>`; meta="Checked, nothing needed"; }
+  else if (!recorded && sugN){
+    chip = `<span class="chip sug">Suggested</span>`;
+    meta = sugN + (sugN===1?" suggested":" suggested");
+    if (deliv.lineN){
+      if (deliv.all) chip += `<span class="chip ok">Delivered</span>`;
+      else if (deliv.tickN) chip += `<span class="chip warn">${deliv.tickN}/${deliv.lineN} delivered</span>`;
+      else chip += `<span class="chip warn">Not delivered yet</span>`;
+    }
+  }
   else if (recorded){
     chip = `<span class="chip ok">Recorded</span>`;
     meta = n + (n===1?" code":" codes");
@@ -4794,13 +5127,13 @@ function renderWardButton(w, r, pop, medal, extraCls){
   }
   else if (n){ chip = `<span class="chip warn">In progress</span>`; meta = n + (n===1?" code":" codes"); }
   let bar = "";
-  if (recorded && deliv.lineN){
+  if ((recorded || sugN) && deliv.lineN){
     const pct = Math.round(deliv.tickN/deliv.lineN*100);
     meta = deliv.all ? "Delivered" : (deliv.tickN ? (deliv.tickN + "/" + deliv.lineN + " delivered") : "Not delivered yet");
     bar = `<div class="wardbar ${deliv.all?"ok":"partial"}" aria-hidden="true"><span style="width:${deliv.tickN?pct:0}%"></span></div>`;
   }
   const delivered = recorded && deliv.all;
-  const cls = (status==="nothing" || delivered ? " done" : (recorded ? " recorded" : (n ? " prog" : ""))) + (extraCls ? " "+extraCls : "");
+  const cls = (status==="nothing" || delivered ? " done" : (recorded ? " recorded" : (sugN ? " recorded" : (n ? " prog" : "")))) + (extraCls ? " "+extraCls : "");
   const day = `<span class="daychip">${esc(fmtDays(w))}</span>`;
   const note = w.notes ? `<div class="wardnote">${esc(w.notes)}</div>` : "";
   const usual = renderUsualNeeds(w.id, zonedNow().iso, false);
@@ -4838,7 +5171,7 @@ function renderRoundList(z){
     call.map(w => renderWardButton(w, r, pop, "○", "oncall")).join("") +
     `</div>`
   ) : "";
-  return renderHero(z) + nextBtn + scheduled + callBlock + addWardBtn + brandFoot();
+  return renderHero(z) + renderQuickLoadButton("round") + nextBtn + scheduled + callBlock + addWardBtn + brandFoot();
 }
 
 function renderRoundWard(z){
@@ -4856,9 +5189,13 @@ function renderRoundWard(z){
     const meta = displayMeta(c);
     const note = c.note ? ` <span class="shelfnote">${esc(c.note)}</span>` : "";
     const moved = movedFromLabel(l);
+    const sug = isSuggestedLine(l);
     const endBtn = carried
       ? `<button class="btn ghost clearbtn" data-act="clear-carried" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}">Clear</button>`
-      : `<button class="btn ghost" data-act="remove-line" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}" aria-label="Remove">✕</button>`;
+      : (sug
+        ? `<button class="btn ghost clearbtn" data-act="not-needed" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}">Not needed</button>`
+        : `<button class="btn ghost" data-act="remove-line" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}" aria-label="Remove">✕</button>`);
+    const tickBtn = sug ? `<button type="button" class="btn ${isDeliveryTicked(z.iso,w.id,c.id)?"ok":""}" data-act="tick" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}">${isDeliveryTicked(z.iso,w.id,c.id)?"Delivered ✓":"Tick delivered"}</button>` : "";
     const acts = `<div class="unitpair">
         <div class="stepper">
           <button type="button" data-act="qty" data-dir="-1" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}" aria-label="Decrease">−</button>
@@ -4867,11 +5204,11 @@ function renderRoundWard(z){
         </div>
         ${unitToggle("line-unit", {wid:w.id, cid:c.id}, u)}
       </div>
-      ${endBtn}`;
-    return `<div class="line${carried?" carried":""}" data-cid="${esc(c.id)}">
-      <div class="grow"><div class="code">${esc(displayCodeLabel(c))} ${kclBadge(c)}</div>
+      ${tickBtn}${endBtn}`;
+    return `<div class="line${carried?" carried":""}${sug?" suggested":""}" data-cid="${esc(c.id)}">
+      <div class="grow"><div class="code">${esc(displayCodeLabel(c))} ${kclBadge(c)}${sug?` <span class="chip sug">Suggested</span>`:""}</div>
         <div class="muted">${esc(meta||u)}${note}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}${varChip(lineVariance(w.id, l, z.iso), "ward")}</div>
-      ${carried?`<div class="carried-acts">${acts}</div>`:acts}
+      ${carried||sug?`<div class="carried-acts sug-acts">${acts}</div>`:acts}
     </div>`;
   };
   const todayHtml = split.today.map(l => wardLine(l, false)).join("");
@@ -4949,7 +5286,12 @@ function movedFromDays(line){
 function isCarriedLine(line){ return movedFromDays(line).length>0; }
 function splitCarriedLines(lines){
   const today=[], earlier=[];
-  (lines||[]).forEach(l => { if (l && isCarriedLine(l)) earlier.push(l); else if (l) today.push(l); });
+  (lines||[]).forEach(l => {
+    if (!l) return;
+    /* Suggested lines never enter From earlier days; unconfirmed ones are discarded at day end. */
+    if (isSuggestedLine(l) || !isCarriedLine(l)) today.push(l);
+    else earlier.push(l);
+  });
   return {today, earlier};
 }
 function clearKey(day, wid, cid){ return day+"|"+wid+"|"+cid; }
@@ -5020,7 +5362,7 @@ function ensureWardEntry(iso, wid){
 }
 function openLinesOn(iso, wid){
   const e = S.rounds[iso] && S.rounds[iso].wards[wid];
-  return ((e && e.lines)||[]).filter(l => l && l.codeId && !isDeliveryTicked(iso, wid, l.codeId));
+  return ((e && e.lines)||[]).filter(l => l && l.codeId && !isSuggestedLine(l) && !isDeliveryTicked(iso, wid, l.codeId));
 }
 function findLine(lines, codeId, unit){
   return (lines||[]).find(l => l.codeId===codeId && lineUnit(l)===unit);
@@ -5772,17 +6114,24 @@ function renderTrolleyTickRow(z, wid, l, withClear){
   const c = codeById(l.codeId);
   if (!c) return "";
   const on = isDeliveryTicked(z.iso, wid, l.codeId);
+  const sug = isSuggestedLine(l);
   const u = lineUnit(l);
   const q = l.qty==null||l.qty==="" ? u : (String(l.qty)+" "+u);
   const moved = movedFromLabel(l);
   const clear = withClear ? `<button type="button" class="btn ghost clearbtn" data-act="clear-carried" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">Clear</button>` : "";
+  const notNeeded = sug && !on ? `<button type="button" class="btn ghost clearbtn" data-act="not-needed" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">Not needed</button>` : "";
+  const stepper = sug && !on ? `<div class="stepper">
+      <button type="button" data-act="qty" data-dir="-1" data-wid="${esc(wid)}" data-cid="${esc(c.id)}" aria-label="Decrease">−</button>
+      <div class="q">${esc(l.qty==null||l.qty===""?"—":String(l.qty))}</div>
+      <button type="button" data-act="qty" data-dir="1" data-wid="${esc(wid)}" data-cid="${esc(c.id)}" aria-label="Increase">+</button>
+    </div>` : "";
   return `<div class="tickwrap">
-    <button type="button" class="tickrow ${on?"done":"open"}" data-act="tick" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">
+    <button type="button" class="tickrow ${on?"done":"open"}${sug?" suggested":""}" data-act="tick" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">
       <span class="tick" aria-hidden="true">${on?"✓":""}</span>
-      <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}
+      <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}${sug?` <span class="chip sug">Suggested</span>`:""}
         <div class="muted">${esc(q)}${c.note?" · "+esc(c.note):""}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
     </button>
-    ${clear}
+    ${stepper}${notNeeded}${clear}
   </div>`;
 }
 function renderTrolleysMoreOptions(z, groups){
@@ -5802,7 +6151,8 @@ function renderTrolleys(z){
   const extras = renderCloseoutCard(z) + renderMissingBarcodes() +
     `<div class="btnrow" style="margin:8px 0 12px"><a class="btn" href="#spotcheck">Weekly spot-check</a></div>`;
   const note = `<p class="muted">Tick a fluid when it's delivered. That takes it off stock. Unticked items move to the next day under From earlier days — Clear if they are not needed.</p>`;
-  if (!groups.length) return chips + `<div class="card"><h2>Trolleys</h2>${note}<p class="muted">No fluids entered on today’s round yet.</p></div>` + extras + brandFoot();
+  const ql = renderQuickLoadButton("trolleys");
+  if (!groups.length) return chips + `<div class="card"><h2>Trolleys</h2>${note}${ql}<p class="muted">No fluids entered on today’s round yet.</p></div>` + extras + brandFoot();
   const body = groups.map(g => {
     const wid = g.ward.id;
     const split = splitCarriedLines(g.lines);
@@ -5821,7 +6171,7 @@ function renderTrolleys(z){
       ${rows}${earlier}
     </section>`;
   }).join("");
-  return chips + `<div class="card"><h2>Trolleys</h2>${note}${body}${renderTrolleysMoreOptions(z, groups)}</div>` + extras + brandFoot();
+  return chips + `<div class="card"><h2>Trolleys</h2>${note}${ql}${body}${renderTrolleysMoreOptions(z, groups)}</div>` + extras + brandFoot();
 }
 
 
@@ -6978,6 +7328,7 @@ function markLineEntered(wid, cid){
 }
 function tickItem(wid, cid){
   if (!confirmLiveChange(siteOfWard(wid))) return;
+  confirmSuggestedLine(wid, cid);
   const day = zonedNow().iso;
   if (!S.trolley[day]) S.trolley[day] = {};
   const key = tickKey(day, wid, cid);
@@ -6999,6 +7350,7 @@ function toggleWardDelivered(wid){
   if (!S.trolley[day]) S.trolley[day] = {};
   const all = today.every(l => isDeliveryTicked(day, wid, l.codeId));
   today.forEach(l => {
+    if (!all) confirmSuggestedLine(wid, l.codeId);
     const key = tickKey(day, wid, l.codeId);
     if (all) delete S.trolley[day][key];
     else S.trolley[day][key] = true;
@@ -7438,6 +7790,7 @@ document.addEventListener("click", (ev) => {
     if (route.page==="round-ward") location.hash="round";
     else if (route.page==="history" && route.day) location.hash="history";
     else if (route.page==="closeouts" && route.day) location.hash="closeouts";
+    else if (route.page==="quickload") location.hash = (quickLoadDraft && quickLoadDraft.from==="round") ? "round" : "trolleys";
     else if (route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales") location.hash="trolleys";
     else location.hash="more";
     return;
@@ -7670,6 +8023,14 @@ document.addEventListener("click", (ev) => {
     return;
   }
   if (act==="tick-ward") toggleWardDelivered(b.dataset.wid);
+  if (act==="quick-load"){ beginQuickLoad(b.dataset.from); return; }
+  if (act==="ql-confirm"){ confirmQuickLoad(); return; }
+  if (act==="ql-cancel"){ const back = (quickLoadDraft && quickLoadDraft.from) || "trolleys"; quickLoadDraft = null; location.hash = back; return; }
+  if (act==="ql-ward"){ setQuickLoadWardOn(b.dataset.wid, b.checked); return; }
+  if (act==="ql-line"){ setQuickLoadLine(b.dataset.wid, b.dataset.cid, "on", b.checked); return; }
+  if (act==="ql-qty"){ bumpQuickLoadQty(b.dataset.wid, b.dataset.cid, Number(b.dataset.dir)); return; }
+  if (act==="ql-unit"){ const e = quickLoadDraft && quickLoadDraft.wards.find(x => x.wid===b.dataset.wid); const l = e && (e.lines||[]).find(x => x.codeId===b.dataset.cid); setQuickLoadLine(b.dataset.wid, b.dataset.cid, "unit", l && l.unit==="ea" ? "box" : "ea"); return; }
+  if (act==="not-needed"){ notNeededSuggested(b.dataset.wid, b.dataset.cid); return; }
   if (act==="qty") changeQty(b.dataset.wid, b.dataset.cid, Number(b.dataset.dir));
   if (act==="line-unit") toggleLineUnit(b.dataset.wid, b.dataset.cid);
   if (act==="remove-line") removeLine(b.dataset.wid, b.dataset.cid);
@@ -8183,7 +8544,7 @@ if (historyImportSpec()){
 } else render();
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
