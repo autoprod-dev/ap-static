@@ -207,6 +207,9 @@ a.btn:visited{color:var(--ink)}
 .tickwrap .tickrow{flex:1;min-width:0;margin:0}
 .movebtn{flex:none;align-self:stretch;min-width:52px;padding:0 10px;font-size:.75rem;font-weight:800}
 .trolley-acts{margin:6px 0 12px}
+.more-opts{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.more-opts summary{cursor:pointer;color:var(--muted);font-weight:700;font-size:13px;padding:6px 0}
+.more-opts .btnrow{margin-top:6px;flex-wrap:wrap}
 .moved{display:block;font-size:.7rem;color:var(--muted);font-weight:650;font-style:italic}
 .earlier-block{margin:8px 0 6px;padding:8px 8px 4px;border:1px dashed #d6c7a1;border-radius:12px;background:#fbf7ef}
 .earlier-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
@@ -591,7 +594,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.9.4";
+const VERSION = "1.9.5";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -2617,6 +2620,104 @@ function renamePlain1306(s){
   s.codeRename1306a = 1;
 }
 
+function migrateLoadTicksToDelivery(s){
+  /* v1.9.5: today's Load trolley ticks become shared delivery ticks, once.
+     Already delivery-ticked lines are left as they are so stock is not deducted twice. */
+  if (!s || s.loadTicksMigrated195) return 0;
+  s.loadTicksMigrated195 = 1;
+  const today = (typeof zonedNow==="function" && zonedNow().iso) || "";
+  const bag = (s.trolleyLoad && today && s.trolleyLoad[today]) || {};
+  if (!s.trolley) s.trolley = {};
+  if (today && !s.trolley[today]) s.trolley[today] = {};
+  let n = 0;
+  Object.keys(bag).forEach(key => {
+    if (!bag[key]) return;
+    const parts = String(key).split("|");
+    if (parts.length!==3 || parts[0]!==today) return;
+    const wid = parts[1], cid = parts[2];
+    if (s.trolley[today][key]) return;
+    const e = s.rounds && s.rounds[today] && s.rounds[today].wards && s.rounds[today].wards[wid];
+    const line = ((e && e.lines)||[]).find(l => l && l.codeId===cid);
+    if (!line) return;
+    s.trolley[today][key] = true;
+    n++;
+    try{ if (typeof shareTouchTick==="function") shareTouchTick(today, wid, cid); }catch(err){}
+  });
+  return n;
+}
+function rollDestDay(ward, fromIso, todayIso){
+  if (!fromIso || !todayIso) return null;
+  let from = fromIso;
+  for (let i=0; i<40; i++){
+    const next = nextDeliveryDay(ward, from);
+    if (!next) return todayIso;
+    if (next>=todayIso) return next;
+    from = next;
+  }
+  return todayIso;
+}
+function autoRollUnticked(todayIso, store){
+  /* v1.9.5: unticked lines from past days move into the next delivery day’s
+     From earlier days group. Ticked lines stay put. A carried line is never
+     merged into a fresh today line, so today’s qty is not mixed or double-counted. */
+  const s = store || S;
+  if (!s || !todayIso || typeof todayIso!=="string") return 0;
+  if (typeof viewOnlyMode==="function" && viewOnlyMode()) return 0;
+  const days = Object.keys(s.rounds||{}).filter(d => d && d<todayIso).sort();
+  let movedN = 0;
+  days.forEach(fromIso => {
+    const wards = (s.rounds[fromIso] && s.rounds[fromIso].wards) || {};
+    Object.keys(wards).forEach(wid => {
+      const src = wards[wid];
+      const open = ((src && src.lines)||[]).filter(l => l && l.codeId && !(s.trolley && s.trolley[fromIso] && s.trolley[fromIso][tickKey(fromIso, wid, l.codeId)]));
+      if (!open.length) return;
+      const w = (typeof wardById==="function") ? wardById(wid) : null;
+      const toIso = rollDestDay(w, fromIso, todayIso) || todayIso;
+      if (!toIso || toIso<=fromIso) return;
+      const dest = (function(){
+        if (!s.rounds[toIso]) s.rounds[toIso] = {date:toIso, wards:{}};
+        if (!s.rounds[toIso].wards[wid]) s.rounds[toIso].wards[wid] = {status:"pending", lines:[], siteId:(src && src.siteId) || (w && w.siteId) || null};
+        else if (w && !s.rounds[toIso].wards[wid].siteId) s.rounds[toIso].wards[wid].siteId = w.siteId;
+        const e = s.rounds[toIso].wards[wid];
+        if (e.status==="nothing") e.status = "pending";
+        if (!e.lines) e.lines = [];
+        return e;
+      })();
+      const rec = {fromIso, toIso, wid, items:[]};
+      open.forEach(srcLine => {
+        const unit = lineUnit(srcLine);
+        const qty = qtyNum(srcLine.qty);
+        rec.items.push({codeId:srcLine.codeId, qty:srcLine.qty, unit, code:srcLine.code||"", name:srcLine.name||""});
+        const carriedSame = dest.lines.find(l => l && l.codeId===srcLine.codeId && lineUnit(l)===unit && isCarriedLine(l));
+        const todaySame = dest.lines.find(l => l && l.codeId===srcLine.codeId && lineUnit(l)===unit && !isCarriedLine(l));
+        if (carriedSame){
+          if (qty!=null) carriedSame.qty = (qtyNum(carriedSame.qty)||0) + qty;
+          tagMovedFrom(carriedSame, fromIso);
+          movedFromDays(srcLine).forEach(d => tagMovedFrom(carriedSame, d));
+        } else if (todaySame){
+          /* One tick per ward/code/day: fold leftover qty into today’s line,
+             but do not mark the whole line as carried. */
+          if (qty!=null) todaySame.qty = (qtyNum(todaySame.qty)||0) + qty;
+          if (!Array.isArray(todaySame.rolledFrom)) todaySame.rolledFrom = [];
+          todaySame.rolledFrom.push({day:fromIso, qty:qty, unit});
+        } else {
+          const neu = {codeId:srcLine.codeId, qty:srcLine.qty, unit, code:srcLine.code||"", name:srcLine.name||""};
+          stampLine(neu);
+          movedFromDays(srcLine).forEach(d => tagMovedFrom(neu, d));
+          tagMovedFrom(neu, fromIso);
+          dest.lines.push(neu);
+        }
+        if (s.trolley && s.trolley[fromIso]) delete s.trolley[fromIso][tickKey(fromIso, wid, srcLine.codeId)];
+        movedN++;
+      });
+      const drop = new Set(open.map(l => l.codeId+"|"+lineUnit(l)));
+      src.lines = (src.lines||[]).filter(l => !drop.has(l.codeId+"|"+lineUnit(l)));
+      if (s===S) shareAfterMove(rec);
+    });
+  });
+  return movedN;
+}
+
 function migrate(s){
   if (!s.sites) s.sites = [];
   if (!s.wards) s.wards = [];
@@ -2842,6 +2943,8 @@ function migrate(s){
     if (!sh.useAt[key]) sh.useAt[key] = shareNow();
     s.ch0164FirstOrder = 1;
   }
+  migrateLoadTicksToDelivery(s);
+  autoRollUnticked((typeof zonedNow==="function" && zonedNow().iso) || "", s);
   s.version = Math.max(Number(s.version)||1, 2);
   s.appVersion = VERSION;
 }
@@ -4432,6 +4535,10 @@ function renderSoon(){
 function renderInner(opts){
   parseRoute();
   const z = zonedNow();
+  if (!viewOnlyMode()){
+    const rolled = autoRollUnticked(z.iso);
+    if (rolled){ save(); try{ shareKick(); }catch(e){} }
+  }
   const stay = keepScroll || (opts && opts.keepScroll);
   keepScroll = false;
   let y;
@@ -4760,7 +4867,6 @@ function renderRoundWard(z){
         </div>
         ${unitToggle("line-unit", {wid:w.id, cid:c.id}, u)}
       </div>
-      <button class="btn ghost" data-act="transfer-one" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}">Move</button>
       ${endBtn}`;
     return `<div class="line${carried?" carried":""}" data-cid="${esc(c.id)}">
       <div class="grow"><div class="code">${esc(displayCodeLabel(c))} ${kclBadge(c)}</div>
@@ -4873,8 +4979,15 @@ function clearedLineView(c){
 }
 function movedFromLabel(line){
   const days = movedFromDays(line);
-  if (!days.length) return "";
-  return "moved from " + days.map(shortDate).join(", ");
+  const bits = [];
+  if (days.length) bits.push("moved from " + days.map(shortDate).join(", "));
+  (line && line.rolledFrom || []).forEach(x => {
+    if (!x || !x.day) return;
+    const q = x.qty==null ? "" : (String(x.qty)+" "+(x.unit||"")).trim();
+    bits.push((q ? q+" from " : "from ") + shortDate(x.day));
+  });
+  if (!bits.length) return "";
+  return bits.join(" · ");
 }
 function tagMovedFrom(line, fromIso){
   const list = movedFromDays(line);
@@ -5655,51 +5768,60 @@ function renderOrderCloseoutText(z){
   return "Fluid Run order — " + (site?site.name+" — ":"") + shortDate(z.iso) + "\n" + lines.join("\n");
 }
 
+function renderTrolleyTickRow(z, wid, l, withClear){
+  const c = codeById(l.codeId);
+  if (!c) return "";
+  const on = isDeliveryTicked(z.iso, wid, l.codeId);
+  const u = lineUnit(l);
+  const q = l.qty==null||l.qty==="" ? u : (String(l.qty)+" "+u);
+  const moved = movedFromLabel(l);
+  const clear = withClear ? `<button type="button" class="btn ghost clearbtn" data-act="clear-carried" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">Clear</button>` : "";
+  return `<div class="tickwrap">
+    <button type="button" class="tickrow ${on?"done":"open"}" data-act="tick" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">
+      <span class="tick" aria-hidden="true">${on?"✓":""}</span>
+      <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}
+        <div class="muted">${esc(q)}${c.note?" · "+esc(c.note):""}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
+    </button>
+    ${clear}
+  </div>`;
+}
+function renderTrolleysMoreOptions(z, groups){
+  const openGroups = (groups||[]).filter(g => (g.lines||[]).some(l => l && l.codeId && !isDeliveryTicked(z.iso, g.ward.id, l.codeId)));
+  if (!openGroups.length) return "";
+  const rows = openGroups.map(g =>
+    `<button type="button" class="btn" data-act="transfer-unticked" data-wid="${esc(g.ward.id)}">Transfer unticked from ${esc(g.ward.name)}…</button>`
+  ).join("");
+  return `<details class="more-opts noprint"><summary>More options</summary>
+    <p class="muted">Unticked items already move to the next day on their own. Use this only to send them to a different day.</p>
+    <div class="btnrow">${rows}</div>
+  </details>`;
+}
 function renderTrolleys(z){
   const groups = trolleyItems(z);
   const chips = renderWardJumpChips(groups);
   const extras = renderCloseoutCard(z) + renderMissingBarcodes() +
     `<div class="btnrow" style="margin:8px 0 12px"><a class="btn" href="#spotcheck">Weekly spot-check</a></div>`;
-  if (!groups.length) return chips + renderLoadTrolley(z) + extras + `<div class="card empty">No pick list yet. Add codes on today’s round first.</div>` + brandFoot();
+  const note = `<p class="muted">Tick a fluid when it's delivered. That takes it off stock. Unticked items move to the next day under From earlier days — Clear if they are not needed.</p>`;
+  if (!groups.length) return chips + `<div class="card"><h2>Trolleys</h2>${note}<p class="muted">No fluids entered on today’s round yet.</p></div>` + extras + brandFoot();
   const body = groups.map(g => {
+    const wid = g.ward.id;
     const split = splitCarriedLines(g.lines);
     const total = split.today.length;
-    const done = split.today.filter(l => isDeliveryTicked(z.iso,g.ward.id,l.codeId)).length;
-    const openN = g.lines.filter(l => l && l.codeId && !isDeliveryTicked(z.iso,g.ward.id,l.codeId)).length;
-    const next = nextDeliveryDay(g.ward, z.iso);
-    const tickRow = (l, withClear) => {
-      const c = codeById(l.codeId);
-      if (!c) return "";
-      const on = isDeliveryTicked(z.iso,g.ward.id,l.codeId);
-      const u = lineUnit(l);
-      const q = l.qty==null||l.qty==="" ? u : ("× "+l.qty+" "+u);
-      const moved = movedFromLabel(l);
-      const clear = withClear ? `<button type="button" class="btn ghost clearbtn" data-act="clear-carried" data-wid="${esc(g.ward.id)}" data-cid="${esc(c.id)}">Clear</button>` : "";
-      return `<div class="tickwrap">
-        <button type="button" class="tickrow ${on?"done":"open"}" data-act="tick" data-wid="${esc(g.ward.id)}" data-cid="${esc(c.id)}">
-          <span class="tick" aria-hidden="true">${on?"✓":""}</span>
-          <span class="grow"><span class="code">${esc(displayCode(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}
-            <div class="muted">${esc(q)}${c.note?" · "+esc(c.note):""}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
-        </button>
-        <button type="button" class="btn ghost movebtn" data-act="transfer-one" data-wid="${esc(g.ward.id)}" data-cid="${esc(c.id)}">Move</button>
-        ${clear}
-      </div>`;
-    };
-    const rows = split.today.map(l => tickRow(l, false)).join("");
-    const earlier = split.earlier.length ? `<div class="earlier-block">${renderEarlierHead(g.ward.id, split.earlier, true)}${split.earlier.map(l => tickRow(l, true)).join("")}</div>` : "";
+    const done = split.today.filter(l => l && l.codeId && isDeliveryTicked(z.iso, wid, l.codeId)).length;
+    const allOn = total>0 && done===total;
+    const rows = split.today.map(l => renderTrolleyTickRow(z, wid, l, false)).join("");
+    const earlier = split.earlier.length ? `<div class="earlier-block">${renderEarlierHead(wid, split.earlier, true)}${split.earlier.map(l => renderTrolleyTickRow(z, wid, l, true)).join("")}</div>` : "";
     const earlierChip = split.earlier.length ? `<span class="chip earlier">${split.earlier.length} from earlier</span>` : "";
-    const countChip = total ? `<span class="chip ${done===total?"ok":"warn"}">${done}/${total}</span>` : "";
-    const acts = openN ? `<div class="btnrow trolley-acts">
-        ${next?`<button type="button" class="btn" data-act="carry-over" data-wid="${esc(g.ward.id)}">Carry over unticked to ${esc(shortDate(next))}</button>`:""}
-        <button type="button" class="btn" data-act="transfer-unticked" data-wid="${esc(g.ward.id)}">Transfer unticked…</button>
-      </div>` : "";
-    return `<section class="trolley" id="pick-${esc(g.ward.id)}">
-      <h2>${esc(g.ward.name)} ${countChip}${earlierChip}</h2>
-      ${rows}${earlier}${acts}
+    const countChip = total ? `<span class="chip ${allOn?"ok":"warn"}">${done}/${total}</span>` : (split.earlier.length?"":`<span class="chip">${0}/${0}</span>`);
+    const allBtn = total?`<button type="button" class="allload-btn ${allOn?"done":""}" data-act="tick-ward" data-wid="${esc(wid)}" aria-pressed="${allOn?"true":"false"}" aria-label="${allOn?"All delivered, tap to clear":"Mark all delivered"}">
+          <span class="tick" aria-hidden="true">${allOn?"✓":""}</span>
+        </button>`:"";
+    return `<section class="trolley" id="trolley-${esc(wid)}">
+      <h2>${allBtn}${esc(g.ward.name)} ${countChip}${earlierChip}</h2>
+      ${rows}${earlier}
     </section>`;
   }).join("");
-  const undo = S.undoMove ? `<div class="btnrow noprint"><button type="button" class="btn" data-act="undo-move">Undo move to ${esc(shortDate(S.undoMove.toIso))}</button></div>` : "";
-  return chips + renderLoadTrolley(z) + undo + body + extras + brandFoot();
+  return chips + `<div class="card"><h2>Trolleys</h2>${note}${body}${renderTrolleysMoreOptions(z, groups)}</div>` + extras + brandFoot();
 }
 
 
@@ -6867,6 +6989,26 @@ function tickItem(wid, cid){
   save(); renderStay(); shareKick();
   maybeWardAllTicked(wid, day);
 }
+function toggleWardDelivered(wid){
+  if (!confirmLiveChange(siteOfWard(wid))) return;
+  const day = zonedNow().iso;
+  const g = trolleyItems(zonedNow()).find(x => x.ward && x.ward.id===wid);
+  if (!g || !g.lines.length) return;
+  const today = splitCarriedLines(g.lines).today.filter(l => l && l.codeId);
+  if (!today.length) return;
+  if (!S.trolley[day]) S.trolley[day] = {};
+  const all = today.every(l => isDeliveryTicked(day, wid, l.codeId));
+  today.forEach(l => {
+    const key = tickKey(day, wid, l.codeId);
+    if (all) delete S.trolley[day][key];
+    else S.trolley[day][key] = true;
+    shareTouchTick(day, wid, l.codeId);
+  });
+  if (!all){ sfx("tick"); buzz(8); }
+  syncCodeStockFromOnHand();
+  save(); renderStay(); shareKick();
+  if (!all) maybeWardAllTicked(wid, day);
+}
 function maybeWardAllTicked(wid, day){
   const r = S.rounds[day];
   const e = r && r.wards && r.wards[wid];
@@ -7527,8 +7669,7 @@ document.addEventListener("click", (ev) => {
     document.querySelectorAll(".wardjumps [data-act=jump-stock-site]").forEach(x => x.classList.toggle("on", x.dataset.id===b.dataset.id));
     return;
   }
-  if (act==="load-tick") toggleTrolleyLoaded(b.dataset.wid, b.dataset.cid);
-  if (act==="load-tick-ward") toggleWardTrolleyLoaded(b.dataset.wid);
+  if (act==="tick-ward") toggleWardDelivered(b.dataset.wid);
   if (act==="qty") changeQty(b.dataset.wid, b.dataset.cid, Number(b.dataset.dir));
   if (act==="line-unit") toggleLineUnit(b.dataset.wid, b.dataset.cid);
   if (act==="remove-line") removeLine(b.dataset.wid, b.dataset.cid);
