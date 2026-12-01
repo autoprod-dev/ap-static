@@ -228,6 +228,24 @@ a.btn:visited{color:var(--ink)}
 .earlier-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
 .earlier-head h3{margin:0;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#8a6d3b}
 .chip.earlier{background:#f3e6c8;color:#8a6d3b}
+.tr-group{margin:8px 0 6px;padding:6px 8px 2px;border-radius:12px}
+.tr-group.need{border:1px solid #f3c77a;background:#fffaf0}
+.tr-group.got{border:1px solid #bfe3d4;background:#f1faf6;margin-top:12px}
+.tr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;min-height:28px}
+.tr-head h3{margin:0;display:flex;align-items:center;gap:6px;font-size:.74rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.tr-group.need .tr-head h3{color:#9a5b05}
+.tr-group.got .tr-head h3{color:#0f766e}
+.tr-head .btn{min-height:34px;padding:0 10px;font-size:.72rem;font-weight:800}
+.tr-empty{margin:0 0 8px;font-size:.84rem}
+.chip.fromday{background:#f3e6c8;color:#8a6d3b;font-weight:800;font-size:.64rem;padding:1px 7px;margin-left:4px;vertical-align:middle}
+.tr-group.got .tickrow.done{opacity:.85;background:#fff;border-color:#bfe3d4}
+details.sec-fold{margin:0 0 12px}
+details.sec-fold>summary{cursor:pointer;list-style:none}
+details.sec-fold>summary::-webkit-details-marker{display:none}
+details.sec-fold>summary h2{display:flex;align-items:center;gap:8px;margin:0}
+details.sec-fold>summary h2::after{content:"Show";margin-left:auto;font-size:.72rem;font-weight:800;color:var(--muted)}
+details.sec-fold[open]>summary h2::after{content:"Hide"}
+details.sec-fold>.fold-body{margin-top:8px}
 .clearbtn{flex:none;align-self:stretch;min-width:52px;min-height:40px;padding:0 10px;font-size:.75rem;font-weight:800}
 .rpt-line.cleared{opacity:.9}
 .line.carried{flex-direction:column;align-items:stretch;gap:6px}
@@ -607,7 +625,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.10.0";
+const VERSION = "1.10.1";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -5331,6 +5349,14 @@ function movedFromLabel(line){
   if (!bits.length) return "";
   return bits.join(" · ");
 }
+function fromDayTag(line, todayIso){
+  /* v1.10.1: short tag for a carried-over line on the Trolleys list. */
+  const days = movedFromDays(line);
+  if (!days.length) return "";
+  const yday = addDays(todayIso, -1);
+  const bits = days.slice().sort().map(d => d===yday ? "yesterday" : shortDate(d));
+  return "from " + bits.join(" + ");
+}
 function tagMovedFrom(line, fromIso){
   const list = movedFromDays(line);
   if (!list.includes(fromIso)) list.push(fromIso);
@@ -5561,7 +5587,8 @@ function beginClearCarried(wid, cid, iso){
 }
 function beginClearCarriedAll(wid, iso){
   const e = S.rounds[iso] && S.rounds[iso].wards && S.rounds[iso].wards[wid];
-  clearCarriedLines(wid, iso, splitCarriedLines((e && e.lines)||[]).earlier);
+  /* v1.10.1: only items still open are cleared; ticked (delivered) ones are left so stock is not put back. */
+  clearCarriedLines(wid, iso, splitCarriedLines((e && e.lines)||[]).earlier.filter(l => l && !isDeliveryTicked(iso, wid, l.codeId)));
 }
 function renderEarlierHead(wid, earlier, withClearAll){
   if (!earlier || !earlier.length) return "";
@@ -5822,8 +5849,8 @@ function renderMissingBarcodes(){
     <div class="grow"><div class="code">${esc(displayCodeLabel(c))}</div><div class="muted">${esc(displayMeta(c)||c.name||"")}</div></div>
     <span class="chip">Scan to link</span>
   </button>`).join("");
-  return `<div class="card"><h2>Missing barcode <span class="chip warn">${miss.length}</span></h2>
-    <p class="muted">Items with no barcode linked yet. Tap one, scan its box, and it drops off this list. Links sync to the other phone once shared.</p>${rows}</div>`;
+  return `<div class="card"><details class="sec-fold" id="missing-barcodes"><summary><h2>Missing barcode <span class="chip warn">${miss.length}</span></h2></summary>
+    <div class="fold-body"><p class="muted">Items with no barcode linked yet. Tap one, scan its box, and it drops off this list. Links sync to the other phone once shared.</p>${rows}</div></details></div>`;
 }
 
 function yearOf(iso){ return String(iso||"").slice(0,4); }
@@ -6027,8 +6054,9 @@ function renderCloseoutCard(z){
   let body = "";
   if (rec){
     const when = rec.savedAt ? shortDate(z.iso)+" · "+ (rec.actor||"") : shortDate(z.iso);
+    const rowsHtml = (rec.totals||[]).map(row => `<div class="co-row"><div class="grow"><div class="code">${esc(row.code||"")}</div><div class="muted">${esc(row.name||"")}</div></div><b>${esc(row.onHand || ((row.box||0)+" box"+(row.ea?" + "+row.ea+" ea":"")))}</b></div>`).join("");
     body = `<p class="muted">Latest for today (${esc(when)}). Earlier saves stay in history.</p>` +
-      (rec.totals||[]).map(row => `<div class="co-row"><div class="grow"><div class="code">${esc(row.code||"")}</div><div class="muted">${esc(row.name||"")}</div></div><b>${esc(row.onHand || ((row.box||0)+" box"+(row.ea?" + "+row.ea+" ea":"")))}</b></div>`).join("");
+      (rowsHtml ? `<details class="more-opts"><summary>Show saved totals (${(rec.totals||[]).length})</summary>${rowsHtml}</details>` : "");
   } else {
     body = `<p class="muted">No close-out saved for today yet.</p>`;
   }
@@ -6117,7 +6145,9 @@ function renderTrolleyTickRow(z, wid, l, withClear){
   const sug = isSuggestedLine(l);
   const u = lineUnit(l);
   const q = l.qty==null||l.qty==="" ? u : (String(l.qty)+" "+u);
-  const moved = movedFromLabel(l);
+  const dayTag = isCarriedLine(l) && !isSuggestedLine(l) ? fromDayTag(l, z.iso) : "";
+  /* The "from yesterday" tag replaces the older "moved from" line; merged-quantity notes stay. */
+  const moved = (dayTag ? movedFromLabel(l).split(" · ").filter(x => !x.startsWith("moved from")).join(" · ") : movedFromLabel(l));
   const clear = withClear ? `<button type="button" class="btn ghost clearbtn" data-act="clear-carried" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">Clear</button>` : "";
   const notNeeded = sug && !on ? `<button type="button" class="btn ghost clearbtn" data-act="not-needed" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">Not needed</button>` : "";
   const stepper = sug && !on ? `<div class="stepper">
@@ -6128,7 +6158,7 @@ function renderTrolleyTickRow(z, wid, l, withClear){
   return `<div class="tickwrap">
     <button type="button" class="tickrow ${on?"done":"open"}${sug?" suggested":""}" data-act="tick" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">
       <span class="tick" aria-hidden="true">${on?"✓":""}</span>
-      <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}${sug?` <span class="chip sug">Suggested</span>`:""}
+      <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}${sug?` <span class="chip sug">Suggested</span>`:""}${dayTag?` <span class="chip fromday">${esc(dayTag)}</span>`:""}
         <div class="muted">${esc(q)}${c.note?" · "+esc(c.note):""}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
     </button>
     ${stepper}${notNeeded}${clear}
@@ -6150,7 +6180,7 @@ function renderTrolleys(z){
   const chips = renderWardJumpChips(groups);
   const extras = renderCloseoutCard(z) + renderMissingBarcodes() +
     `<div class="btnrow" style="margin:8px 0 12px"><a class="btn" href="#spotcheck">Weekly spot-check</a></div>`;
-  const note = `<p class="muted">Tick a fluid when it's delivered. That takes it off stock. Unticked items move to the next day under From earlier days — Clear if they are not needed.</p>`;
+  const note = `<p class="muted">Tick a fluid when it's delivered. That takes it off stock. Unticked items stay under Needed today and carry over to the next day with a “from yesterday” tag — Clear if they are not needed.</p>`;
   const ql = renderQuickLoadButton("trolleys");
   if (!groups.length) return chips + `<div class="card"><h2>Trolleys</h2>${note}${ql}<p class="muted">No fluids entered on today’s round yet.</p></div>` + extras + brandFoot();
   const body = groups.map(g => {
@@ -6159,8 +6189,17 @@ function renderTrolleys(z){
     const total = split.today.length;
     const done = split.today.filter(l => l && l.codeId && isDeliveryTicked(z.iso, wid, l.codeId)).length;
     const allOn = total>0 && done===total;
-    const rows = split.today.map(l => renderTrolleyTickRow(z, wid, l, false)).join("");
-    const earlier = split.earlier.length ? `<div class="earlier-block">${renderEarlierHead(wid, split.earlier, true)}${split.earlier.map(l => renderTrolleyTickRow(z, wid, l, true)).join("")}</div>` : "";
+    /* v1.10.1: Needed today (open lines, carried-over ones tagged) above Ticked today. */
+    const all = split.earlier.concat(split.today).filter(l => l && l.codeId);
+    const needL = all.filter(l => !isDeliveryTicked(z.iso, wid, l.codeId));
+    const gotL = all.filter(l => isDeliveryTicked(z.iso, wid, l.codeId));
+    const isCar = l => isCarriedLine(l) && !isSuggestedLine(l);
+    const carriedOpen = needL.filter(isCar);
+    const clearAll = carriedOpen.length>1
+      ? `<button type="button" class="btn ghost" data-act="clear-carried-all" data-wid="${esc(wid)}">Clear all carried</button>` : "";
+    const needHtml = `<div class="tr-group need"><div class="tr-head"><h3>Needed today <span class="chip warn">${needL.length}</span></h3>${clearAll}</div>` +
+      (needL.length ? needL.map(l => renderTrolleyTickRow(z, wid, l, isCar(l))).join("") : `<p class="muted tr-empty">All ticked ✓</p>`) + `</div>`;
+    const gotHtml = gotL.length ? `<div class="tr-group got"><div class="tr-head"><h3>Ticked today <span class="chip ok">${gotL.length}</span></h3></div>${gotL.map(l => renderTrolleyTickRow(z, wid, l, false)).join("")}</div>` : "";
     const earlierChip = split.earlier.length ? `<span class="chip earlier">${split.earlier.length} from earlier</span>` : "";
     const countChip = total ? `<span class="chip ${allOn?"ok":"warn"}">${done}/${total}</span>` : (split.earlier.length?"":`<span class="chip">${0}/${0}</span>`);
     const allBtn = total?`<button type="button" class="allload-btn ${allOn?"done":""}" data-act="tick-ward" data-wid="${esc(wid)}" aria-pressed="${allOn?"true":"false"}" aria-label="${allOn?"All delivered, tap to clear":"Mark all delivered"}">
@@ -6168,7 +6207,7 @@ function renderTrolleys(z){
         </button>`:"";
     return `<section class="trolley" id="trolley-${esc(wid)}">
       <h2>${allBtn}${esc(g.ward.name)} ${countChip}${earlierChip}</h2>
-      ${rows}${earlier}
+      ${needHtml}${gotHtml}
     </section>`;
   }).join("");
   return chips + `<div class="card"><h2>Trolleys</h2>${note}${ql}${body}${renderTrolleysMoreOptions(z, groups)}</div>` + extras + brandFoot();
