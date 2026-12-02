@@ -625,12 +625,25 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.10.2";
+const VERSION = "1.10.3";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
 const SITE_POW = "s-pow";
 const SITE_CH = "s-childrens";
+/* v1.10.3: which stockroom supplies a ward. Recording is unchanged: every delivery still shows on its
+   own hospital's lists, History and exports. Only the stock sum uses this map. Wards not listed here
+   use their own hospital's stockroom. Ward ids are stable; add a line to route another ward. */
+const WARD_STOCKROOM = {
+  "w-ot1": SITE_POW,   /* Ot1 is supplied from the POW stockroom */
+  "w-ct":  SITE_POW    /* CT is supplied from the POW stockroom */
+};
+/* Routed deliveries dated on or after this day stop deducting from the hospital that recorded them.
+   Earlier days are left exactly as they were, so past stock figures do not change. */
+const WARD_STOCKROOM_FROM = "2026-12-03";
+/* Switch ON (true) once POW stock is up to date: routed deliveries then deduct from the POW stockroom
+   (matched by item code). Left false for now: they deduct from neither stocktake. */
+const AUTO_DEDUCT_ROUTED_WARDS_FROM_POW = false;
 const SITE_PRABIN = "s-pow-prabin";
 
 const SHARE_URL = "https://xmsndohxzhhipojlgnde.supabase.co";
@@ -6310,6 +6323,12 @@ function formatStockSavedAt(iso){
   const txt = dtf({timeZone:TZ, weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit", hour12:true}).format(new Date(iso));
   return "Last saved " + txt;
 }
+function wardStockroom(w, day){
+  /* The stockroom whose stock this ward's deliveries come off (see WARD_STOCKROOM). */
+  const r = w && WARD_STOCKROOM[w.id];
+  if (r && w.siteId!==r && String(day)>=WARD_STOCKROOM_FROM) return r;
+  return w ? w.siteId : null;
+}
 function tickTotalsForSite(siteId, store, dayPred, keyPred){
   const s = store || S;
   const bag = {};
@@ -6326,11 +6345,22 @@ function tickTotalsForSite(siteId, store, dayPred, keyPred){
       if (parts.length!==3) return;
       const wid = parts[1], cid = parts[2];
       const w = wardMap.get(wid);
-      if (!w || w.siteId!==siteId) return;
+      if (!w) return;
+      const supplier = wardStockroom(w, day);
+      if (supplier!==siteId) return;
+      const routed = supplier!==w.siteId;
+      if (routed && !AUTO_DEDUCT_ROUTED_WARDS_FROM_POW) return;
       const e = s.rounds && s.rounds[day] && s.rounds[day].wards && s.rounds[day].wards[wid];
       const line = ((e && e.lines)||[]).find(l => l.codeId===cid);
       if (!line) return;
-      const k = cid+"|"+stockUnit(lineUnit(line));
+      let stockCid = cid;
+      if (routed){
+        const own = (s.codes||[]).find(c => c.id===cid);
+        const match = own && findSiteCode(s, supplier, line.code || own.code);
+        if (!match) return;
+        stockCid = match.id;
+      }
+      const k = stockCid+"|"+stockUnit(lineUnit(line));
       bag[k] = (bag[k]||0) + usageQty(line.qty);
     });
   });
@@ -6820,7 +6850,7 @@ function renderStockSite(siteId){
   const v = STOCK_VIEWS.some(x => x[0]===stockView) ? stockView : "onhand";
   let body = "";
   if (v==="onhand"){
-    body = `${stockInfo("Calculated in real time as you enter each ward: last stocktake, plus deliveries added since, minus fluids entered on the wards. Unticking puts the quantity back. Carry-over and transfer do not deduct until ticked. Remaining stock becomes the next day’s starting stocktake. On hand at or below half of par is flagged in amber, listed first under Order now, and added to the next order as a top-up to par. Fluids with no par sit in a greyed “Not used at this hospital” group until you set a par or choose Bring back.")}
+    body = `${stockInfo("Calculated in real time as you enter each ward: last stocktake, plus deliveries added since, minus fluids entered on the wards. Unticking puts the quantity back. Carry-over and transfer do not deduct until ticked. Ot1 and CT are supplied from the POW stockroom, so from 3 Dec 2026 their deliveries are recorded but do not come off Children’s stock. Remaining stock becomes the next day’s starting stocktake. On hand at or below half of par is flagged in amber, listed first under Order now, and added to the next order as a top-up to par. Fluids with no par sit in a greyed “Not used at this hospital” group until you set a par or choose Bring back.")}
     ${renderOnHandSite(siteId, {embedded:true})}
     <details class="sx-more"><summary>Stocktake table and Excel/CSV export (both hospitals)</summary>${renderStocktakeCard()}</details>`;
   } else if (v==="count"){
