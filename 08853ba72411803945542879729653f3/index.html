@@ -625,7 +625,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.10.1";
+const VERSION = "1.10.2";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -7651,7 +7651,7 @@ function applyHistoryMerge(obj, opts){
             if (written.toLowerCase() !== String(line.code||"").toLowerCase()) line.code = written.replace(/\s+\d+(?:\s+(?:ea|sa))?$/i,"").trim() || line.code;
           }
           if (/\bsa\b/i.test(written) && !/^ea$/i.test(src.unit||"")){
-            /* written e.g. '2026 5 sa' — catalogue code kept, unit is box. */
+            /* written e.g. '2026 5 EA' — catalogue code kept, unit is box. */
           }
         } else {
           allCoded = false;
