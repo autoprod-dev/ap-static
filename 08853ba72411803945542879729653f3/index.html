@@ -620,6 +620,57 @@ h3{margin:10px 0 6px}
 .sx-chip.neg.on{background:#dc2626;color:#fff}
 .sx-saved{margin-left:auto;font-size:.75rem;color:var(--muted);font-weight:700}
 .count-note{margin:4px 0 8px;font-size:.85rem;line-height:1.4;font-weight:600;color:var(--muted)}
+/* mock: Boxes / Each columns (sample only) */
+.bx-head,.bx-row{display:flex;align-items:baseline;gap:4px;width:100%}
+.bx-head{padding:2px 0 6px;margin:0 0 2px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card, #fff);z-index:2}
+.bx-head .bx-n{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;line-height:1.2}
+.bx-n{width:52px;flex:0 0 52px;text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+.bx-row .item,.bx-head .bx-item,.bx-row > span:first-child{flex:1;min-width:0}
+.bx-row.rpt-subtot,.bx-row.rpt-total{align-items:baseline}
+.bx-row .rpt-val{display:block;margin-left:0;margin-top:1px}
+.count-head{align-items:flex-end;padding:0 0 6px;margin:0 0 2px}
+.qcells{display:flex;gap:6px;flex:none;align-items:flex-end}
+.qc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.qc-l{font-size:.58rem;text-transform:uppercase;letter-spacing:.04em;font-weight:800;color:var(--muted);line-height:1}
+.qc.on .qc-l{color:var(--teal-d, #0f766e)}
+.qc .unitbtn.off{width:100%;min-width:0;color:#9aa6b2;background:#f6f8fa;font-size:1.1rem;letter-spacing:0}
+.qc-na{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;box-sizing:border-box;min-height:44px;border:1px dashed var(--line);border-radius:11px;color:#9aa6b2;font-size:1.1rem}
+.qc > .stock-in{width:100%;min-height:44px;box-sizing:border-box}
+.qc .stepper .stock-in{width:0;flex:1;min-height:40px}
+.qc .stepper button{width:34px}
+.stock-add .field.grow{flex:1 1 100%}
+.line[data-reason] > .grow{flex:1 1 100%}
+.line[data-reason] .qcells{margin-left:auto}
+.qc > input.stock-in{width:100%!important}
+.sales-row.bx-row .lab{flex:1;min-width:0}
+.qc{width:104px}
+.qc .stepper{width:100%}
+.qc .stepper .q{min-width:0;flex:1}
+.qc .stepper .stock-in{width:44px}
+.bx-lab{display:flex;gap:14px;margin-top:2px;font-size:.78rem}
+.bx-lab span{display:inline-flex;gap:5px;align-items:baseline}
+.bx-lab i{font-style:normal;font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+.bx-lab b{font-weight:800;font-variant-numeric:tabular-nums}
+.tickrow .bx-lab{margin-top:3px}
+.co-row.bx-row,.ql-row.bx-row,.sales-row.bx-row,.sales-line.bx-row{align-items:center}
+.sales-line.bx-row .grow{min-width:0}
+.sales-tot.bx-row .bx-n{font-size:1.05rem}
+.deliv-row{padding:4px 0;border-bottom:1px solid var(--line);font-size:.82rem}
+.count-head .bx-n{width:64px;flex-basis:64px;text-align:center}
+.stockrow .count-ins{display:flex;gap:6px;flex:0 0 auto}
+.stockrow .count-ins .stock-in{width:64px;flex:0 0 64px}
+.oh-head{margin-bottom:4px}
+.oh-row .bx-n{align-self:center;font-size:1.05rem}
+.oh-row .bx-n.neg{color:#a50e0e}
+.rpt-grid .bx-pair{line-height:1.2}
+.rpt-grid .bx-pair .u{display:block;font-size:.62rem;font-weight:700}
+.rpt-grid .bx-pair .u.muted{color:var(--muted);font-weight:600}
+.rpt-grid th.bx, .rpt-grid td.bx{width:11%;text-align:right;font-weight:800}
+.rpt-grid thead th.bx{font-weight:700}
+.rem-table th.bx, .rem-table td.bx{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:52px}
+.rem-table thead th.grp{text-align:center;font-size:.62rem;text-transform:uppercase;letter-spacing:.03em}
+.rem-table thead th.grp, .rem-table thead th.bx{color:var(--muted)}
+
 .sx-info{margin:0 0 8px}
 .sx-info summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:800;color:var(--teal-d);min-height:32px}
 .sx-info summary::-webkit-details-marker{display:none}
@@ -672,7 +723,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.11.3";
+const VERSION = "1.12.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1123,22 +1174,8 @@ function packetsOfLine(l){
   if (pack) return {packets:q*pack, pack, known:true};
   return {packets:null, pack:null, known:false, boxes:q};
 }
-function formatPacketsAndBoxes(packets, pack, opts){
-  if (packets==null){
-    const boxes = opts && opts.boxes;
-    if (boxes!=null) return boxes + " box (no pack size)";
-    return "no pack size";
-  }
-  const eaPart = packets + " ea";
-  if (!pack) return eaPart;
-  const box = Math.floor(packets / pack);
-  const rem = packets % pack;
-  const boxPart = rem ? (box + " box + " + rem + " ea") : (box + " box");
-  return eaPart + " · " + boxPart;
-}
 function formatLineSpend(l){
-  const p = packetsOfLine(l);
-  return formatPacketsAndBoxes(p.packets, p.pack, {boxes:p.boxes});
+  return fmtBEbag(recordedOfLine(l));
 }
 function spendOfLines(lines){
   const s = emptySpend();
@@ -1169,29 +1206,6 @@ function mergeSpend(a, b){
     packs:[...packSet]
   };
 }
-function formatSpend(s){
-  if (!s) return "0 ea · 0 box";
-  if (s.mixedPacks){
-    const bits = [];
-    if (s.packets) bits.push(s.packets + " ea");
-    if (s.boxesOnly) bits.push(s.boxesOnly + " box (no pack size)");
-    return bits.join(" · ") || "0 ea";
-  }
-  if (!s.known && !(s.packets)) return formatPacketsAndBoxes(null, null, {boxes:s.boxesOnly});
-  let out = formatPacketsAndBoxes(s.packets||0, s.pack, {boxes:s.boxesOnly});
-  if (s.boxesOnly) out += " · " + s.boxesOnly + " box (no pack size)";
-  return out;
-}
-function boxPartOfSpend(s){
-  if (!s) return "";
-  if (s.boxesOnly && !s.packets) return s.boxesOnly + " box (no pack size)";
-  if (s.mixedPacks || !s.pack) return s.boxesOnly ? s.boxesOnly + " box (no pack size)" : "";
-  const pack = s.pack, packets = s.packets||0;
-  const box = Math.floor(packets / pack);
-  const rem = packets % pack;
-  return rem ? (box + " box + " + rem + " ea") : (box + " box");
-}
-function packetsNum(s){ return s && s.packets ? s.packets : (s && s.packets===0 ? 0 : ""); }
 function dayHasDeliveries(iso, siteFilter){
   return dayReport(iso, siteFilter).hasAnything;
 }
@@ -1280,7 +1294,7 @@ function renderDayBlock(rep, showSite, withStatus){
     const tag = (showSite && w.siteName) ? `<span class="stag">${esc(w.siteName)}</span>` : "";
     const time = (withStatus && w.savedAt) ? `<span class="rpt-time">${esc(formatSydneyClock(w.savedAt))}</span>` : "";
     const clearedRows = (w.cleared||[]).map(l => {
-      return `<div class="rpt-line cleared"><span class="item">${esc(l.label)}${movedFromLabel(l)?`<span class="moved">${esc(movedFromLabel(l))}</span>`:""}</span><span class="qty">${esc(formatLineSpend(l))}<span class="rpt-flag no">Cleared · not delivered</span></span></div>`;
+      return `<div class="rpt-line cleared bx-row"><span class="item">${esc(l.label)}${movedFromLabel(l)?`<span class="moved">${esc(movedFromLabel(l))}</span>`:""}<span class="rpt-flag no">Cleared · not delivered</span></span>${bxCells(recordedOfLine(l))}</div>`;
     }).join("");
     if (w.nothing && !w.lines.length && !clearedRows){
       return `<div class="rpt-ward">${esc(w.name)}${tag}${time}</div><div class="rpt-none">Nothing needed</div>`;
@@ -1293,7 +1307,7 @@ function renderDayBlock(rep, showSite, withStatus){
       const flag = delivered ? `<span class="rpt-flag ${delivered==="Yes"?"yes":"no"}">${esc(delivered==="Yes"?"Delivered":delivered==="No"?"Not delivered":delivered)}</span>` : "";
       const lv = vOn ? lineValue(l) : null;
       const val = lv ? `<span class="rpt-val ${lv.kind}">${esc(lv.text)}</span>` : "";
-      return `<div class="rpt-line"><span class="item">${esc(l.label)}${movedFromLabel(l)?`<span class="moved">${esc(movedFromLabel(l))}</span>`:""}</span><span class="qty">${esc(formatLineSpend(l))}${flag}${val}</span></div>`;
+      return `<div class="rpt-line bx-row"><span class="item">${esc(l.label)}${movedFromLabel(l)?`<span class="moved">${esc(movedFromLabel(l))}</span>`:""}${flag}${val}</span>${bxCells(recordedOfLine(l))}</div>`;
     }).join("");
     const wardVal = (vOn && w.lines.length) ? `<div class="rpt-valsub"><span>Ward value</span><span>${esc(formatValueSum(valueOfLines(w.lines)))}</span></div>` : "";
     if (!rows && !clearedRows) return `<div class="rpt-ward">${esc(w.name)}${tag}${time}</div>`;
@@ -1311,7 +1325,7 @@ function renderDayBlock(rep, showSite, withStatus){
     const siteBits = bySite.size>1 ? [...bySite.entries()].map(([nm, ls]) => `<div class="rpt-valsub"><span>${esc(nm||"Site")} value</span><span>${esc(formatValueSum(valueOfLines(ls)))}</span></div>`).join("") : "";
     dayVal = siteBits + `<div class="rpt-valsub"><span>Day value</span><span>${esc(formatValueSum(valueOfLines(valueLinesOfWards(rep.wards))))}</span></div>`;
   }
-  return `<div class="rpt-day"><h3>${esc(title)}</h3>${wards}<div class="rpt-subtot"><span>Day total</span><span>${esc(formatSpend(rep.spend||spendOfLines((rep.wards||[]).flatMap(w=>w.lines||[]))))}</span></div>${dayVal}</div>`;
+  return `<div class="rpt-day"><h3>${esc(title)}</h3>${boxEachHead()}${wards}${boxEachTot("Day total", recordedOfLines((rep.wards||[]).flatMap(w=>w.lines||[])))}${dayVal}</div>`;
 }
 function reportLayoutLabel(layout){
   if (layout==="ward") return "By ward";
@@ -1370,23 +1384,79 @@ function recordedOfLine(l){
   if (!Number.isFinite(q) || q<=0) return emptyRecorded();
   return (lineUnit(l)==="ea") ? {box:0, ea:q} : {box:q, ea:0};
 }
-function recordedParts(bag){
-  const box = bag && (Number(bag.box)||0);
-  const ea = bag && (Number(bag.ea)||0);
-  const bits = [];
-  if (box) bits.push(box + " BOX");
-  if (ea) bits.push(ea + " EA");
-  return bits;
-}
 function formatRecorded(bag){
-  return recordedParts(bag).join(" + ");
+  return fmtBEbag(bag);
 }
-function formatRecordedHtml(bag){
-  const bits = recordedParts(bag);
-  if (!bits.length) return "";
-  if (bits.length===1) return `<span class="u">${esc(bits[0])}</span>`;
-  return bits.map((b,i) => `<span class="u">${esc(i?("+ "+b):b)}</span>`).join("");
+function recordedOfLines(lines){
+  return (lines||[]).reduce((acc, l) => addRecorded(acc, recordedOfLine(l)), emptyRecorded());
 }
+function cellQty(n, showZero){
+  const v = Number(n)||0;
+  if (v) return String(v);
+  return showZero ? "0" : "";
+}
+function boxEachHead(itemLabel){
+  return `<div class="bx-head" aria-hidden="true"><span class="bx-item">${itemLabel?esc(itemLabel):""}</span><span class="bx-n">Boxes</span><span class="bx-n">Each</span></div>`;
+}
+function boxEachLine(label, bag, extraAfterItem){
+  return `<div class="rpt-line bx-row"><span class="item">${esc(label||"")}${extraAfterItem||""}</span><span class="bx-n">${esc(cellQty(bag && bag.box))}</span><span class="bx-n">${esc(cellQty(bag && bag.ea))}</span></div>`;
+}
+function boxEachTot(label, bag, cls){
+  return `<div class="${cls||"rpt-subtot"} bx-row"><span>${esc(label)}</span><span class="bx-n">${esc(cellQty(bag && bag.box, true))}</span><span class="bx-n">${esc(cellQty(bag && bag.ea, true))}</span></div>`;
+}
+function formatRecordedCols(bag, showZero){
+  return {box: cellQty(bag && bag.box, showZero), ea: cellQty(bag && bag.ea, showZero)};
+}
+function formatDayCell(bag){
+  const box = (bag && bag.box)||0;
+  const ea = (bag && bag.ea)||0;
+  if (!box && !ea) return "";
+  const boxBit = box ? `<span class="u">${esc(String(box))}</span>` : `<span class="u muted">&nbsp;</span>`;
+  const eaBit = ea ? `<span class="u">${esc(String(ea))}</span>` : `<span class="u muted">&nbsp;</span>`;
+  return `<div class="bx-pair">${boxBit}${eaBit}</div>`;
+}
+function dq(n, showZero){ const v = cellQty(n, showZero); return v==="" ? "-" : v; }
+function fmtBE(box, ea){ return "Boxes " + dq(box) + " · Each " + dq(ea); }
+function fmtBEbag(bag){ return fmtBE(bag && bag.box, bag && bag.ea); }
+function bxCells(bag, showZero){
+  return `<span class="bx-n">${esc(cellQty(bag && bag.box, showZero))}</span><span class="bx-n">${esc(cellQty(bag && bag.ea, showZero))}</span>`;
+}
+function bxPair(bag){
+  return `<span class="bx-lab"><span><i>Boxes</i><b>${esc(dq(bag && bag.box))}</b></span><span><i>Each</i><b>${esc(dq(bag && bag.ea))}</b></span></span>`;
+}
+function boxOnlyCells(activeHtml, boxLabel){
+  return `<div class="qcells"><div class="qc on"><span class="qc-l">${boxLabel||"Boxes"}</span>${activeHtml}</div><div class="qc"><span class="qc-l">Each</span><span class="qc-na" aria-hidden="true">–</span></div></div>`;
+}
+function unitCells(act, extra, unit, activeHtml){
+  const attrs = Object.entries(extra||{}).map(([k,v]) => `data-${k}="${esc(v)}"`).join(" ");
+  const cell = (u, lab) => {
+    const on = unit===u;
+    const inner = on ? activeHtml
+      : `<button type="button" class="unitbtn off" data-act="${esc(act)}" ${attrs} aria-label="Switch to ${lab}">–</button>`;
+    return `<div class="qc${on?" on":""}" data-unit="${u}"><span class="qc-l">${lab}</span>${inner}</div>`;
+  };
+  return `<div class="qcells">${cell("box","Boxes")}${cell("ea","Each")}</div>`;
+}
+function unitsFromStock(u){
+  if (!u) return emptyRecorded();
+  if (u.pack && u.total!=null){
+    const total = Number(u.total)||0;
+    const sign = total<0 ? -1 : 1;
+    const abs = Math.abs(total);
+    const pack = u.pack;
+    return {box: sign * Math.floor(abs / pack), ea: sign * (abs % pack)};
+  }
+  return {box:(u.box)||0, ea:(u.ea)||0};
+}
+function boxEachStockCells(u, showZero){
+  const bag = unitsFromStock(u);
+  const neg = (bag.box||0)<0 || (bag.ea||0)<0;
+  const cls = neg ? " bx-n neg" : "bx-n";
+  const box = bag.box ? String(bag.box) : (showZero ? "0" : "");
+  const ea = bag.ea ? String(bag.ea) : (showZero ? "0" : "");
+  return `<span class="${cls} oh-qty">${esc(box)}</span><span class="${cls} oh-qty">${esc(ea)}</span>`;
+}
+
 function recordedOfDays(days){
   return itemUnitRows(days).reduce((acc, r) => addRecorded(acc, r.total), emptyRecorded());
 }
@@ -1452,55 +1522,56 @@ function gridIsos(days){
 function renderLayoutItem(days){
   const groups = itemGroups(days);
   if (!groups.length) return `<div class="rpt-empty" style="padding-left:0">No deliveries this week</div>`;
-  return groups.map(g =>
-    `<div class="rpt-line"><span class="item">${esc(g.label)}</span><span class="qty">${esc(formatSpend(g.spend))}${valuesOn() ? `<span class="rpt-val">${esc(formatValueSum(valueOfLines(g.lines)))}</span>` : ""}</span></div>`
-  ).join("");
+  const rows = groups.map(g => {
+    const val = valuesOn() ? `<span class="rpt-val">${esc(formatValueSum(valueOfLines(g.lines)))}</span>` : "";
+    return boxEachLine(g.label, recordedOfLines(g.lines), val);
+  }).join("");
+  return boxEachHead() + rows;
 }
 function renderLayoutGrid(days){
   const rows = itemUnitRows(days);
   const isos = gridIsos(days);
   if (!rows.length) return `<div class="rpt-empty" style="padding-left:0">No deliveries this week</div>`;
-  const head = isos.map(iso => `<th>${esc(dayShort(iso))}</th>`).join("") + `<th class="tot">Total</th>`;
+  const head = isos.map(iso => `<th>${esc(dayShort(iso))}<div class="bx-pair"><span class="u muted">Box</span><span class="u muted">Each</span></div></th>`).join("") + `<th class="bx">Boxes</th><th class="bx">Each</th>`;
   const body = rows.map(r => {
-    const cells = isos.map(iso => `<td>${formatRecordedHtml(r.byDay[iso])}</td>`).join("");
-    return `<tr><th scope="row">${esc(r.label)}</th>${cells}<td class="tot">${formatRecordedHtml(r.total)}</td></tr>`;
+    const cells = isos.map(iso => `<td>${formatDayCell(r.byDay[iso])}</td>`).join("");
+    const tot = formatRecordedCols(r.total);
+    return `<tr><th scope="row">${esc(r.label)}</th>${cells}<td class="bx">${esc(tot.box)}</td><td class="bx">${esc(tot.ea)}</td></tr>`;
   }).join("");
   return `<div class="rpt-grid-wrap"><table class="rpt-grid"><thead><tr><th>Item</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function renderLayoutWard(days){
   const groups = wardGroups(days);
   if (!groups.length) return `<div class="rpt-empty" style="padding-left:0">No deliveries this week</div>`;
-  return groups.map(g => {
+  return boxEachHead() + groups.map(g => {
     let body = "";
     if (g.items.length){
-      body = g.items.map(it =>
-        `<div class="rpt-line"><span class="item">${esc(it.label)}</span><span class="qty">${esc(formatSpend(it.spend))}${valuesOn() ? `<span class="rpt-val">${esc(formatValueSum(valueOfLines(it.lines)))}</span>` : ""}</span></div>`
-      ).join("");
+      body = g.items.map(it => {
+        const val = valuesOn() ? `<span class="rpt-val">${esc(formatValueSum(valueOfLines(it.lines)))}</span>` : "";
+        return boxEachLine(it.label, recordedOfLines(it.lines), val);
+      }).join("");
     } else if (g.nothing){
       body = `<div class="rpt-none">Nothing needed</div>`;
     } else if (g.emptyChecked){
       body = `<div class="rpt-none">Logged, no items</div>`;
     }
-    const tot = g.items.length ? `<div class="rpt-subtot"><span>Ward total</span><span>${esc(formatSpend(g.spend))}</span></div>` + (valuesOn() ? `<div class="rpt-valsub"><span>Ward value</span><span>${esc(formatValueSum(valueOfLines(g.lines)))}</span></div>` : "") : "";
+    const tot = g.items.length ? boxEachTot("Ward total", recordedOfLines(g.lines)) + (valuesOn() ? `<div class="rpt-valsub"><span>Ward value</span><span>${esc(formatValueSum(valueOfLines(g.lines)))}</span></div>` : "") : "";
     return `<div class="rpt-group"><div class="rpt-ward">${esc(g.name)}</div>${body}${tot}</div>`;
   }).join("");
 }
 function renderSiteSection(site, days, layout){
   const body = layout==="ward" ? renderLayoutWard(days) : layout==="grid" || layout==="day" ? renderLayoutGrid(days) : renderLayoutItem(days);
   const bag = siteWeekBag(days);
-  const tot = (layout==="grid" || layout==="day") ? (formatRecorded(recordedOfDays(days)) || "0") : formatSpend(bag);
+  const rec = recordedOfDays(days);
   const siteLines = days.flatMap(d => valueLinesOfWards(d.wards));
   const val = (valuesOn() && siteLines.length) ? `<div class="rpt-valsub"><span>${esc(site.name)} value</span><span>${esc(formatValueSum(valueOfLines(days.flatMap(d => valueLinesOfWards(d.wards)))))}</span></div>` : "";
-  return `<section class="rpt-site" data-site="${esc(site.id)}"><h3 class="rpt-site-h">${esc(site.name)}</h3>${body}<div class="rpt-subtot"><span>${esc(site.name)} total</span><span>${esc(tot)}</span></div>${val}</section>`;
+  return `<section class="rpt-site" data-site="${esc(site.id)}"><h3 class="rpt-site-h">${esc(site.name)}</h3>${body}${boxEachTot(site.name + " total", rec)}${val}</section>`;
 }
 function renderWeekBody(monday, layout){
   return reportSiteList().map(site => renderSiteSection(site, siteWeekReports(monday, site.id), layout)).join("");
 }
 function weekValueSum(monday){
   return valueOfLines(reportSiteList().flatMap(site => siteWeekReports(monday, site.id).flatMap(d => valueLinesOfWards(d.wards))));
-}
-function weekGrandBag(monday){
-  return reportSiteList().reduce((acc, site) => mergeSpend(acc, siteWeekBag(siteWeekReports(monday, site.id))), emptySpend());
 }
 function reportPlainText(monday, layout){
   layout = layout || reportLayout || "item";
@@ -1517,29 +1588,43 @@ function reportPlainText(monday, layout){
       wardGroups(days).forEach(g => {
         parts.push("  " + g.name);
         if (g.items.length){
-          g.items.forEach(it => parts.push("    " + it.label + "  " + formatSpend(it.spend)));
-          parts.push("    Ward total: " + formatSpend(g.spend));
+          parts.push("    Item | Boxes | Each");
+          g.items.forEach(it => {
+            const rec = recordedOfLines(it.lines);
+            parts.push("    " + it.label + " | " + dq(rec.box) + " | " + dq(rec.ea));
+          });
+          const wt = recordedOfLines(g.lines);
+          parts.push("    Ward total | " + dq(wt.box) + " | " + dq(wt.ea));
         } else if (g.nothing) parts.push("    Nothing needed");
         else if (g.emptyChecked) parts.push("    Logged, no items");
       });
     } else if (layout==="grid"){
       const isos = gridIsos(days);
       const rows = itemUnitRows(days);
-      parts.push("  Item  " + isos.map(dayShort).join("  ") + "  Total");
+      parts.push("  Item  " + isos.map(d => dayShort(d) + " (Boxes / Each)").join("  ") + "  Total Boxes  Total Each");
       rows.forEach(r => {
-        const cells = isos.map(iso => formatRecorded(r.byDay[iso]) || "-");
-        parts.push("  " + r.label + "  " + cells.join("  ") + "  " + (formatRecorded(r.total) || "-"));
+        const cells = isos.map(iso => {
+          const c = formatRecordedCols(r.byDay[iso]);
+          if (!c.box && !c.ea) return "-";
+          return (c.box||"-") + " / " + (c.ea||"-");
+        });
+        const tot = formatRecordedCols(r.total);
+        parts.push("  " + r.label + "  " + cells.join("  ") + "  " + (tot.box||"-") + "  " + (tot.ea||"-"));
       });
     } else {
-      itemGroups(days).forEach(g => parts.push("  " + g.label + "  " + formatSpend(g.spend)));
+      parts.push("  Item | Boxes | Each");
+      itemGroups(days).forEach(g => {
+        const rec = recordedOfLines(g.lines);
+        parts.push("  " + g.label + " | " + dq(rec.box) + " | " + dq(rec.ea));
+      });
     }
-    const siteTot = layout==="grid" ? (formatRecorded(recordedOfDays(days)) || "0") : formatSpend(bag);
-    parts.push("  " + site.name + " total: " + siteTot);
+    const siteTot = recordedOfDays(days);
+    parts.push("  " + site.name + " total | " + dq(siteTot.box) + " | " + dq(siteTot.ea));
     if (valuesOn()) parts.push("  " + site.name + " value: " + formatValueSum(valueOfLines(days.flatMap(d => valueLinesOfWards(d.wards)))));
     parts.push("");
   });
-  const weekTot = layout==="grid" ? (formatRecorded(recordedWeekBag(monday)) || "0") : formatSpend(weekGrandBag(monday));
-  parts.push("Week total: " + weekTot);
+  const weekTot = recordedWeekBag(monday);
+  parts.push("Week total | " + dq(weekTot.box) + " | " + dq(weekTot.ea));
   if (valuesOn()) parts.push("Week value: " + formatValueSum(weekValueSum(monday)));
   return parts.join("\n").trim() + "\n";
 }
@@ -1562,47 +1647,53 @@ function weekSheetRows(site, monday){
   rows.push(["Fluid Run – Delivered fluids – week of " + weekHeading(monday)]);
   rows.push([site.name]);
   const vOn = valuesOn();
-  rows.push([site.name + " total", formatSpend(bag)]);
+  const siteRec = recordedOfDays(days);
+  rows.push([site.name + " total", siteRec.box, siteRec.ea]);
   if (vOn){
     const sv = valueOfLines(days.flatMap(d => valueLinesOfWards(d.wards)));
     rows.push([site.name + " value (AUD)", sv.total, sv.missing ? sv.missing + " line(s) not valued" : ""]);
   }
   rows.push([]);
   rows.push(["By item"]);
-  rows.push(["Code","Item","Packets (ea)","Boxes"].concat(vOn ? ["Value (AUD)","Not valued"] : []));
+  rows.push(["Code","Item","Boxes","Each"].concat(vOn ? ["Value (AUD)","Not valued"] : []));
   const items = itemGroups(days);
   if (!items.length){
     rows.push(["No deliveries this week","","",""]);
   } else {
     items.forEach(g => {
       const gv = vOn ? valueOfLines(g.lines) : null;
-      rows.push([g.code||"", g.name||g.label, packetsNum(g.spend), boxPartOfSpend(g.spend)].concat(vOn ? [gv.total, gv.missing||""] : []));
+      const rec = recordedOfLines(g.lines);
+      rows.push([g.code||"", g.name||g.label, rec.box||"", rec.ea||""].concat(vOn ? [gv.total, gv.missing||""] : []));
     });
   }
   rows.push([]);
   rows.push(["Item × day"]);
   const isos = gridIsos(days);
-  rows.push(["Code","Item"].concat(isos.map(dayShort)).concat(["Total"]));
+  rows.push(["Code","Item"].concat(isos.map(iso => dayShort(iso) + " boxes")).concat(isos.map(iso => dayShort(iso) + " each")).concat(["Boxes","Each"]));
   const gridRows = itemUnitRows(days);
   if (!gridRows.length){
     rows.push(["No deliveries this week"]);
   } else {
     gridRows.forEach(r => {
-      rows.push([r.code||"", r.name||r.label].concat(isos.map(iso => formatRecorded(r.byDay[iso]))).concat([formatRecorded(r.total)]));
+      rows.push([r.code||"", r.name||r.label]
+        .concat(isos.map(iso => { const b = r.byDay[iso]||emptyRecorded(); return b.box||""; }))
+        .concat(isos.map(iso => { const b = r.byDay[iso]||emptyRecorded(); return b.ea||""; }))
+        .concat([r.total.box||"", r.total.ea||""]));
     });
   }
   rows.push([]);
   rows.push(["By ward"]);
-  rows.push(["Ward","Code","Item","Packets (ea)","Boxes"].concat(vOn ? ["Value (AUD)","Not valued"] : []));
+  rows.push(["Ward","Code","Item","Boxes","Each"].concat(vOn ? ["Value (AUD)","Not valued"] : []));
   const wards = wardGroups(days);
   if (!wards.length){
     rows.push(["No deliveries this week","","","",""]);
   } else {
     wards.forEach(g => {
       if (g.items.length){
-        g.items.forEach(it => { const iv = vOn ? valueOfLines(it.lines) : null; rows.push([g.name, it.code||"", it.name||it.label, packetsNum(it.spend), boxPartOfSpend(it.spend)].concat(vOn ? [iv.total, iv.missing||""] : [])); });
+        g.items.forEach(it => { const iv = vOn ? valueOfLines(it.lines) : null; const rec = recordedOfLines(it.lines); rows.push([g.name, it.code||"", it.name||it.label, rec.box||"", rec.ea||""].concat(vOn ? [iv.total, iv.missing||""] : [])); });
         const wv = vOn ? valueOfLines(g.lines) : null;
-        rows.push([g.name, "", "Ward total", packetsNum(g.spend), boxPartOfSpend(g.spend)].concat(vOn ? [wv.total, wv.missing||""] : []));
+        const wt = recordedOfLines(g.lines);
+        rows.push([g.name, "", "Ward total", wt.box||"", wt.ea||""].concat(vOn ? [wv.total, wv.missing||""] : []));
       } else if (g.nothing){
         rows.push([g.name, "", "Nothing needed", "", ""]);
       } else if (g.emptyChecked){
@@ -1697,9 +1788,6 @@ function lineDeliveredLabel(iso, wid, cid, entry){
   if (entry && entry.status==="pending") return "No";
   return "";
 }
-function historyRangeSpend(z){
-  return historyRangeDays(z).reduce((acc, iso) => mergeSpend(acc, dayReport(iso, "all").spend), emptySpend());
-}
 function weeklyCopyMon(z){
   z = z || zonedNow();
   return weeklyCopyMonday || mondayOf(z.iso);
@@ -1759,11 +1847,11 @@ function combineWeeklyLines(lines){
 function formatWeeklyCodeLine(rec){
   const c = rec.codeId ? codeById(rec.codeId) : null;
   const code = rec.code || (c ? displayCode(c) : "") || rec.name || "Item";
-  const bits = [];
-  if (rec.box>0) bits.push(rec.box + " box");
-  if (rec.ea>0) bits.push(rec.ea + " EA");
-  return code + " × " + bits.join(" + ");
+  const box = rec.box>0 ? String(rec.box) : "-";
+  const ea = rec.ea>0 ? String(rec.ea) : "-";
+  return code + " | " + box + " | " + ea;
 }
+function weeklyCopyColHead(){ return "Item | Boxes | Each"; }
 function weeklyCopyDeliveredLines(iso, wid, e){
   /* v1.9.4: Sales counts only lines ticked on the shared Trolleys pick list. */
   const all = deliveredLines(e);
@@ -1836,12 +1924,12 @@ function weeklyCopyText(monday, siteIds, withTotals){
     days.push("*" + weeklyCopyDayLabel(iso) + "*\n\n" + parts.join("\n"));
   }
   if (!days.length){
-    return header + "\n\nNo delivered fluids this week.";
+    return header + "\n\n" + weeklyCopyColHead() + "\n\nNo delivered fluids this week.";
   }
-  let out = header + "\n\n" + days.join("\n\n");
+  let out = header + "\n\n" + weeklyCopyColHead() + "\n\n" + days.join("\n\n");
   if (withTotals && totalOrder.length){
     const totLines = totalOrder.map(k => formatWeeklyCodeLine(totals[k]));
-    out += "\n\nWeek total\n" + totLines.join("\n");
+    out += "\n\nWeek total\n" + weeklyCopyColHead() + "\n" + totLines.join("\n");
   }
   return out;
 }
@@ -1879,8 +1967,7 @@ function renderHistorySheet(z){
   const kind = historyRangeKind();
   const days = historyRangeDays(z);
   const body = days.map(iso => renderDayBlock(dayReport(iso, "all"), true, true)).join("");
-  const bag = historyRangeSpend(z);
-  const rangeTot = kind==="day" ? "" : `<div class="rpt-total"><span>${esc(historyRangeTotalLabel(kind))}</span><span>${esc(formatSpend(bag))}</span></div>`
+  const rangeTot = kind==="day" ? "" : boxEachTot(historyRangeTotalLabel(kind), recordedOfLines(days.flatMap(iso => (dayReport(iso, "all").wards||[]).flatMap(w => w.lines||[]))), "rpt-total")
     + (valuesOn() ? `<div class="rpt-valsub"><span>${esc(historyRangeTotalLabel(kind))} value</span><span>${esc(formatValueSum(valueOfLines(days.flatMap(iso => valueLinesOfWards(dayReport(iso, "all").wards)))))}</span></div>` : "");
   return `<div class="card rpt" id="day-sheet">
       <div class="rpt-head"><h2>${esc(historyRangeTitle(z))}</h2>
@@ -1921,24 +2008,25 @@ function renderHistExport(z){
     </div>
   </div>`;
 }
-const HIST_EXPORT_HEAD = ["Date","Site","Ward","Code","Item","Quantity","Unit","Qty (ea / box)","Delivered","Time (Australia/Sydney)"];
+const HIST_EXPORT_HEAD = ["Date","Site","Ward","Code","Item","Boxes","Each","Delivered","Time (Australia/Sydney)"];
 const HIST_VALUE_HEAD = ["Price per box at delivery (AUD)","Value (AUD)","Value note"];
 function historyExportRows(z){
   const rows = [];
   historyRangeDays(z).forEach(iso => {
     const rep = dayReport(iso, "all");
     if (!rep.hasAnything){
-      rows.push([iso,"","","","No deliveries","","","","",""]);
+      rows.push([iso,"","","","No deliveries","","","",""]);
       return;
     }
     rep.wards.forEach(w => {
       const time = formatSydneyClock(w.savedAt);
       if (!w.lines.length){
-        rows.push([iso, w.siteName||"", w.name, "", w.nothing?"Nothing needed":"Logged, no items", "", "", "", w.nothing?"Nothing needed":(lineDeliveredLabel(iso,w.id,null,w)||""), time]);
+        rows.push([iso, w.siteName||"", w.name, "", w.nothing?"Nothing needed":"Logged, no items", "", "", w.nothing?"Nothing needed":(lineDeliveredLabel(iso,w.id,null,w)||""), time]);
         return;
       }
       w.lines.forEach(l => {
-        const row = [iso, w.siteName||"", w.name, l.code||"", l.name||"", l.qty, l.unit, formatLineSpend(l), lineDeliveredLabel(iso, w.id, l.codeId, w), time];
+        const rc = recordedOfLine(l);
+        const row = [iso, w.siteName||"", w.name, l.code||"", l.name||"", rc.box||"", rc.ea||"", lineDeliveredLabel(iso, w.id, l.codeId, w), time];
         if (valuesOn()){
           const lv = lineValue(l);
           row.push(l.priceSnap && l.priceSnap.box!=null ? l.priceSnap.box : "", lv.kind==="ok" ? lv.v : "", lv.kind==="ok" ? "" : lv.text);
@@ -1962,14 +2050,15 @@ function exportHistoryXlsx(){
     rows.push(vOn ? HIST_EXPORT_HEAD.concat(HIST_VALUE_HEAD) : HIST_EXPORT_HEAD);
     items.forEach(r => rows.push(r));
     rows.push([]);
-    rows.push(["Total","","","","","","",formatSpend(historyRangeSpend(z)), items.length + (items.length===1?" row":" rows"), ""]);
+    const histTot = recordedOfLines(historyRangeDays(z).flatMap(iso => (dayReport(iso, "all").wards||[]).flatMap(w => w.lines||[])));
+    rows.push(["Total","","","","",histTot.box||0,histTot.ea||0, items.length + (items.length===1?" row":" rows"), ""]);
     if (vOn){
       const days = historyRangeDays(z);
       const bySite = new Map();
       days.forEach(iso => (dayReport(iso, "all").wards||[]).forEach(w => { if (!bySite.has(w.siteName||"")) bySite.set(w.siteName||"", []); bySite.get(w.siteName||"").push(...(w.lines||[])); }));
-      [...bySite.entries()].forEach(([nm, ls]) => { if (!ls.length) return; const sv = valueOfLines(ls); rows.push([(nm||"Site") + " value","","","","","","","","","","",sv.total, sv.missing ? sv.missing + " not valued" : ""]); });
+      [...bySite.entries()].forEach(([nm, ls]) => { if (!ls.length) return; const sv = valueOfLines(ls); rows.push([(nm||"Site") + " value","","","","","","","","","",sv.total, sv.missing ? sv.missing + " not valued" : ""]); });
       const tv = valueOfLines(days.flatMap(iso => valueLinesOfWards(dayReport(iso, "all").wards)));
-      rows.push(["Total value","","","","","","","","","","",tv.total, tv.missing ? tv.missing + " not valued" : ""]);
+      rows.push(["Total value","","","","","","","","","",tv.total, tv.missing ? tv.missing + " not valued" : ""]);
     }
     const ws = X.utils.aoa_to_sheet(rows);
     ws["!cols"] = [{wch:12},{wch:14},{wch:22},{wch:14},{wch:34},{wch:10},{wch:8},{wch:22},{wch:16},{wch:16},{wch:16},{wch:12},{wch:16}];
@@ -2545,19 +2634,29 @@ function renderRemainingTable(siteId){
   const tr = rows.map(r => {
     const c = r.code;
     const packLab = r.pack ? r.pack + "/box" : "no pack size";
+    const sc = formatRecordedCols(unitsFromStock(r.start));
+    const dc = formatRecordedCols(unitsFromStock(r.delivered));
+    const oc = formatRecordedCols(unitsFromStock(r.onhand));
     return `<tr data-cid="${esc(c.id)}">
       <td><div class="code">${esc(displayCode(c))}</div><div class="muted">${esc(c.name||"")} · ${esc(packLab)}</div>${negStockBadge(r.onhand)}</td>
-      <td>${esc(formatStockQty(r.start))}</td>
-      <td>${esc(formatStockQty(r.delivered))}</td>
-      <td${onHandIsNeg(r.onhand)?' class="neg-cell"':""}>${esc(formatStockQty(r.onhand))}</td>
+      <td class="bx">${esc(sc.box)}</td><td class="bx">${esc(sc.ea)}</td>
+      <td class="bx">${esc(dc.box)}</td><td class="bx">${esc(dc.ea)}</td>
+      <td class="bx${onHandIsNeg(r.onhand)?" neg-cell":""}">${esc(oc.box)}</td><td class="bx${onHandIsNeg(r.onhand)?" neg-cell":""}">${esc(oc.ea)}</td>
     </tr>`;
   }).join("");
+  const ts = remainingTotals(rows);
+  const tsc = formatRecordedCols(ts.start, true);
+  const tdc = formatRecordedCols(ts.delivered, true);
+  const toc = formatRecordedCols(ts.onhand, true);
   return `<div class="card" data-remain-site="${esc(siteId)}">
     <h2>${esc(title)}</h2>
     <table class="rem-table">
-      <thead><tr><th>Item</th><th>Stocktake</th><th>Delivered today</th><th>On hand now</th></tr></thead>
+      <thead>
+        <tr><th rowspan="2">Item</th><th class="grp" colspan="2">Stocktake</th><th class="grp" colspan="2">Delivered today</th><th class="grp" colspan="2">On hand now</th></tr>
+        <tr><th class="bx">Boxes</th><th class="bx">Each</th><th class="bx">Boxes</th><th class="bx">Each</th><th class="bx">Boxes</th><th class="bx">Each</th></tr>
+      </thead>
       <tbody>${tr}</tbody>
-      <tfoot><tr class="tot"><td>Total</td><td>${esc(formatStockTotal(rows,"start"))}</td><td>${esc(formatStockTotal(rows,"delivered"))}</td><td>${esc(formatStockTotal(rows,"onhand"))}</td></tr></tfoot>
+      <tfoot><tr class="tot"><td>Total</td><td class="bx">${esc(tsc.box)}</td><td class="bx">${esc(tsc.ea)}</td><td class="bx">${esc(tdc.box)}</td><td class="bx">${esc(tdc.ea)}</td><td class="bx">${esc(toc.box)}</td><td class="bx">${esc(toc.ea)}</td></tr></tfoot>
     </table>
   </div>`;
 }
@@ -2584,21 +2683,22 @@ function sydneyStamp(){
   const hh = parts.hour==="24" ? "00" : parts.hour;
   return {text: parts.day+"/"+parts.month+"/"+parts.year+" "+hh+":"+parts.minute, file: parts.year+"-"+parts.month+"-"+parts.day+"-"+hh+parts.minute};
 }
-const EXPORT_HEAD = ["Site","Code","Item","Each per box","Stocktake","Delivered today","On hand now","Date/time (Australia/Sydney)"];
+const EXPORT_HEAD = ["Site","Code","Item","Each per box","Stocktake boxes","Stocktake each","Delivered today boxes","Delivered today each","On hand now boxes","On hand now each","Date/time (Australia/Sydney)"];
 function stocktakeRows(){
   const when = sydneyStamp().text;
   const rows = [];
   S.sites.forEach(site => {
     remainingRows(site.id).forEach(r => {
       const c = r.code;
+      const sc = formatRecordedCols(unitsFromStock(r.start));
+      const dc = formatRecordedCols(unitsFromStock(r.delivered));
+      const oc = formatRecordedCols(unitsFromStock(r.onhand));
       rows.push([
         site.name,
         displayCode(c),
         c.name||"",
         r.pack || "",
-        formatStockQty(r.start),
-        formatStockQty(r.delivered),
-        formatStockQty(r.onhand),
+        sc.box, sc.ea, dc.box, dc.ea, oc.box, oc.ea,
         when
       ]);
     });
@@ -2738,6 +2838,7 @@ function defaultState(){
     orders: [],
     trolley: {},
     stockDraft: {},
+    stockDraftEa: {},
     stocktake: {},
     stockDeliveries: [],
     stockRestored: {},
@@ -3152,6 +3253,8 @@ function migrate(s){
     st.currentSiteId = SITE_CH;
   }
   if (!s.stockDraft || typeof s.stockDraft!=="object") s.stockDraft = {};
+  /* v1.12.0: a fluid can have a Boxes count and an Each count. Old drafts are Boxes drafts; the Each draft starts empty. */
+  if (!s.stockDraftEa || typeof s.stockDraftEa!=="object") s.stockDraftEa = {};
   if (!s.stocktake || typeof s.stocktake!=="object") s.stocktake = {};
   if (!Array.isArray(s.stockDeliveries)) s.stockDeliveries = [];
   if (!s.stockRestored || typeof s.stockRestored!=="object") s.stockRestored = {};
@@ -4287,9 +4390,10 @@ function popularity(){
   const overall = {};
   const byWard = {};
   const bySite = {};
-  function bump(bag, id, qty, day){
-    if (!bag[id]) bag[id] = {qty:0, hits:0, last:"", seed:0};
+  function bump(bag, id, qty, day, unit){
+    if (!bag[id]) bag[id] = {qty:0, hits:0, last:"", seed:0, box:0, ea:0};
     bag[id].qty += qty;
+    if (unit==="ea") bag[id].ea = (bag[id].ea||0) + qty; else bag[id].box = (bag[id].box||0) + qty;
     bag[id].hits += 1;
     if (day > bag[id].last) bag[id].last = day;
   }
@@ -4302,9 +4406,10 @@ function popularity(){
       if (!bySite[siteId]) bySite[siteId] = {};
       (entry.lines||[]).forEach(line => {
         const q = usageQty(line.qty);
-        bump(overall, line.codeId, q, day);
-        bump(byWard[wid], line.codeId, q, day);
-        bump(bySite[siteId], line.codeId, q, day);
+        const pu = lineUnit(line);
+        bump(overall, line.codeId, q, day, pu);
+        bump(byWard[wid], line.codeId, q, day, pu);
+        bump(bySite[siteId], line.codeId, q, day, pu);
       });
     });
   });
@@ -4669,7 +4774,7 @@ function orderHasQty(line){
 function formatOrderLineText(line, c){
   if (!c || !orderHasQty(line)) return "";
   const label = (c.tickOnly || !c.code) ? (c.name||"") : (c.code + (c.name?" "+c.name:""));
-  let out = label + " x " + Number(line.qty) + " box";
+  let out = label + " | Boxes " + Number(line.qty) + " | Each -";
   if (line.reason) out += "  (" + line.reason + ")";
   return out;
 }
@@ -4931,11 +5036,6 @@ function renderBanners(z){
   }
 }
 
-function unitToggle(act, extra, unit){
-  const on = unit==="ea";
-  const attrs = Object.entries(extra||{}).map(([k,v]) => `data-${k}="${esc(v)}"`).join(" ");
-  return `<button type="button" class="unitbtn${on?" on":""}" data-act="${esc(act)}" ${attrs} aria-pressed="${on?"true":"false"}" aria-label="${on?"Single packets, tap for boxes":"Boxes, tap for single packets"}">${on?"ea":"box"}</button>`;
-}
 
 
 function medianInt(nums){
@@ -4998,7 +5098,7 @@ function renderUsualNeeds(wid, iso, asCard){
   const chips = visible.map(r => {
     const c = r.code;
     const lab = displayCode(c) || (c && c.name) || r.codeId;
-    return `<button type="button" class="usual-chip" data-act="suggest-add" data-wid="${esc(wid)}" data-cid="${esc(r.codeId)}" data-qty="${esc(r.qty)}" data-unit="${esc(r.unit)}"><span>${esc(lab)}</span><span class="uqty">${esc(String(r.qty))} ${esc(r.unit)}</span></button>`;
+    return `<button type="button" class="usual-chip" data-act="suggest-add" data-wid="${esc(wid)}" data-cid="${esc(r.codeId)}" data-qty="${esc(r.qty)}" data-unit="${esc(r.unit)}"><span>${esc(lab)}</span><span class="uqty">${esc((r.unit==="ea" ? "Each " : "Boxes ") + String(r.qty))}</span></button>`;
   }).join("");
   const more = rows.length>USUAL_SHOW
     ? `<button type="button" class="usual-more" data-act="suggest-more" data-wid="${esc(wid)}">${open?"Less":"More"}</button>`
@@ -5261,7 +5361,7 @@ function renderQuickLoad(z){
         <p class="muted">Combined quantities for the wards you have included. Adjust below before you confirm. Stock is not taken off yet.</p>
         ${totals.map(r => {
           const c = codeById(r.codeId);
-          return `<div class="ql-row"><div class="grow"><div class="code">${esc(c?displayCodeLabel(c):r.codeId)}</div><div class="muted">${esc((c&&c.name)||"")}</div></div><b>${esc(String(r.qty)+" "+r.unit)}</b></div>`;
+          return `<div class="ql-row"><div class="grow"><div class="code">${esc(c?displayCodeLabel(c):r.codeId)}</div><div class="muted">${esc((c&&c.name)||"")}</div></div>${bxPair(recordedOfLine(r))}</div>`;
         }).join("")}
       </div>`
     : `<div class="card"><h2>To pick from the storeroom</h2><p class="muted">No fluids selected yet. Include a ward below, or there may not be enough recent history.</p></div>`;
@@ -5276,12 +5376,11 @@ function renderQuickLoad(z){
       return `<div class="ql-row">
         <input type="checkbox" data-act="ql-line" data-wid="${esc(g.wid)}" data-cid="${esc(l.codeId)}" ${l.on?"checked":""} aria-label="Include">
         <div class="grow"><div class="code">${esc(displayCodeLabel(c))}</div><div class="muted">${esc(c.name||"")}</div></div>
-        <div class="stepper">
+        ${unitCells("ql-unit", {wid:g.wid, cid:l.codeId}, l.unit, `<div class="stepper">
           <button type="button" data-act="ql-qty" data-dir="-1" data-wid="${esc(g.wid)}" data-cid="${esc(l.codeId)}" aria-label="Decrease">−</button>
           <div class="q">${esc(String(l.qty))}</div>
           <button type="button" data-act="ql-qty" data-dir="1" data-wid="${esc(g.wid)}" data-cid="${esc(l.codeId)}" aria-label="Increase">+</button>
-        </div>
-        ${unitToggle("ql-unit", {wid:g.wid, cid:l.codeId}, l.unit)}
+        </div>`)}
       </div>`;
     }).join("");
     return `<section class="card ql-ward ${g.low?"low":""} ${g.on?"":"off"}">
@@ -5419,24 +5518,21 @@ function renderRoundWard(z){
         ? `<button class="btn ghost clearbtn" data-act="not-needed" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}">Not needed</button>`
         : `<button class="btn ghost" data-act="remove-line" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}" aria-label="Remove">✕</button>`);
     const tickBtn = sug ? `<button type="button" class="btn ${isDeliveryTicked(z.iso,w.id,c.id)?"ok":""}" data-act="tick" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}">${isDeliveryTicked(z.iso,w.id,c.id)?"Delivered ✓":"Tick delivered"}</button>` : "";
-    const acts = `<div class="unitpair">
-        <div class="stepper">
+    const acts = `${unitCells("line-unit", {wid:w.id, cid:c.id}, u, `<div class="stepper">
           <button type="button" data-act="qty" data-dir="-1" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}" aria-label="Decrease">−</button>
           <div class="q">${esc(q)}</div>
           <button type="button" data-act="qty" data-dir="1" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}" aria-label="Increase">+</button>
-        </div>
-        ${unitToggle("line-unit", {wid:w.id, cid:c.id}, u)}
-      </div>
+        </div>`)}
       ${tickBtn}${endBtn}`;
     return `<div class="line${carried?" carried":""}${sug?" suggested":""}" data-cid="${esc(c.id)}">
       <div class="grow"><div class="code">${esc(displayCodeLabel(c))} ${kclBadge(c)}${sug?` <span class="chip sug">Suggested</span>`:""}${slushChip(l, c)}</div>
-        <div class="muted">${esc(meta||u)}${note}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}${varChip(lineVariance(w.id, l, z.iso), "ward")}</div>
+        <div class="muted">${esc(meta||"")}${note}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}${varChip(lineVariance(w.id, l, z.iso), "ward")}</div>
       ${carried||sug?`<div class="carried-acts sug-acts">${acts}</div>`:acts}
     </div>`;
   };
   const todayHtml = split.today.map(l => wardLine(l, false)).join("");
   const earlierHtml = split.earlier.length ? `<div class="earlier-block">${renderEarlierHead(w.id, split.earlier, true)}${split.earlier.map(l => wardLine(l, true)).join("")}</div>` : "";
-  const emptyHint = `<div class="muted">Tap a code to add one box. Quantity is optional. Tap box/ea beside the count for single packets.</div>`;
+  const emptyHint = `<div class="muted">Tap a code to add one box. Quantity is optional. Count single packets under Each: tap – in the Each cell.</div>`;
   const lineHtml = (todayHtml || (!earlierHtml ? emptyHint : "")) + earlierHtml;
   const picker = renderFluidPicker(w, used);
   const st = e.status;
@@ -5548,7 +5644,7 @@ function movedFromLabel(line){
   if (days.length) bits.push("moved from " + days.map(shortDate).join(", "));
   (line && line.rolledFrom || []).forEach(x => {
     if (!x || !x.day) return;
-    const q = x.qty==null ? "" : (String(x.qty)+" "+(x.unit||"")).trim();
+    const q = x.qty==null ? "" : ((x.unit==="ea" ? "Each " : "Boxes ")+String(x.qty));
     bits.push((q ? q+" from " : "from ") + shortDate(x.day));
   });
   if (!bits.length) return "";
@@ -5920,7 +6016,7 @@ function snapshotCloseoutTotals(siteId){
     const boxes = onHandBoxes(u);
     const loose = (u && u.pack && u.ea) ? u.ea : 0;
     if (boxes || loose || used[c.id] || parBoxes(c)){
-      rows.push({codeId:c.id, code:displayCode(c), name:displayMeta(c)||c.name||"", box:boxes, ea:loose, pack:packSize(c)||null, par:parBoxes(c), onHand:formatStockQty?formatStockQty(u):formatOnHand(u)});
+      rows.push({codeId:c.id, code:displayCode(c), name:displayMeta(c)||c.name||"", box:boxes, ea:loose, pack:packSize(c)||null, par:parBoxes(c), onHand:formatStockQty(u)});
     }
   });
   return rows;
@@ -6008,7 +6104,7 @@ function renderLoadTickRow(z, wid, l, withClear){
   const c = codeById(l.codeId);
   if (!c) return "";
   const u = lineUnit(l);
-  const q = l.qty==null||l.qty==="" ? u : (String(l.qty)+" "+u);
+  const qb = bxPair(recordedOfLine(l));
   const on = isTrolleyLoaded(z.iso, wid, l.codeId);
   const moved = movedFromLabel(l);
   const clear = withClear ? `<button type="button" class="btn ghost clearbtn" data-act="clear-carried" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">Clear</button>` : "";
@@ -6016,7 +6112,7 @@ function renderLoadTickRow(z, wid, l, withClear){
     <button type="button" class="tickrow ${on?"done":"open"}" data-act="load-tick" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">
       <span class="tick" aria-hidden="true">${on?"✓":""}</span>
       <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}
-        <div class="muted">${esc(q)}${c.note?" · "+esc(c.note):""}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
+        ${qb}${c.note?`<div class="muted">${esc(c.note)}</div>`:""}${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
     </button>
     ${clear}
   </div>`;
@@ -6180,7 +6276,7 @@ function salesDeliveredRows(z){
           siteName: (w && w.siteName) || "",
           codeId: l.codeId, code: l.code||"", name: l.name||"", label,
           qty: Number(l.qty)||0, unit: l.unit || "box",
-          spend: formatLineSpend(l)
+          bag: recordedOfLine(l)
         });
       });
     });
@@ -6202,7 +6298,7 @@ function salesGroupRows(rows, byWard){
   });
   return order.map(k => {
     const g = bag[k];
-    g.total = formatSpend(spendOfLines(g.lines));
+    g.bag = recordedOfLines(g.lines);
     return g;
   });
 }
@@ -6210,7 +6306,7 @@ function renderSales(z){
   z = z || zonedNow();
   const kind = salesRangeKind();
   const rows = salesDeliveredRows(z);
-  const total = formatSpend(spendOfLines(rows));
+  const totalBag = recordedOfLines(rows);
   const byWard = salesGroup==="ward";
   const groups = salesGroupRows(rows, byWard);
   const canNext = salesCanGoNext(z);
@@ -6233,10 +6329,10 @@ function renderSales(z){
       <button type="button" class="btn" data-act="sales-next" aria-label="Next ${esc(kind)}" ${canNext?"":"disabled"}>›</button>
     </div>`;
   const groupHtml = groups.length
-    ? groups.map(g => `<div class="sales-row"><div class="lab">${esc(g.label)}</div><div class="qty">${esc(g.total)}</div></div>`).join("")
+    ? boxEachHead(byWard ? "Ward" : "Fluid") + groups.map(g => `<div class="sales-row bx-row"><div class="lab">${esc(g.label)}</div>${bxCells(g.bag)}</div>`).join("")
     : `<p class="muted">No delivered fluids in this period.</p>`;
   const linesHtml = rows.length
-    ? rows.map(r => `<div class="sales-line"><span class="qty">${esc(r.spend)}</span><div class="meta">${esc(r.when)}${r.siteName && salesSites==="all" ? " · "+esc(r.siteName):""} · ${esc(r.ward)}</div><div class="item">${esc(r.label)}</div></div>`).join("")
+    ? boxEachHead("Line") + rows.map(r => `<div class="sales-line bx-row"><div class="grow"><div class="meta">${esc(r.when)}${r.siteName && salesSites==="all" ? " · "+esc(r.siteName):""} · ${esc(r.ward)}</div><div class="item">${esc(r.label)}</div></div>${bxCells(r.bag)}</div>`).join("")
     : "";
   return `${banner}<div class="card sales-card">
     <h2>Sales data</h2>
@@ -6244,7 +6340,7 @@ function renderSales(z){
     <div class="filt">${tabs}</div>
     ${nav}
     ${siteBtns}
-    <div class="sales-tot">${esc(total)}</div>
+    ${boxEachHead()}${boxEachTot("Total", totalBag, "sales-tot")}
     <p class="muted">${rows.length} line${rows.length===1?"":"s"} · ${esc(kind)} total</p>
     ${groupBtns}
     <div class="sales-group">${groupHtml}</div>
@@ -6259,7 +6355,7 @@ function renderCloseoutCard(z){
   let body = "";
   if (rec){
     const when = rec.savedAt ? shortDate(z.iso)+" · "+ (rec.actor||"") : shortDate(z.iso);
-    const rowsHtml = (rec.totals||[]).map(row => `<div class="co-row"><div class="grow"><div class="code">${esc(row.code||"")}</div><div class="muted">${esc(row.name||"")}</div></div><b>${esc(row.onHand || ((row.box||0)+" box"+(row.ea?" + "+row.ea+" ea":"")))}</b></div>`).join("");
+    const rowsHtml = (rec.totals||[]).length ? boxEachHead() + (rec.totals||[]).map(row => `<div class="co-row bx-row"><div class="grow"><div class="code">${esc(row.code||"")}</div><div class="muted">${esc(row.name||"")}</div></div>${bxCells({box:row.box, ea:row.ea}, true)}</div>`).join("") : "";
     body = `<p class="muted">Latest for today (${esc(when)}). Earlier saves stay in history.</p>` +
       (rowsHtml ? `<details class="more-opts"><summary>Show saved totals (${(rec.totals||[]).length})</summary>${rowsHtml}</details>` : "");
   } else {
@@ -6286,7 +6382,7 @@ function renderCloseoutHistory(z){
     const blocks = recs.map((rec,i) => {
       const label = i===0 ? "Latest" : "Earlier revision";
       const when = rec.savedAt ? new Date(rec.savedAt).toLocaleString("en-AU", {timeZone:TZ, hour:"numeric", minute:"2-digit"}) : "";
-      const rows = (rec.totals||[]).map(row => `<div class="co-row"><div class="grow"><div class="code">${esc(row.code||"")}</div><div class="muted">${esc(row.name||"")}</div></div><b>${esc(row.onHand || ((row.box||0)+" box"))}</b></div>`).join("") || `<p class="muted">No fluids on this close-out.</p>`;
+      const rows = (rec.totals||[]).length ? boxEachHead() + (rec.totals||[]).map(row => `<div class="co-row bx-row"><div class="grow"><div class="code">${esc(row.code||"")}</div><div class="muted">${esc(row.name||"")}</div></div>${bxCells({box:row.box, ea:row.ea}, true)}</div>`).join("") : `<p class="muted">No fluids on this close-out.</p>`;
       return `<div class="card"><h2>${esc(label)}</h2><p class="muted">${esc(when)}${rec.actor?" · "+esc(rec.actor):""}. Past days are read-only.</p>${rows}</div>`;
     }).join("");
     return `<p class="muted"><a href="#closeouts">All close-out days</a></p>` + blocks + brandFoot();
@@ -6305,7 +6401,7 @@ function renderSpotCheck(z){
   const picked = (draft.picked||[]).map(codeById).filter(Boolean);
   const rows = picked.map(c => {
     const u = onHandUnits(sid, c.id);
-    const expect = formatStockQty ? formatStockQty(u) : formatOnHand(u);
+    const expect = formatStockQty(u);
     const counted = (draft.counts||{})[c.id];
     const n = counted===""||counted==null ? null : Number(counted);
     const expBox = onHandBoxes(u);
@@ -6313,10 +6409,10 @@ function renderSpotCheck(z){
     if (n!=null && Number.isFinite(n)){
       const diff = n - expBox;
       const cls = diff===0 ? "var-ok" : diff<0 ? "var-short" : "var-over";
-      varHtml = `<span class="${cls}">${diff===0?"Match":((diff>0?"+":"")+diff+" box")}</span>`;
+      varHtml = `<span class="${cls}">${diff===0?"Match":("Boxes "+(diff>0?"+":"")+diff)}</span>`;
     }
     return `<div class="co-row"><div class="grow"><div class="code">${esc(displayCodeLabel(c))}</div><div class="muted">On hand now: ${esc(expect)}</div></div>
-      <input class="stock-in" data-act="spot-count" data-cid="${esc(c.id)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(counted==null?"":String(counted))}" placeholder="Count" style="width:88px">
+      <input class="stock-in" data-act="spot-count" data-cid="${esc(c.id)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(counted==null?"":String(counted))}" placeholder="Boxes" aria-label="Boxes counted" style="width:88px">
       ${varHtml}
       <button class="btn ghost" data-act="spot-drop" data-cid="${esc(c.id)}" aria-label="Remove">✕</button>
     </div>`;
@@ -6336,7 +6432,7 @@ function renderOrderCloseoutText(z){
     const close = closingBoxesFor(sid, c.id);
     const qty = Math.max(0, par - close);
     if (!qty) return;
-    lines.push(displayCode(c) + "  " + qty + " box  (par "+par+", close "+close+")");
+    lines.push(displayCode(c) + " | Boxes " + qty + " | Each -  (par Boxes "+par+", close Boxes "+close+")");
   });
   if (!lines.length) return "No order lines from closing totals (set a par first, then save a close-out or use on hand now).";
   const site = siteById(sid);
@@ -6349,7 +6445,7 @@ function renderTrolleyTickRow(z, wid, l, withClear){
   const on = isDeliveryTicked(z.iso, wid, l.codeId);
   const sug = isSuggestedLine(l);
   const u = lineUnit(l);
-  const q = l.qty==null||l.qty==="" ? u : (String(l.qty)+" "+u);
+  const qb = bxPair(recordedOfLine(l));
   const dayTag = isCarriedLine(l) && !isSuggestedLine(l) ? fromDayTag(l, z.iso) : "";
   /* The "from yesterday" tag replaces the older "moved from" line; merged-quantity notes stay. */
   const moved = (dayTag ? movedFromLabel(l).split(" · ").filter(x => !x.startsWith("moved from")).join(" · ") : movedFromLabel(l));
@@ -6364,7 +6460,7 @@ function renderTrolleyTickRow(z, wid, l, withClear){
     <button type="button" class="tickrow ${on?"done":"open"}${sug?" suggested":""}" data-act="tick" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">
       <span class="tick" aria-hidden="true">${on?"✓":""}</span>
       <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}${sug?` <span class="chip sug">Suggested</span>`:""}${dayTag?` <span class="chip fromday">${esc(dayTag)}</span>`:""}${slushChip(l, c)}
-        <div class="muted">${esc(q)}${c.note?" · "+esc(c.note):""}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
+        ${qb}${c.note?`<div class="muted">${esc(c.note)}</div>`:""}${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
     </button>
     ${stepper}${notNeeded}${clear}
   </div>`;
@@ -6851,52 +6947,9 @@ function onHandBoxes(u){
   if (u && u.pack && u.total!=null) return Math.floor(u.total / u.pack);
   return (u && u.box) || 0;
 }
-function formatOnHand(u){
-  return onHandBoxes(u) + " box";
-}
-function formatMoved(u){
-  const box = (u && u.box)||0, ea = (u && u.ea)||0;
-  if (!box && !ea) return "0";
-  if (!ea) return box + " box";
-  if (!box) return ea + " ea";
-  return box + " box, " + ea + " ea";
-}
 function formatStockQty(u){
-  /* Remaining / delivered stock as full boxes plus loose packets, from a single packet total. */
-  if (!u) return "0";
-  const pack = u.pack || null;
-  if (pack && u.total!=null){
-    const total = Number(u.total)||0;
-    const sign = total<0 ? "-" : "";
-    const abs = Math.abs(total);
-    const box = Math.floor(abs / pack);
-    const rem = abs % pack;
-    if (!box && !rem) return "0";
-    if (!rem) return sign + box + " box";
-    if (!box) return sign + rem + " ea";
-    return sign + box + " box + " + rem + " ea";
-  }
-  const box = (u.box)||0, ea = (u.ea)||0;
-  if (!box && !ea) return "0";
-  if (!ea) return box + " box" + (pack ? "" : " (no pack size)");
-  if (!box) return ea + " ea";
-  return box + " box + " + ea + " ea" + (pack ? "" : " (no pack size)");
-}
-function stockRowSpend(u){
-  if (u && u.pack && u.total!=null){
-    return {packets:u.total, known:true, boxesOnly:0, pack:u.pack, mixedPacks:false, packs:[u.pack]};
-  }
-  const s = emptySpend();
-  s.known = false;
-  s.boxesOnly = (u && u.box)||0;
-  return s;
-}
-function formatStockTotal(rows, field){
-  const spend = (rows||[]).reduce((acc, r) => mergeSpend(acc, stockRowSpend(r[field])), emptySpend());
-  if (spend.known && !spend.mixedPacks && spend.pack){
-    return formatStockQty({pack:spend.pack, total:spend.packets});
-  }
-  return formatSpend(spend);
+  /* Remaining stock shown as separate Boxes and Each counts. No combined packet total. */
+  return fmtBEbag(unitsFromStock(u));
 }
 function onHandIsZero(u){ return ((u&&u.box)||0)===0 && ((u&&u.ea)||0)===0; }
 function onHandIsNeg(u){
@@ -7157,6 +7210,30 @@ function setStockDraft(siteId, codeId, value){
   if (!S.stockDraft[siteId]) S.stockDraft[siteId] = {};
   S.stockDraft[siteId][codeId] = value;
 }
+function stockDraftEaValue(siteId, codeId){
+  const d = (S.stockDraftEa && S.stockDraftEa[siteId]) || {};
+  return d[codeId]==null ? "" : d[codeId];
+}
+function setStockDraftEa(siteId, codeId, value){
+  if (!S.stockDraftEa) S.stockDraftEa = {};
+  if (!S.stockDraftEa[siteId]) S.stockDraftEa[siteId] = {};
+  S.stockDraftEa[siteId][codeId] = value;
+}
+function draftCount(raw){
+  /* Blank, missing or invalid = not typed (null). A typed 0 is a real zero. */
+  if (raw==="" || raw==null) return null;
+  const n = Number(raw);
+  return (Number.isFinite(n) && n>=0) ? n : null;
+}
+function stocktakeDraftIds(siteId){
+  const b = (S.stockDraft && S.stockDraft[siteId]) || {};
+  const e = (S.stockDraftEa && S.stockDraftEa[siteId]) || {};
+  return [...new Set(Object.keys(b).concat(Object.keys(e)))].filter(cid => {
+    const c = codeById(cid);
+    if (!c || c.siteId!==siteId || c.tickOnly) return false;
+    return draftCount(b[cid])!=null || draftCount(e[cid])!=null;
+  });
+}
 function deliveryDraft(siteId){
   if (!S.stockDeliveryDraft) S.stockDeliveryDraft = {};
   const d = S.stockDeliveryDraft[siteId] || {};
@@ -7191,17 +7268,17 @@ function applyStocktakeDraft(siteId){
     baseline[id] = {box:u.box||0, ea:u.ea||0};
   });
   let any = false;
-  Object.keys(draft).forEach(cid => {
-    const raw = draft[cid];
-    if (raw==="" || raw==null) return;
-    const n = Number(raw);
-    if (!Number.isFinite(n) || n<0) return;
-    const c = codeById(cid);
-    if (!c || c.siteId!==siteId || c.tickOnly) return;
+  const draftEa = (S.stockDraftEa && S.stockDraftEa[siteId]) || {};
+  stocktakeDraftIds(siteId).forEach(cid => {
+    /* Only the typed field changes; the other keeps its current on-hand value. Typed 0 sets that field to zero. */
+    const nb = draftCount(draft[cid]);
+    const ne = draftCount(draftEa[cid]);
+    const cur = onHandUnits(siteId, cid) || {};
     any = true;
-    const bag = {box:0, ea:0};
-    bag[stockUnit(c.unit)] = n;
-    baseline[cid] = bag;
+    baseline[cid] = {
+      box: nb!=null ? nb : Math.max(0, cur.box||0),
+      ea: ne!=null ? ne : Math.max(0, cur.ea||0)
+    };
   });
   if (!any) return false;
   st.baseline = baseline;
@@ -7209,6 +7286,8 @@ function applyStocktakeDraft(siteId){
   st.tickedAtSave = tickTotalsForSite(siteId);
   st.tickedKeys = stockTickedKeys(siteId);
   S.stockDraft[siteId] = {};
+  if (!S.stockDraftEa) S.stockDraftEa = {};
+  S.stockDraftEa[siteId] = {};
   if (S.stockRestored) S.stockRestored[siteId] = {};
   syncCodeStockFromOnHand();
   shareTouchStocktake(siteId);
@@ -7220,13 +7299,7 @@ function applyStocktakeDraft(siteId){
 }
 function saveStocktake(siteId){
   if (!confirmLiveChange(siteId)) return;
-  const draft = (S.stockDraft && S.stockDraft[siteId]) || {};
-  const any = Object.keys(draft).some(cid => {
-    const raw = draft[cid];
-    if (raw==="" || raw==null) return false;
-    const n = Number(raw);
-    return Number.isFinite(n) && n>=0 && codeById(cid) && codeById(cid).siteId===siteId && !codeById(cid).tickOnly;
-  });
+  const any = stocktakeDraftIds(siteId).length > 0;
   if (!any){ toast("Enter a count first"); return; }
   const go = () => { applyStocktakeDraft(siteId); };
   if (typeof navigator!=="undefined" && navigator.onLine){
@@ -7307,7 +7380,7 @@ function renderOnHandSite(siteId, opts){
       const row = `<div class="oh-row unused" data-cid="${esc(c.id)}" data-name="${esc(nm)}"${hideSearch?' style="display:none"':""}>
         <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
           <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>${negStockBadge(u)}</div>
-        <div class="oh-qty${onHandIsNeg(u)?" neg":""}">${esc(formatStockQty(u))}</div>
+        ${boxEachStockCells(u)}
         ${bringBackBtn(siteId, c.id)}
       </div>`;
       notUsed.push(row);
@@ -7326,7 +7399,7 @@ function renderOnHandSite(siteId, opts){
         ${flag}
         ${negStockBadge(u)}
       </div>
-      <div class="oh-qty${neg?" neg":""}">${esc(formatStockQty(u))}</div>
+      ${boxEachStockCells(u)}
       ${hide?`<button type="button" class="btn ghost" data-act="stock-restore" data-site="${esc(siteId)}" data-cid="${esc(c.id)}">Bring back</button>`:""}
     </div>`;
     /* v1.8.0: every fluid flagged for order is listed first, including ones at zero. */
@@ -7342,6 +7415,7 @@ function renderOnHandSite(siteId, opts){
   const empty = !orderRows.length && !rows.length && !zeroUnused.length && !notUsed.length;
   const emptyMsg = stockFilter==="order" ? "Nothing to order at this hospital." : stockFilter==="neg" ? "No items need a recount." : "No items on hand.";
   return `<div class="card sx-oh" data-oh-site="${esc(siteId)}">
+    ${boxEachHead()}
     ${group("order", "Order now", orderRows, orderRows.length)}
     ${stockFilter==="neg" ? group("neg", "Recount", rows, rows.length) : group("instock", "In stock", rows, rows.length)}
     ${showRest && zeroUnused.length?`<div class="sx-group"><div class="notinuse-head">Not in use</div>${zeroUnused.join("")}</div>`:""}
@@ -7353,7 +7427,7 @@ function renderOnHandSite(siteId, opts){
 function renderStockDeliveryHistory(siteId){
   const hist = (S.stockDeliveries||[]).filter(d => d.siteId===siteId).slice().sort((a,b) => String(b.addedAt||"").localeCompare(String(a.addedAt||""))).slice(0,8);
   return hist.length
-    ? `<div class="card"><h2>Recent deliveries</h2><ul class="deliv-hist">${hist.map(d => `<li>${esc(prettyDate(d.date))} · ${esc(d.code||d.name||"Item")} · ${esc(String(d.qty))} ${esc(d.unit)}</li>`).join("")}</ul></div>`
+    ? `<div class="card"><h2>Recent deliveries</h2>${boxEachHead("Delivery")}${hist.map(d => `<div class="bx-row deliv-row"><span class="item">${esc(prettyDate(d.date))} · ${esc(d.code||d.name||"Item")}</span>${bxCells(recordedOfLine({qty:d.qty, unit:stockUnit(d.unit)}))}</div>`).join("")}</div>`
     : `<p class="muted" style="margin:10px 4px 0">No added deliveries yet.</p>`;
 }
 
@@ -7374,7 +7448,7 @@ function renderStockCountForm(siteId){
   function countRow(c, dim){
     const meta = displayMeta(c);
     const nm = (displayCode(c)+" "+(meta||"")+" "+(c.note||"")).toLowerCase();
-    const val = stockDraftValue(siteId, c.id);
+    const draft = {box: String(stockDraftValue(siteId, c.id)), ea: String(stockDraftEaValue(siteId, c.id))};
     const half = isHalfParOrLess(siteId, c);
     return `<div class="stockrow${dim?" unused":""}" data-cid="${esc(c.id)}" data-name="${esc(nm)}"${q && !nm.includes(q) ? ' style="display:none"' : ''}>
       <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
@@ -7382,7 +7456,10 @@ function renderStockCountForm(siteId){
         ${half?halfParBadge("Order – half par or less"):""}
         ${dim?bringBackBtn(siteId, c.id):""}
       </div>
-      <input class="stock-in" data-act="stock-count" data-cid="${esc(c.id)}" data-site="${esc(siteId)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(val)}" placeholder="0" aria-label="Count for ${esc(displayCode(c))}">
+      <div class="count-ins">
+        <input class="stock-in" data-act="stock-count" data-unit="box" data-cid="${esc(c.id)}" data-site="${esc(siteId)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(draft.box)}" placeholder="0" aria-label="Boxes for ${esc(displayCode(c))}">
+        <input class="stock-in" data-act="stock-count-ea" data-unit="ea" data-cid="${esc(c.id)}" data-site="${esc(siteId)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(draft.ea)}" placeholder="0" aria-label="Each for ${esc(displayCode(c))}">
+      </div>
     </div>`;
   }
   const used = usedStockCodes(siteId);
@@ -7396,9 +7473,10 @@ function renderStockCountForm(siteId){
   const savedId = siteId===currentSiteId() ? ' id="stock-saved-at"' : "";
   return `<div class="card" data-count-site="${esc(siteId)}">
     <h2>Count — ${esc(siteName)} storeroom</h2>
-    <p class="count-note">Only fluids you type a number into are updated. Leave a fluid blank to keep its current count. Typing 0 sets it to zero.</p>
-    ${stockInfo("Enter today’s counts in whole boxes, then Save. Save replaces the on-hand total for each item you enter (a fresh stocktake). Leave a field blank to keep its current remaining total. Fields then reset to 0, ready for the next count. Ward deliveries are deducted as soon as you enter them, in boxes or each, as packets using packets per box.")}
+    <p class="count-note">Only fluids you type a number into are updated. Leave a fluid blank to keep its current count. Typing 0 sets it to zero. Enter Boxes and Each under those headings.</p>
+    ${stockInfo("Enter today’s counts as Boxes and Each, then Save. Save replaces the on-hand total for each item you enter (a fresh stocktake). Leave both fields blank to keep its current remaining total. Fields then reset, ready for the next count. Ward deliveries are deducted as soon as you enter them.")}
     <button type="button" class="scanbtn" data-act="scan-stock" data-site="${esc(siteId)}"><span aria-hidden="true">📷</span>Scan to find an item</button>
+    ${boxEachHead()}
     ${formRows || '<div class="muted">No codes yet.</div>'}
     ${unusedBlock}
     <div class="btnrow" style="margin-top:10px"><button type="button" class="btn primary grow" data-act="stock-save" data-site="${esc(siteId)}">Save stocktake</button></div>
@@ -7421,8 +7499,7 @@ function renderStockDeliveryForm(siteId){
     <div class="field"><label>Item</label><select data-act="stock-delivery-code" data-site="${esc(siteId)}">${options}</select></div>
     <div class="rowline">
       <div class="field"><label>Quantity</label>
-        <input class="stock-in" data-act="stock-delivery-qty" data-site="${esc(siteId)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(dd.qty||"")}" placeholder="0"></div>
-      ${unitToggle("stock-delivery-unit", {site:siteId}, stockUnit(dd.unit))}
+        ${unitCells("stock-delivery-unit", {site:siteId}, stockUnit(dd.unit), `<input class="stock-in" data-act="stock-delivery-qty" data-site="${esc(siteId)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(dd.qty||"")}" placeholder="0" aria-label="Delivery quantity">`)}</div>
       <div class="field grow"><label>Date</label>
         <input class="search" style="margin:0" data-act="stock-delivery-date" data-site="${esc(siteId)}" type="date" value="${esc(dd.date||zonedNow().iso)}"></div>
     </div>
@@ -7500,13 +7577,11 @@ function renderParStockSite(siteId, opts){
     return `<div class="par-row line${dim?" unused":""}" data-cid="${esc(c.id)}" data-name="${esc(nm)}"${q && !nm.includes(q) ? ' style="display:none"' : ""}>
       <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
         <div class="muted">${meta?esc(meta):""}</div>
-        <div class="muted">On hand: <span class="oh-qty">${esc(formatOnHand(u))}</span></div>
+        <div class="muted">On hand</div>${bxPair(unitsFromStock(u))}
         ${half?halfParBadge("Order – half par or less"):""}
         ${dim?bringBackBtn(siteId, c.id):""}
       </div>
-      <label class="muted" style="flex:none;text-align:right">Par (box)
-        <input class="stock-in" data-act="code-par" data-id="${esc(c.id)}" inputmode="numeric" type="number" min="0" step="1" value="${par?esc(String(par)):""}" placeholder="—" aria-label="Par boxes for ${esc(displayCode(c))}">
-      </label>
+      ${boxOnlyCells(`<input class="stock-in" data-act="code-par" data-id="${esc(c.id)}" inputmode="numeric" type="number" min="0" step="1" value="${par?esc(String(par)):""}" placeholder="—" aria-label="Par boxes for ${esc(displayCode(c))}">`, "Par · Boxes")}
     </div>`;
   }
   const used = usedStockCodes(siteId);
@@ -7562,28 +7637,28 @@ function renderOrder(z){
     if (!c) return "";
     const pack = packSize(c);
     const units = onHandUnits(d.siteId, c.id);
-    const oh = formatOnHand(units);
+    const oh = formatStockQty(units);
     const par = parBoxes(c);
     const nopack = !pack ? `<span class="nopack">No pack size</span>` : "";
     const qtyVal = l.qty==="" || l.qty==null ? "" : l.qty;
-    const parLabel = par ? ("Par: " + par + " box") : "No par";
+    const parLabel = par ? ("Par: Boxes " + par) : "No par";
     const reason = l.reason || orderLineReason(d.siteId, c);
     const flag = halfParBadge(reason);
     const keepNote = (l.edited && l.suggested!=="" && l.suggested!=null && String(l.qty)!==String(l.suggested))
-      ? `<div class="muted order-note">Suggested ${esc(String(l.suggested))} box. Keeping your quantity.</div>`
+      ? `<div class="muted order-note">Suggested Boxes ${esc(String(l.suggested))}. Keeping your quantity.</div>`
       : "";
     return `<div class="line${reason?" needs-order":""}" data-cid="${esc(c.id)}" data-reason="${esc(reason)}">
       <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}${nopack}</div>
         <div class="muted">${esc(displayMeta(c)||"")}</div>
         ${catalogPriceChip(c)}
-        <div class="muted">On hand now: <span class="order-oh oh-qty">${esc(oh)}</span> · ${esc(parLabel)}</div>
+        <div class="muted">On hand now</div><span class="order-oh">${bxPair(unitsFromStock(units))}</span><div class="muted">${esc(parLabel)}</div>
         ${flag}${keepNote}
       </div>
-      <div class="stepper">
+      ${boxOnlyCells(`<div class="stepper">
         <button type="button" data-act="order-qty" data-dir="-1" data-cid="${esc(c.id)}" aria-label="Decrease">−</button>
         <input class="stock-in" data-act="order-qty-in" data-cid="${esc(c.id)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(qtyVal)}" placeholder="" aria-label="Order boxes for ${esc(displayCode(c))}">
         <button type="button" data-act="order-qty" data-dir="1" data-cid="${esc(c.id)}" aria-label="Increase">+</button>
-      </div>
+      </div>`)}
       <button class="btn ghost" data-act="order-remove" data-cid="${esc(c.id)}" aria-label="Remove">✕</button>
     </div>`;
   }).join("") || `<div class="muted">No codes on this site yet. Add a code to start a list.</div>`;
@@ -7677,11 +7752,11 @@ function renderHistory(z, pop){
       const c = codeById(id); if (!c) return "";
       const st = bag[id];
       const pct = Math.round((st.qty||0)/max*100);
-      const qtyLabel = (st.qty||0) ? String(st.qty) : "notes";
+      const qtyLabel = (st.qty||0) ? bxPair({box:st.box, ea:st.ea}) : `<span class="muted">notes</span>`;
       return `<div class="rank"><span class="muted" style="width:1.2em">${i+1}</span>
         <div class="grow"><div class="code">${esc(displayCode(c))} ${esc(c.name||"")}</div>
           <div class="bar"><span style="width:${pct}%"></span></div></div>
-        <span class="muted">${esc(qtyLabel)}</span></div>`;
+        <span>${qtyLabel}</span></div>`;
     }).join("");
   }
   const siteBlocks = S.sites.map(s => {
@@ -7711,15 +7786,15 @@ function renderHistory(z, pop){
   const days = recordedDays();
   const mondays = Array.from(new Set(days.map(mondayOf))).sort().reverse();
   const weekRows = mondays.map(m => {
-    const bag = weekGrandBag(m);
+    const bag = recordedWeekBag(m);
     const tag = mondayOf(z.iso)===m ? " · this week" : "";
-    return `<a class="dayrow" href="#report/${esc(m)}"><span class="grow"><div>Week of ${esc(prettyDate(m))}${esc(tag)}</div><div class="muted">${esc(shortDate(m))} – ${esc(shortDate(addDays(m,4)))} · ${esc(formatSpend(bag))}</div></span><span aria-hidden="true">›</span></a>`;
+    return `<a class="dayrow" href="#report/${esc(m)}"><span class="grow"><div>Week of ${esc(prettyDate(m))}${esc(tag)}</div><div class="muted">${esc(shortDate(m))} – ${esc(shortDate(addDays(m,4)))}</div>${bxPair(bag)}</span><span aria-hidden="true">›</span></a>`;
   }).join("") || `<p class="muted">No weeks recorded yet. Finish a ward on the Round tab and it is saved here and shared automatically.</p>`;
   const dayRows = days.map(day => {
     const rep = dayReport(day, "all");
     const nW = rep.wards.length;
     const tag = day===z.iso ? " · today" : "";
-    return `<a class="dayrow" href="#history/${esc(day)}"><span class="grow"><div>${esc(prettyDate(day))}${esc(tag)}</div><div class="muted">${nW} ward${nW===1?"":"s"} · ${esc(formatSpend(rep.spend))}</div></span><span aria-hidden="true">›</span></a>`;
+    return `<a class="dayrow" href="#history/${esc(day)}"><span class="grow"><div>${esc(prettyDate(day))}${esc(tag)}</div><div class="muted">${nW} ward${nW===1?"":"s"}</div>${bxPair(recordedOfLines(rep.wards.flatMap(w => w.lines||[])))}</span><span aria-hidden="true">›</span></a>`;
   }).join("") || `<p class="muted">No deliveries recorded yet. Finish a ward on the Round tab and it is saved here automatically.</p>`;
 
   return `
@@ -7743,7 +7818,6 @@ function renderHistory(z, pop){
 function renderReport(z){
   const monday = route.week && /^\d{4}-\d{2}-\d{2}$/.test(route.week) ? mondayOf(route.week) : mondayOf(z.iso);
   const layout = reportLayout==="ward" || reportLayout==="grid" || reportLayout==="day" ? (reportLayout==="day"?"grid":reportLayout) : "item";
-  const weekBag = weekGrandBag(monday);
   const heading = "Fluid Run – Delivered fluids – week of " + weekHeading(monday);
   const layoutBtns = [["item","By item"],["grid","Item × day"],["ward","By ward"]].map(([id, lab]) =>
     `<button type="button" data-act="report-layout" data-id="${id}" class="${layout===id?"on":""}">${lab}</button>`
@@ -7756,7 +7830,7 @@ function renderReport(z){
       <button type="button" class="btn" data-act="week-next" aria-label="Next week">›</button>
     </div>
     <div class="filt noprint">${layoutBtns}</div>
-    <p class="phone-note noprint">Excel is the week file: POW and Children's on separate sheets, with By item, Item × day and By ward. By item and By ward show packets (ea) and the box equivalent side by side — Baxter charges per packet. In Item × day, each day and the total show the quantity as recorded, with units (for example 2 BOX or 9 EA). Print and Copy follow the layout on screen. The week uses the shared records once they have synced, plus anything saved on this phone.</p>
+    <p class="phone-note noprint">Excel is the week file: POW and Children's on separate sheets, with By item, Item × day and By ward. Quantities are shown as recorded, under Boxes and Each — a bare number is boxes, and EA is single packets. There is no combined packet total. In Item × day, each day lists Boxes then Each, with Boxes and Each week totals. Print and Copy follow the layout on screen. The week uses the shared records once they have synced, plus anything saved on this phone.</p>
     <div class="btnrow noprint" style="margin-top:0">
       <button type="button" class="btn primary" data-act="export-week-xlsx">⬇ Excel</button>
       <button type="button" class="btn" data-act="print-report">Print</button>
@@ -7768,7 +7842,7 @@ function renderReport(z){
         <div class="muted">${esc(reportLayoutLabel(layout))}</div>
       </div>
       ${body}
-      <div class="rpt-total"><span>Week total</span><span>${esc((layout==="grid") ? (formatRecorded(recordedWeekBag(monday)) || "0") : formatSpend(weekBag))}</span></div>
+      ${boxEachTot("Week total", recordedWeekBag(monday), "rpt-total")}
       ${valuesOn() ? `<div class="rpt-valsub"><span>Week value</span><span>${esc(formatValueSum(weekValueSum(monday)))}</span></div>` : ""}
     </div>
     ${brandFoot()}
@@ -7850,7 +7924,7 @@ function renderSetup(){
       <div class="btnrow"><button class="btn" data-act="ward-add">Add a ward</button></div>
     </div>
     <div class="card"><h2>Codes — ${esc(site?site.name:"this site")}</h2>
-      <p class="muted">Counts default to boxes. Tap box/ea beside a count for single packets. Names are optional.</p>
+      <p class="muted">Counts default to Boxes. Tap – in the Each cell for single packets. Names are optional.</p>
       ${codeRows}
       <div class="btnrow"><button class="btn" data-act="code-add">Add code</button></div>
     </div>
@@ -9076,7 +9150,7 @@ document.addEventListener("input", (ev) => {
       } else {
         const diff = n - expBox;
         span.className = diff===0 ? "var-ok" : diff<0 ? "var-short" : "var-over";
-        span.textContent = diff===0 ? "Match" : ((diff>0?"+":"") + diff + " box");
+        span.textContent = diff===0 ? "Match" : ("Boxes " + (diff>0?"+":"") + diff);
       }
     }
     return;
@@ -9102,6 +9176,10 @@ document.addEventListener("input", (ev) => {
   }
   if (act==="stock-count"){
     setStockDraft(t.dataset.site || currentSiteId(), t.dataset.cid, t.value);
+    save();
+  }
+  if (act==="stock-count-ea"){
+    setStockDraftEa(t.dataset.site || currentSiteId(), t.dataset.cid, t.value);
     save();
   }
   if (act==="order-qty-in"){
@@ -9279,7 +9357,7 @@ if (historyImportSpec()){
 }
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {applyRemoteWard, applyRemoteLine, applyRemoteTick, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});

@@ -1,5 +1,5 @@
 /* Fluid Run service worker — cache-first so the app works offline after the first visit. */
-const VERSION = 'ward-run-v1.11.3';
+const VERSION = 'ward-run-v1.12.0';
 const PRECACHE = [
   './',
   './index.html',
