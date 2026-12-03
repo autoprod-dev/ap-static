@@ -672,20 +672,76 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.11.2";
+const VERSION = "1.11.3";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
 const SITE_POW = "s-pow";
 const SITE_CH = "s-childrens";
-/* ===== v1.11.1 prices (kept on this phone only) =====
-   The app ships with no prices. Paste a price list in Setup > Prices; it is saved in this browser
-   only (PRICE_STORE_KEY) and is never sent to the shared records or included in any upload.
-   A delivered line keeps the price it was delivered at (line.priceSnap), so editing a price later
-   does not change values already recorded. Price is per box.
-   Tiers follow the list headings in four bands: Highest cost, Mid range, Other notable,
-   Common low cost. Other notable and Common low cost are not merged. */
+/* ===== v1.11.3 prices =====
+   The v3 list (2026-12-04 v3) is bundled in this file and applied on this phone when it has no
+   prices, or only an older list (including the v1.11.0 / v1.11.1 imports). A manual or link
+   import newer than the bundled list is left alone. Prices stay in this browser (PRICE_STORE_KEY)
+   and are never sent to the shared records. A delivered line keeps the price it was delivered at
+   (line.priceSnap). Price is per box. Tiers follow the list headings in four bands. */
 const PRICE_STORE_KEY = "ward-run-prices-v1";
+const BUNDLED_LIST_ID = "2026-12-04 v3";
+const BUNDLED_PRICE_TEXT = `# Fluid price awareness list, 2026-12-04 v3
+Prices as given, per carton (box). GST neither added nor removed.
+
+## Highest cost
+| Code | Product | Price |
+|---|---|---|
+| 2B7231K | 0.9% Sodium Chloride (Slush) Solution | 944.16 |
+| AHB2026 | 0.22% NaCl & 10% Glucose 500mL | 738.90 |
+| AHB3025 | 20% Osmitrol (Mannitol) 500mL | 712.08 |
+| AHB1243 | 0.225% NaCl & 3.75% Glucose 500mL | 701.28 |
+| AHB6008 | 10mmol KCl in NaCl 100mL | 648.96 |
+| AHB0944A | Heparin Sodium 2000 IU in 0.9% NaCl 1000mL | 419.04 |
+| AHK6046 | 3% NaCl 250mL | 540.00 |
+
+## Mid range
+| Code | Product | Price |
+|---|---|---|
+| AHF7163 | Ringer's for Irrigation 500mL | 292.20 |
+| AHB1313 | 0.45% NaCl 500mL | 275.94 |
+| AHB1253 | 0.18% NaCl & 4% Glucose 500mL | 235.80 |
+| AHB1023 | 0.45% NaCl & 2.5% Glucose 500mL | 224.10 |
+| AHB2543 | Plasma-Lyte 148 500mL | 209.70 |
+| AHB1274 | 30mmol KCl in 0.9% NaCl 1000mL | 206.64 |
+| AHB0253 | 50% Glucose 500mL | 201.78 |
+| AHB6028 | 5% Glucose & 0.45% NaCl 1000mL | 188.40 |
+| AHB2304 | Ringer's IV 1000mL | 167.76 |
+| AHB1064 | 0.9% NaCl & 5% Glucose 1000mL | 161.76 |
+| AHB0164 | 10% Glucose 1000mL | 129.72 |
+| AHB1254 | 0.18% NaCl & 4% Glucose 1000mL | 124.08 |
+
+## Other notable
+| Code | Product | Price |
+|---|---|---|
+| AHB2544 | Plasma-Lyte 148 1000mL | 30.60 |
+| AHB1306A | 0.9% NaCl 50mL Single Pack | 75.00 |
+| AHB0087 | 5% Glucose 100mL Single Pack | 60.00 |
+| AHB1307 | 0.9% NaCl 100mL Single Pack | 57.60 |
+| AHB0163 | 10% Glucose 500mL | 46.26 |
+
+## Common low cost
+| Code | Product | Price |
+|---|---|---|
+| AHB7317 | 1.5% Glycine Irrigation 3000mL | 37.20 |
+| AHB7606 | Water for Irrigation 2000mL | 36.00 |
+| AHB0062 | 5% Glucose 250mL | 36.00 |
+| AHB7616 | 0.9% NaCl Irrigation 2000mL | 35.70 |
+| AHB7127 | 0.9% NaCl Irrigation 3000mL | 32.80 |
+| AHB1322 | 0.9% NaCl 250mL IV | 31.20 |
+| AHB0063 | 5% Glucose 500mL | 27.00 |
+| AHF7123 | 0.9% NaCl Irrigation 500mL | 22.50 |
+| AHF7113 | Water for Irrigation 500mL | 22.50 |
+| AHB2323 | Hartmann's 500mL | 22.50 |
+| AHB0304 | Water for Injection 1000mL | 21.60 |
+| AHB0064 | 5% Glucose 1000mL | 19.20 |
+| AHB1324 | 0.9% NaCl 1000mL IV | 17.04 |
+| AHB2324 | Hartmann's 1000mL | 17.04 |`;
 /* Fallback only when a price has no heading. Notable vs low cannot be told from the dollar
    amount (the bands overlap), so an ungrouped price under Mid is treated as Low. */
 const PRICE_TIER_HIGH = 500;  /* AUD per box: at or above = High */
@@ -6487,7 +6543,46 @@ function cataloguePriceKeys(){
 function priceRowSkipped(r){
   return PRICE_CODE_SKIPS.some(f => priceKey(f.code)===priceKey(r.code) && f.product.test(r.name||""));
 }
-function importPriceList(text, replace){
+function parsePriceListId(text){
+  const head = String(text||"").split(/\r?\n/).map(l => l.trim()).find(Boolean) || "";
+  const iso = head.match(/(\d{4}-\d{2}-\d{2})/);
+  const ver = (head.match(/\bv(\d+)\b/i) || [])[1];
+  if (iso) return ver ? iso[1] + " v" + ver : iso[1];
+  const mon = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+  const dmy = head.match(/\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})/i);
+  if (dmy){
+    const day = ("0"+dmy[1]).slice(-2);
+    const id = dmy[3] + "-" + mon[dmy[2].toLowerCase().slice(0,3)] + "-" + day;
+    return ver ? id + " v" + ver : id;
+  }
+  return "manual";
+}
+function priceListDay(idOrIso){
+  const m = String(idOrIso||"").match(/(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : "";
+}
+function isManualPriceSource(src){
+  return src==="import" || src==="link" || src==="edit";
+}
+function shouldApplyBundledPrices(){
+  const p = PRICES || {byKey:{}};
+  if (!Object.keys((p.byKey)||{}).length) return true;
+  if (p.listId === BUNDLED_LIST_ID) return false;
+  const bundledDay = priceListDay(BUNDLED_LIST_ID);
+  const storedDay = priceListDay(p.listId);
+  const actDay = priceListDay(p.updatedAt) || priceListDay(p.importedAt);
+  if (isManualPriceSource(p.source)){
+    const manualDay = storedDay || actDay;
+    if (manualDay && bundledDay && manualDay > bundledDay) return false;
+  }
+  return true;
+}
+function applyBundledPricesIfNeeded(){
+  if (!shouldApplyBundledPrices()) return false;
+  const res = importPriceList(BUNDLED_PRICE_TEXT, true, {source:"bundled", listId:BUNDLED_LIST_ID});
+  return !!(res && res.count);
+}
+function importPriceList(text, replace, meta){
   const parsed = parsePriceList(text);
   if (!parsed.rows.length) return {count:0, skipped:parsed.skipped.length, unmatched:[], leftOut:[]};
   const catKeys = cataloguePriceKeys();
@@ -6502,19 +6597,24 @@ function importPriceList(text, replace){
     count++;
   });
   PRICES.byKey = byKey;
+  if (!meta) meta = {};
+  PRICES.source = meta.source || "import";
+  PRICES.listId = meta.listId || parsePriceListId(text);
+  PRICES.importedAt = new Date().toISOString();
   savePrices();
-  return {count, skipped:parsed.skipped.length, unmatched, leftOut};
+  return {count, skipped:parsed.skipped.length, unmatched, leftOut, listId:PRICES.listId, source:PRICES.source};
 }
 function setPrice(key, value){
   if (!key) return;
   const v = String(value==null ? "" : value).replace(/[$,\s]/g, "");
   if (!PRICES.byKey) PRICES.byKey = {};
-  if (v===""){ delete PRICES.byKey[key]; savePrices(); return; }
+  if (v===""){ delete PRICES.byKey[key]; PRICES.source = "edit"; savePrices(); return; }
   const n = Number(v);
   if (!Number.isFinite(n) || n<0) return;
   const cur = PRICES.byKey[key] || {};
   const g = priceCatalogue().find(x => x.key===key);
   PRICES.byKey[key] = {code: cur.code || (g && g.codes[0]) || key, name: cur.name || (g && g.name) || "", price: round2(n), group: cur.group || null, note: cur.note || "", flags: cur.flags || []};
+  PRICES.source = "edit";
   savePrices();
 }
 function priceCatalogue(){
@@ -6641,6 +6741,13 @@ function maybeSlushWarnOnAdd(wid, cid){
   if (line && line.slushOk) return;
   openSlushDialog(day, wid, cid, "added");
 }
+function priceListStatusBit(){
+  const id = PRICES && PRICES.listId;
+  const src = PRICES && PRICES.source;
+  const lab = src==="bundled" ? "app list" : src==="link" ? "imported from a link" : src==="import" ? "imported in Setup" : src==="edit" ? "edited on this phone" : "";
+  if (!id && !lab) return "";
+  return " · " + esc([lab, id].filter(Boolean).join(" · "));
+}
 function renderPrices(){
   const cat = priceCatalogue();
   const q = priceQuery.trim().toLowerCase();
@@ -6672,7 +6779,7 @@ function renderPrices(){
   }).join("");
   const noneBlock = unpriced.length ? `<div class="price-band none" data-band="none"><div class="price-band-h">No price <span class="n">${unpriced.length}</span></div>${unpriced.map(g => rowHtml(g)).join("")}</div>` : "";
   const status = n
-    ? `${n} price${n===1?"":"s"} on this phone${PRICES.updatedAt ? " · updated " + esc(formatStockSavedAt(PRICES.updatedAt).replace(/^Last saved /, "")) : ""}.`
+    ? `${n} price${n===1?"":"s"} on this phone${priceListStatusBit()}${PRICES.updatedAt ? " · updated " + esc(formatStockSavedAt(PRICES.updatedAt).replace(/^Last saved /, "")) : ""}.`
     : `No prices on this phone yet. Import a price list in Setup › Prices.`;
   return `<div class="card">
       <h2>Price list</h2>
@@ -6692,8 +6799,8 @@ function renderSetupPrices(){
       <input class="search" style="margin:0" type="number" min="0" step="0.01" inputmode="decimal" data-act="price-edit" data-key="${esc(g.key)}" value="${g.price==null ? "" : esc(String(g.price))}" placeholder="no price" aria-label="Price per box for ${esc(g.codes[0]||g.key)}">
     </div>`).join("");
   return `<div class="card" id="setup-prices"><h2>Prices (this phone only)</h2>
-      <p class="muted">The app has no prices built in. Paste a price list — one fluid per line as <b>code | name | price</b> (a table from the price-list file is fine; its headings set the tier) — then tap Replace all prices or Add / update. Prices stay on this phone: they are not shared, synced or published. A delivered line keeps the price it was delivered at, so editing a price later does not change recorded values. Price is per box. ${esc(tierRuleText())}</p>
-      <p class="muted"><b>${n ? n + " price" + (n===1?"":"s") + " on this phone" : "No prices on this phone yet"}</b></p>
+      <p class="muted">This app includes the fluid price list <b>${esc(BUNDLED_LIST_ID)}</b>, which loads on this phone automatically if it has no prices or only an older list. A list you import by hand or with a private link is kept if it is newer than that bundled list. Paste a list — one fluid per line as <b>code | name | price</b> (a table from the price-list file is fine; its headings set the tier) — then tap Replace all prices or Add / update. Prices stay on this phone and are not synced. A delivered line keeps the price it was delivered at, so editing a price later does not change recorded values. Price is per box. ${esc(tierRuleText())}</p>
+      <p class="muted"><b>${n ? n + " price" + (n===1?"":"s") + " on this phone" : "No prices on this phone yet"}</b>${priceListStatusBit()}</p>
       <textarea id="price-paste" class="notesbox" rows="5" placeholder="CODE | Fluid name | price per box"></textarea>
       <div class="btnrow">
         <button type="button" class="btn primary" data-act="prices-replace">Replace all prices</button>
@@ -8276,7 +8383,7 @@ function maybeConsumePriceImport(){
   if (!text) return false;
   /* Strip first so the list is not left in the address bar or history. */
   stripPriceImportHash("prices");
-  const res = importPriceList(text, true);
+  const res = importPriceList(text, true, {source:"link"});
   if (!res || !res.count){
     toast("Could not read that price list");
     return true;
@@ -8640,7 +8747,7 @@ document.addEventListener("click", (ev) => {
   }
   if (act==="prices-clear"){
     if (!window.confirm("Clear all prices on this phone? Values already recorded on delivered lines are kept.")) return;
-    PRICES.byKey = {}; savePrices(); toast("Prices cleared"); renderStay(); return;
+    PRICES.byKey = {}; PRICES.source = "cleared"; PRICES.listId = ""; PRICES.importedAt = new Date().toISOString(); savePrices(); toast("Prices cleared. The app list will load again the next time you open Fluid Run."); renderStay(); return;
   }
   if (act==="carry-over"){ beginCarryOver(b.dataset.wid, z.iso); return; }
   if (act==="transfer-unticked"){ beginTransferUnticked(b.dataset.wid, z.iso); return; }
@@ -9152,7 +9259,9 @@ load();
 gLoad();
 if (maybeConsumePriceImport()){
   render();
-} else if (historyImportSpec()){
+} else {
+  applyBundledPricesIfNeeded();
+if (historyImportSpec()){
   maybeConsumeHistoryImport();
 } else if (viewOnlyMode()){
   if ((location.hash||"").replace(/^#/, "") !== "sales") location.hash = "#sales";
@@ -9167,9 +9276,10 @@ if (maybeConsumePriceImport()){
     location.hash = "#round";
   }
 } else render();
+}
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
