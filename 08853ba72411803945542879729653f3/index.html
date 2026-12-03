@@ -672,7 +672,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.11.1";
+const VERSION = "1.11.2";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -5182,6 +5182,10 @@ function quickLoadPickTotals(draft){
     return String(displayCodeLabel(ca)||a.codeId).localeCompare(String(displayCodeLabel(cb)||b.codeId));
   });
 }
+function quickLoadKey(){
+  /* Short rules under the Quick load button (and at the top of the preview). Wording matches the real labels and behaviour. */
+  return `<p class="count-note" id="ql-key">Wards marked Usually nothing needed start unticked. Their fluids show faded and red, and are left out of the load unless you tick the ward.<br>Nothing is added to the trolley until you tap Confirm suggested load.<br>Stock only comes off when you tick delivered.</p>`;
+}
 function renderQuickLoadButton(fromPage){
   return `<div class="ql-btnrow noprint"><button type="button" class="btn" data-act="quick-load" data-from="${esc(fromPage)}">Quick load</button>
     <span class="muted">Optional. Assume a trolley from recent runs if you skip the ward round.</span></div>`;
@@ -5192,6 +5196,7 @@ function renderQuickLoad(z){
     return `<div class="card"><h2>Quick load</h2>
       <p class="muted">Nothing is suggested until you choose it. Tap Quick load on Trolleys or Round when you want an assumed trolley from recent runs.</p>
       ${renderQuickLoadButton(draft && draft.from ? draft.from : "trolleys")}
+      ${quickLoadKey()}
     </div>` + brandFoot();
   }
   const totals = quickLoadPickTotals(draft);
@@ -5236,6 +5241,7 @@ function renderQuickLoad(z){
   }).join("") || `<div class="card"><p class="muted">Not enough history yet to assume a load for today’s wards.</p></div>`;
   const nOn = (draft.wards||[]).filter(g => g.on && (g.lines||[]).some(l => l.on)).length;
   return `<div class="card"><h2>Quick load</h2>
+    ${quickLoadKey()}
     <p class="muted">Assumed from recent runs (same weekday when there is enough history). Nothing is added until you confirm. You can adjust quantities or leave a ward out. Stock and Sales only come off when you tick delivered.</p>
   </div>
   ${totalHtml}
@@ -8248,6 +8254,36 @@ function importHistoryFile(file){
   };
   reader.readAsText(file);
 }
+function priceImportPayload(){
+  /* Prices travel only in the # fragment, which the browser does not send to the server. */
+  const raw = (location.hash||"").replace(/^#/, "");
+  let rest = "";
+  if (raw.indexOf("import-prices=")==0) rest = raw.slice("import-prices=".length);
+  else if (raw.indexOf("import-prices/")==0) rest = raw.slice("import-prices/".length);
+  if (!rest) return "";
+  try { rest = decodeURIComponent(rest); } catch(e){}
+  return String(rest||"").trim();
+}
+function priceImportFragment(text){
+  return "#import-prices=" + encodeURIComponent(String(text||""));
+}
+function stripPriceImportHash(next){
+  const hash = next ? "#" + String(next).replace(/^#/, "") : "";
+  history.replaceState(null, "", location.pathname + location.search + hash);
+}
+function maybeConsumePriceImport(){
+  const text = priceImportPayload();
+  if (!text) return false;
+  /* Strip first so the list is not left in the address bar or history. */
+  stripPriceImportHash("prices");
+  const res = importPriceList(text, true);
+  if (!res || !res.count){
+    toast("Could not read that price list");
+    return true;
+  }
+  toast("Prices loaded on this phone · " + res.count + " fluid" + (res.count===1?"":"s") + ". They stay on this phone only.");
+  return true;
+}
 function historyImportSpec(){
   const raw = (location.hash||"").replace(/^#/, "");
   if (raw==="import-history") return "history-2026-11-23-25.json";
@@ -9078,6 +9114,7 @@ window.addEventListener("hashchange", () => {
     location.hash = "#sales";
     return;
   }
+  if (maybeConsumePriceImport()){ render(); return; }
   if (historyImportSpec()){ maybeConsumeHistoryImport(); return; }
   if (!/^#stock/.test(location.hash)) stockQuery = "";
   if (!/^#round\//.test(location.hash)){ fluidQuery = ""; wardPane = "codes"; }
@@ -9113,14 +9150,16 @@ window.addEventListener("scroll", () => {
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 load();
 gLoad();
-if (historyImportSpec()){
+if (maybeConsumePriceImport()){
+  render();
+} else if (historyImportSpec()){
   maybeConsumeHistoryImport();
 } else if (viewOnlyMode()){
   if ((location.hash||"").replace(/^#/, "") !== "sales") location.hash = "#sales";
   else render();
 } else if (!location.hash){
   const last = S && S.settings && S.settings.lastHash;
-  if (last && !/^import-history/.test(last)){
+  if (last && !/^import-history/.test(last) && !/^import-prices/.test(last)){
     resumeScroll = Number(S.settings.lastScroll)||0;
     location.hash = "#" + last;
     setTimeout(() => { resumeScroll = null; }, 500);
@@ -9130,7 +9169,7 @@ if (historyImportSpec()){
 } else render();
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
