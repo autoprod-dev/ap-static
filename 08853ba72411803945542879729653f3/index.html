@@ -723,7 +723,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.12.0";
+const VERSION = "1.12.1";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -966,7 +966,7 @@ const POW_CATALOG = [
   {code:"AHK6046", name:"3% NaCl 24x250"},
   {code:"AHB1354", name:"3% NaCl 12x1000"}
 ];
-const CH_CODES = ["0062","0063","0064","0087","0163","0164","0253","0304","0953","1023","1064","1243","1253","1306a","1307","1313","1322","1323","1324","1354","2026","2304","2323","2324","2543","2544","2584","3025","6024","6028","6041","6046","6066","7113","7114","7123","7163","7317","7606","7616"];
+const CH_CODES = ["0062","0063","0064","0087","0163","0164","0253","0304","0953a","1023","1064","1243","1253","1306a","1307","1313","1322","1323","1324","1354","2026","2304","2323","2324","2543","2544","2584","3025","6024","6028","6041","6046","6066","7113","7114","7123","7163","7317","7606","7616"];
 const CH_CODE_ONLY = {};
 const CH_OFFICIAL_NAMES = {
   "2584": "Plasma-Lyte 148 replacement + 5% glucose 12x1000",
@@ -2320,7 +2320,7 @@ function applyRemoteBarcode(row){
     shareRemoteAt.barcodes[key] = row.updated_at;
     return false;
   }
-  const codeId = row.code_id;
+  const codeId = remapIncoming0953Id(row.code_id);
   if (!codeId) return false;
   const o = bLoad();
   const prev = o.map[key];
@@ -2559,7 +2559,7 @@ function handleScan(raw, siteId, onCode){
 function pickForBarcode(raw, siteId, candidates, onCode){
   const dlg = document.getElementById("dlg");
   const list = (candidates.length ? candidates : siteCodes(siteId));
-  const rows = list.map(c => `<button type="button" class="pickrow" data-pick="${esc(c.id)}" data-name="${esc((displayCode(c)+" "+(c.name||"")).toLowerCase())}"><b>${esc(displayCode(c))}</b> <span class="muted">${esc(c.tickOnly?"":c.name||"")}</span></button>`).join("");
+  const rows = list.map(c => `<button type="button" class="pickrow" data-pick="${esc(c.id)}" data-name="${esc(fluidSearchText(c))}"><b>${esc(displayCode(c))}</b> <span class="muted">${esc(c.tickOnly?"":c.name||"")}</span></button>`).join("");
   dlg.innerHTML = `<h2>${candidates.length ? "Which item is this?" : "New barcode"}</h2>
     <p class="muted">Scanned <b>${esc(raw)}</b>. ${candidates.length ? "It matches more than one code." : "It doesn't match a code yet."} Pick the item to link it, so next time it's found straight away.</p>
     ${candidates.length ? "" : `<input class="search" id="pick-q" type="search" placeholder="Search codes or names">`}
@@ -2818,6 +2818,7 @@ function defaultState(){
     powWardSeed: POW_WARD_SEED,
     chRetiredSeed: 2,
     codeRename1306a: 1,
+    codeRename0953a: 1,
     sites: [
       {id:SITE_POW, name:"POW"},
       {id:SITE_CH, name:"Children's"}
@@ -2950,6 +2951,284 @@ function renamePlain1306(s){
     });
   });
   s.codeRename1306a = 1;
+}
+
+function remapIncoming0953Id(id){
+  if (String(id||"")!=="c-0953") return id;
+  const codes = (typeof S!=="undefined" && S && S.codes) || [];
+  const hit = codes.find(c => c && c.siteId===SITE_CH && !c.tickOnly && isExactPlainCode(c.code, "0953a"));
+  return (hit && hit.id) || "c-0953a";
+}
+function remapIncoming0953Code(code){
+  return isExactPlainCode(code, "0953") ? "0953a" : code;
+}
+function remapIncoming0953UnitKey(k){
+  return String(k||"").split("|").map(p => p==="c-0953" ? "c-0953a" : p).join("|");
+}
+function remapCidToken(key, oldId, newId){
+  if (!oldId || !newId || oldId===newId) return key;
+  return String(key||"").split("|").map(p => p===oldId ? newId : p).join("|");
+}
+function remapKeyBag(bag, oldId, newId, mergeFn){
+  if (!bag || typeof bag!=="object" || !oldId || !newId || oldId===newId) return;
+  Object.keys(bag).forEach(key => {
+    const nk = remapCidToken(key, oldId, newId);
+    if (nk===key) return;
+    if (Object.prototype.hasOwnProperty.call(bag, nk)){
+      bag[nk] = mergeFn ? mergeFn(bag[key], bag[nk]) : bag[nk];
+    } else {
+      bag[nk] = bag[key];
+    }
+    delete bag[key];
+  });
+}
+function preferNonEmpty(oldVal, newVal, oldAt, newAt){
+  const empty = v => v==null || v==="" || v===false || (typeof v==="number" && !Number.isFinite(v));
+  const oldEmpty = empty(oldVal);
+  const newEmpty = empty(newVal);
+  if (oldEmpty && newEmpty) return newVal!=null ? newVal : oldVal;
+  if (newEmpty) return oldVal;
+  if (oldEmpty) return newVal;
+  if (oldAt && newAt && tsNewer(oldAt, newAt)) return oldVal;
+  return newVal;
+}
+function preferUnitsBag(oldU, newU, oldAt, newAt){
+  const empty = u => !u || ((!Number(u.box)||Number(u.box)===0) && (!Number(u.ea)||Number(u.ea)===0));
+  if (empty(newU) && !empty(oldU)) return Object.assign({box:0, ea:0}, oldU);
+  if (!empty(newU) && !empty(oldU) && oldAt && newAt && tsNewer(oldAt, newAt)) return Object.assign({box:0, ea:0}, oldU);
+  if (!empty(newU)) return Object.assign({box:0, ea:0}, newU);
+  return Object.assign({box:0, ea:0}, newU||oldU||{box:0, ea:0});
+}
+function preferPar(oldP, newP, oldAt, newAt){
+  const n = v => {
+    const x = Number(v);
+    return Number.isFinite(x) && x>0 ? Math.floor(x) : 0;
+  };
+  const a = n(oldP), b = n(newP);
+  if (!b && a) return a;
+  if (!a && b) return b;
+  if (a && b && oldAt && newAt && tsNewer(oldAt, newAt)) return a;
+  return b || a;
+}
+function preferDraft(oldV, newV){
+  const empty = v => v==null || String(v).trim()==="";
+  if (empty(newV) && !empty(oldV)) return oldV;
+  return newV!=null ? newV : oldV;
+}
+function shareTs(bag, key){
+  const sh = (typeof S!=="undefined" && S) ? ensureShare(S) : null;
+  return (sh && sh[bag] && sh[bag][key]) || "";
+}
+
+function retarget0953Line(line, idMap){
+  if (!line) return;
+  if (idMap && idMap.has(line.codeId)) line.codeId = idMap.get(line.codeId);
+  if (isExactPlainCode(line.code, "0953")) line.code = "0953a";
+}
+function mergeSameItemLines(lines, idMap){
+  if (!Array.isArray(lines)) return lines;
+  lines.forEach(l => retarget0953Line(l, idMap));
+  const out = [];
+  const idx = new Map();
+  lines.forEach(l => {
+    if (!l) return;
+    const key = l.codeId ? (l.codeId+"|"+((l.unit==="ea")?"ea":"box")) : "";
+    if (key && idx.has(key)){
+      const dest = out[idx.get(key)];
+      const a = Number(dest.qty), b = Number(l.qty);
+      if (Number.isFinite(a) || Number.isFinite(b)) dest.qty = (Number.isFinite(a)?a:0) + (Number.isFinite(b)?b:0);
+      if (!dest.priceSnap && l.priceSnap) dest.priceSnap = l.priceSnap;
+      if (!dest.movedFrom && l.movedFrom) dest.movedFrom = l.movedFrom;
+      if (!dest.label && l.label) dest.label = l.label;
+    } else {
+      if (key) idx.set(key, out.length);
+      out.push(l);
+    }
+  });
+  return out;
+}
+
+function remap0953Everywhere(s, idMap){
+  if (!idMap || !idMap.size){
+    /* Still rewrite plain 0953 codes on lines even when the catalogue id did not change. */
+    idMap = idMap || new Map();
+  }
+  const touchLines = lines => mergeSameItemLines(lines, idMap);
+  Object.values(s.rounds||{}).forEach(round => {
+    Object.values((round && round.wards)||{}).forEach(entry => {
+      if (entry && entry.lines) entry.lines = touchLines(entry.lines);
+    });
+  });
+  (s.orders||[]).forEach(o => { if (o && o.lines) o.lines = touchLines(o.lines); });
+  if (s.draftOrder && Array.isArray(s.draftOrder.lines)) s.draftOrder.lines = touchLines(s.draftOrder.lines);
+  if (s.undoMove){
+    if (s.undoMove.items) s.undoMove.items = touchLines(s.undoMove.items);
+    (s.undoMove.dest||[]).forEach(d => { if (d && idMap.has(d.codeId)) d.codeId = idMap.get(d.codeId); });
+  }
+  if (s.clearedMoves) s.clearedMoves = touchLines(s.clearedMoves);
+  (s.stockDeliveries||[]).forEach(d => {
+    if (!d) return;
+    if (idMap.has(d.codeId)) d.codeId = idMap.get(d.codeId);
+    if (isExactPlainCode(d.code, "0953")) d.code = "0953a";
+  });
+  (s.closeouts||[]).forEach(rec => {
+    if (!rec || !Array.isArray(rec.totals)) return;
+    rec.totals = touchLines(rec.totals);
+  });
+  const remapStarList = arr => {
+    if (!Array.isArray(arr)) return arr;
+    const seen = new Set();
+    const out = [];
+    arr.forEach(id => {
+      const nid = idMap.has(id) ? idMap.get(id) : id;
+      if (seen.has(nid)) return;
+      seen.add(nid);
+      out.push(nid);
+    });
+    return out;
+  };
+  Object.keys(s.stars||{}).forEach(siteId => {
+    const bag = s.stars[siteId];
+    if (!bag) return;
+    bag.pin = remapStarList(bag.pin);
+    bag.hide = remapStarList(bag.hide);
+  });
+  const orBool = (oldV, newV) => !!(oldV || newV);
+  idMap.forEach((newId, oldId) => {
+    Object.keys(s.trolley||{}).forEach(day => remapKeyBag(s.trolley[day], oldId, newId, orBool));
+    Object.keys(s.trolleyLoad||{}).forEach(day => remapKeyBag(s.trolleyLoad[day], oldId, newId, orBool));
+    Object.keys(s.stockDraft||{}).forEach(siteId => remapKeyBag(s.stockDraft[siteId], oldId, newId, preferDraft));
+    Object.keys(s.stockDraftEa||{}).forEach(siteId => remapKeyBag(s.stockDraftEa[siteId], oldId, newId, preferDraft));
+    Object.keys(s.stockRestored||{}).forEach(siteId => remapKeyBag(s.stockRestored[siteId], oldId, newId, orBool));
+    Object.keys(s.stocktake||{}).forEach(siteId => {
+      const st = s.stocktake[siteId];
+      if (!st) return;
+      if (st.baseline){
+        const ok = siteId+"|"+oldId, nk = siteId+"|"+newId;
+        remapKeyBag(st.baseline, oldId, newId, (ov, nv) => preferUnitsBag(ov, nv, shareTs("baselineAt", ok), shareTs("baselineAt", nk)));
+      }
+      if (st.tickedAtSave){
+        remapKeyBag(st.tickedAtSave, oldId, newId, (ov, nv) => preferNonEmpty(ov, nv));
+      }
+    });
+    if (s.fluidUse){
+      remapKeyBag(s.fluidUse, oldId, newId, (ov, nv) => ({
+        active: !!(ov && ov.active) || !!(nv && nv.active),
+        firstOrder: !!(ov && ov.firstOrder) || !!(nv && nv.firstOrder)
+      }));
+    }
+    Object.keys(s.stockDeliveryDraft||{}).forEach(siteId => {
+      const d = s.stockDeliveryDraft[siteId];
+      if (d && d.codeId===oldId) d.codeId = newId;
+    });
+  });
+  /* Rewrite leftover plain 0953 codes even when no id map (already-canonical id, stale line text). */
+  if (!idMap.size){
+    Object.values(s.rounds||{}).forEach(round => {
+      Object.values((round && round.wards)||{}).forEach(entry => {
+        (entry.lines||[]).forEach(l => { if (isExactPlainCode(l.code, "0953")) l.code = "0953a"; });
+      });
+    });
+  }
+  try{
+    const o = bLoad();
+    let changed = false;
+    Object.keys(o.map||{}).forEach(k => {
+      const v = o.map[k];
+      if (idMap.has(v)){ o.map[k] = idMap.get(v); changed = true; }
+    });
+    if (changed) bSave(o);
+  }catch(e){}
+  try{
+    const sh = ensureShare(s);
+    const newer = (ov, nv) => (tsNewer(ov, nv) ? ov : nv);
+    idMap.forEach((newId, oldId) => {
+      ["tickAt","lineAt","lineGone","lineClear","baselineAt","tickedSaveAt","tickedSaveGone","restoredAt","packAt","parAt","useAt"].forEach(name => {
+        if (sh[name]) remapKeyBag(sh[name], oldId, newId, newer);
+      });
+    });
+    if (typeof shareRemoteAt==="object"){
+      idMap.forEach((newId, oldId) => {
+        ["ticks","lines","baseline","ticked","restored","pack","par","codeUse"].forEach(name => {
+          if (shareRemoteAt[name]) remapKeyBag(shareRemoteAt[name], oldId, newId, newer);
+        });
+      });
+    }
+  }catch(e){}
+}
+
+function renamePlain0953(s){
+  if (!s) return false;
+  const codes = s.codes||[];
+  const isCh0953 = c => c && !c.tickOnly && c.siteId===SITE_CH && isExactPlainCode(c.code, "0953");
+  const isCh0953a = c => c && !c.tickOnly && c.siteId===SITE_CH && isExactPlainCode(c.code, "0953a");
+  const olds = codes.filter(isCh0953);
+  const news = codes.filter(isCh0953a);
+  /* Also catch a Children's row that still uses id c-0953 after a partial rename. */
+  const staleId = codes.filter(c => c && !c.tickOnly && c.siteId===SITE_CH && c.id==="c-0953" && !isCh0953(c));
+  if (!olds.length && !staleId.length){
+    /* Still rewrite leftover line text and fold late c-0953 keys. */
+    const idMap = new Map();
+    const hasNew = news[0];
+    if (hasNew && hasNew.id && hasNew.id!=="c-0953"){
+      /* Fold any leftover maps/lines that still point at c-0953. */
+      const still = (s.codes||[]).some(c => c.id==="c-0953");
+      if (!still) idMap.set("c-0953", hasNew.id);
+    }
+    const before = JSON.stringify([s.rounds, s.orders, s.draftOrder, s.stockDeliveries, s.trolley, s.stocktake, s.fluidUse, s.stockDraft, s.stockDraftEa, s.codes]);
+    remap0953Everywhere(s, idMap);
+    (s.codes||[]).forEach(c => { if (isCh0953a(c) && isExactPlainCode(c.code, "0953")) c.code = "0953a"; });
+    s.codeRename0953a = 1;
+    const after = JSON.stringify([s.rounds, s.orders, s.draftOrder, s.stockDeliveries, s.trolley, s.stocktake, s.fluidUse, s.stockDraft, s.stockDraftEa, s.codes]);
+    return before!==after;
+  }
+
+  const idMap = new Map();
+  let dest = news[0] || null;
+  if (!dest && olds.length){
+    dest = olds[0];
+    dest.code = "0953a";
+    const oldId = dest.id;
+    if (oldId==="c-0953" && !codes.some(x => x.id==="c-0953a")) dest.id = "c-0953a";
+    if (oldId && dest.id!==oldId) idMap.set(oldId, dest.id);
+    olds.slice(1).forEach(c => { if (c && c.id) idMap.set(c.id, dest.id); });
+  } else if (dest){
+    olds.forEach(c => {
+      if (!c || c===dest) return;
+      dest.par = preferPar(c.par, dest.par, "", "");
+      dest.stock = preferPar(c.stock, dest.stock, "", "");
+      if (c.eachPerBox && !dest.eachPerBox) dest.eachPerBox = c.eachPerBox;
+      if (c.note && !dest.note) dest.note = c.note;
+      if (c.name && !dest.name) dest.name = c.name;
+      if (c.kcl) dest.kcl = true;
+      if (c.seed && !dest.seed) dest.seed = c.seed;
+      if (c.id && c.id!==dest.id) idMap.set(c.id, dest.id);
+    });
+  }
+  staleId.forEach(c => {
+    if (!c || c===dest) return;
+    if (!dest){
+      dest = c;
+      if (!isExactPlainCode(dest.code, "0953a")) dest.code = "0953a";
+      const oldId = dest.id;
+      if (oldId==="c-0953" && !codes.some(x => x.id==="c-0953a")) dest.id = "c-0953a";
+      if (oldId && dest.id!==oldId) idMap.set(oldId, dest.id);
+    } else if (c.id && c.id!==dest.id){
+      idMap.set(c.id, dest.id);
+    }
+  });
+  if (dest && isExactPlainCode(dest.code, "0953")) dest.code = "0953a";
+
+  /* Drop merged source rows (keep dest). */
+  if (dest && (olds.length+staleId.length)){
+    const drop = new Set();
+    olds.concat(staleId).forEach(c => { if (c && c!==dest) drop.add(c); });
+    if (drop.size) s.codes = codes.filter(c => !drop.has(c));
+  }
+
+  remap0953Everywhere(s, idMap);
+  s.codeRename0953a = 1;
+  return true;
 }
 
 function migrateLoadTicksToDelivery(s){
@@ -3196,6 +3475,7 @@ function migrate(s){
 
   const seedAt = Object.fromEntries(CH_SEED.map((c,i)=>[c, CH_SEED.length-i]));
   renamePlain1306(s);
+  renamePlain0953(s);
   CH_CODES.forEach(code => {
     let c = findSiteCode(s, SITE_CH, code);
     if (!c){
@@ -3771,7 +4051,7 @@ function applyLineMoved(line, raw){
 }
 
 function applyRemoteTick(row){
-  const day = row.day, wid = row.ward_id, cid = row.code_id;
+  const day = row.day, wid = row.ward_id, cid = remapIncoming0953Id(row.code_id);
   if (!day || !wid || !cid) return false;
   const key = day+"|"+wid+"|"+cid;
   const sh = ensureShare();
@@ -3793,7 +4073,7 @@ function applyRemoteTick(row){
   return true;
 }
 function applyRemoteLine(row){
-  const day = row.day, wid = row.ward_id, cid = row.code_id;
+  const day = row.day, wid = row.ward_id, cid = remapIncoming0953Id(row.code_id);
   if (!day || !wid || !cid) return false;
   const key = day+"|"+wid+"|"+cid;
   const sh = ensureShare();
@@ -3840,6 +4120,7 @@ function applyRemoteLine(row){
   if (row.name!=null) line.name = row.name;
   applyLineMoved(line, row.moved_from);
   stampLine(line);
+  if (isExactPlainCode(line.code, "0953")) line.code = "0953a";
   return true;
 }
 function applyRemoteWard(row){
@@ -3877,7 +4158,7 @@ function applyRemoteStocktake(row){
   return true;
 }
 function applyRemoteBaseline(row){
-  const siteId = row.site_id, cid = row.code_id;
+  const siteId = row.site_id, cid = remapIncoming0953Id(row.code_id);
   if (!siteId || !cid) return false;
   const key = siteId+"|"+cid;
   const sh = ensureShare();
@@ -3894,7 +4175,7 @@ function applyRemoteBaseline(row){
   return true;
 }
 function applyRemoteTickedSave(row){
-  const siteId = row.site_id, k = row.code_unit_key;
+  const siteId = row.site_id, k = remapIncoming0953UnitKey(row.code_unit_key);
   if (!siteId || !k) return false;
   const key = siteId+"|"+k;
   const sh = ensureShare();
@@ -3932,7 +4213,7 @@ function applyRemoteDelivery(row){
     return true;
   }
   const rec = {
-    id, siteId:row.site_id, codeId:row.code_id, code:row.code||"", name:row.name||"",
+    id, siteId:row.site_id, codeId:remapIncoming0953Id(row.code_id), code:remapIncoming0953Code(row.code||""), name:row.name||"",
     qty:Number(row.qty)||0, unit:stockUnit(row.unit), date:row.date, addedAt:row.added_at
   };
   if (idx>=0) S.stockDeliveries[idx] = rec;
@@ -3940,7 +4221,7 @@ function applyRemoteDelivery(row){
   return true;
 }
 function applyRemoteRestored(row){
-  const siteId = row.site_id, cid = row.code_id;
+  const siteId = row.site_id, cid = remapIncoming0953Id(row.code_id);
   if (!siteId || !cid) return false;
   const key = siteId+"|"+cid;
   const sh = ensureShare();
@@ -3959,7 +4240,7 @@ function applyRemoteRestored(row){
 
 
 function applyRemotePack(row){
-  const siteId = row.site_id, cid = row.code_id;
+  const siteId = row.site_id, cid = remapIncoming0953Id(row.code_id);
   if (!siteId || !cid) return false;
   const key = siteId+"|"+cid;
   const sh = ensureShare();
@@ -3977,7 +4258,7 @@ function applyRemotePack(row){
   return true;
 }
 function applyRemotePar(row){
-  const siteId = row.site_id, cid = row.code_id;
+  const siteId = row.site_id, cid = remapIncoming0953Id(row.code_id);
   if (!siteId || !cid) return false;
   const key = siteId+"|"+cid;
   const sh = ensureShare();
@@ -4191,6 +4472,7 @@ async function sharePull(){
     (closeouts||[]).forEach(r => { if (applyRemoteCloseout(r)) changed = true; });
     (codeUse||[]).forEach(r => { if (applyRemoteCodeUse(r)) changed = true; });
     applyOfficialNames(S);
+    if (renamePlain0953(S)) changed = true;
     if (changed) syncCodeStockFromOnHand();
   } finally {
     shareApplying = false;
@@ -4476,7 +4758,9 @@ const FLUID_GROUPS = [
   {id:"other", label:"Other"}
 ];
 function fluidSearchText(c){
-  return [displayCode(c), displayCodeLabel(c), c && c.name, c && c.note, c && c.code].filter(Boolean).join(" ").toLowerCase();
+  const parts = [displayCode(c), displayCodeLabel(c), c && c.name, c && c.note, c && c.code];
+  if (c && isExactPlainCode(c.code, "0953a")) parts.push("0953");
+  return parts.filter(Boolean).join(" ").toLowerCase();
 }
 function fluidGroupId(c){
   const text = fluidSearchText(c);
@@ -5962,7 +6246,7 @@ function shareTouchFluidUse(siteId, cid){
   sh.status = navigator.onLine ? "pending" : "offline";
 }
 function applyRemoteCodeUse(row){
-  const siteId = row.site_id, cid = row.code_id;
+  const siteId = row.site_id, cid = remapIncoming0953Id(row.code_id);
   if (!siteId || !cid) return false;
   const key = siteId+"|"+cid;
   const sh = ensureShare();
@@ -7370,7 +7654,7 @@ function renderOnHandSite(siteId, opts){
   const zeroUnused = [];
   const notUsed = [];
   stockCodes(siteId).forEach(c => {
-    const nm = (displayCode(c)+" "+(displayMeta(c)||"")+" "+(c.note||"")).toLowerCase();
+    const nm = fluidSearchText(c);
     const hideSearch = q && !nm.includes(q);
     const meta = displayMeta(c);
     const u = onHandUnits(siteId, c.id);
@@ -7447,7 +7731,7 @@ function renderStockCountForm(siteId){
   const st = ensureStocktake(siteId);
   function countRow(c, dim){
     const meta = displayMeta(c);
-    const nm = (displayCode(c)+" "+(meta||"")+" "+(c.note||"")).toLowerCase();
+    const nm = fluidSearchText(c);
     const draft = {box: String(stockDraftValue(siteId, c.id)), ea: String(stockDraftEaValue(siteId, c.id))};
     const half = isHalfParOrLess(siteId, c);
     return `<div class="stockrow${dim?" unused":""}" data-cid="${esc(c.id)}" data-name="${esc(nm)}"${q && !nm.includes(q) ? ' style="display:none"' : ''}>
@@ -7466,7 +7750,7 @@ function renderStockCountForm(siteId){
   const unused = unusedCodes(siteId);
   const formRows = used.map(c => countRow(c, false)).join("");
   const unusedMatch = unused.some(c => {
-    const nm = (displayCode(c)+" "+(displayMeta(c)||"")+" "+(c.note||"")).toLowerCase();
+    const nm = fluidSearchText(c);
     return !q || nm.includes(q);
   });
   const unusedBlock = renderUnusedGroup(siteId, "count", unused.map(c => countRow(c, true)).join(""), unused.length, !!(q && unusedMatch));
@@ -7570,7 +7854,7 @@ function renderParStockSite(siteId, opts){
   const q = stockQuery.trim().toLowerCase();
   function parRow(c, dim){
     const meta = displayMeta(c);
-    const nm = (displayCode(c)+" "+(meta||"")+" "+(c.note||"")).toLowerCase();
+    const nm = fluidSearchText(c);
     const u = onHandUnits(siteId, c.id);
     const par = parBoxes(c);
     const half = isHalfParOrLess(siteId, c);
@@ -7588,7 +7872,7 @@ function renderParStockSite(siteId, opts){
   const unused = unusedCodes(siteId);
   const rows = used.map(c => parRow(c, false)).join("");
   const unusedMatch = unused.some(c => {
-    const nm = (displayCode(c)+" "+(displayMeta(c)||"")+" "+(c.note||"")).toLowerCase();
+    const nm = fluidSearchText(c);
     return !q || nm.includes(q);
   });
   const unusedBlock = renderUnusedGroup(siteId, "par", unused.map(c => parRow(c, true)).join(""), unused.length, !!(q && unusedMatch));
@@ -8354,6 +8638,7 @@ function applyHistoryMerge(obj, opts){
           if (written && bareProductCode(written) === bareProductCode(line.code||c.code||"")){
             /* Keep trailing a / written form when it is the same product. */
             if (written.toLowerCase() !== String(line.code||"").toLowerCase()) line.code = written.replace(/\s+\d+(?:\s+(?:ea|sa))?$/i,"").trim() || line.code;
+            if (isExactPlainCode(line.code, "0953")) line.code = "0953a";
           }
           if (/\bsa\b/i.test(written) && !/^ea$/i.test(src.unit||"")){
             /* written e.g. '2026 5 EA' — catalogue code kept, unit is box. */
@@ -8377,7 +8662,7 @@ function applyHistoryMerge(obj, opts){
         const written = String(src.written || "").trim();
         if (!written) return;
         const keep = written.replace(/\s+\d+(?:\s+(?:ea|sa))?$/i, "").trim();
-        if (keep && line.codeId && bareProductCode(keep) === bareProductCode(line.code || "")) line.code = keep;
+        if (keep && line.codeId && bareProductCode(keep) === bareProductCode(line.code || "")) line.code = isExactPlainCode(keep, "0953") ? "0953a" : keep;
       });
       /* v1.7.8: imported / backdated history never creates delivery ticks, so it can never change stock. */
       round.wards[w.id] = entry;
@@ -9357,7 +9642,7 @@ if (historyImportSpec()){
 }
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {applyRemoteWard, applyRemoteLine, applyRemoteTick, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
