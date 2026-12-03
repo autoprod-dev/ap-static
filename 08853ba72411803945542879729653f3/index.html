@@ -536,6 +536,24 @@ h3{margin:10px 0 6px}
 
 /* v1.5.0 history print and Excel */
 .rpt-flag{font-size:.68rem;font-weight:700;margin-left:8px;white-space:nowrap}
+.pchip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:800;white-space:nowrap;background:var(--chip);color:var(--muted)}
+.pchip.high{background:var(--red-s);color:var(--red)}
+.pchip.mid{background:var(--amber-s);color:#9a5300}
+.pchip.other{background:var(--teal-s);color:var(--teal-d)}
+.pchip.none{background:#fff;border:1px dashed var(--line);color:var(--muted);font-weight:700}
+.rpt-val{font-size:.7rem;font-weight:800;margin-left:8px;white-space:nowrap;color:var(--teal-d)}
+.rpt-val.unvalued,.rpt-val.noprice,.rpt-val.ea{color:var(--muted);font-weight:700}
+.rpt-valsub{display:flex;justify-content:space-between;gap:8px;color:var(--teal-d);font-size:.75rem;font-weight:800;padding:2px 0 0}
+.chip.slush{background:var(--red-s);color:var(--red)}
+.chip.slush.ok{background:var(--teal-s);color:var(--teal-d)}
+.price-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.price-row:last-child{border-bottom:0}
+.price-edit{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.price-edit input{width:110px;flex:none}
+.slush-steps{margin:8px 0 10px 1.2em;padding:0;font-size:.88rem}
+.slush-steps li{margin:4px 0}
+.slush-ok{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin:6px 0 10px}
+.slush-ok input{width:22px;height:22px;flex:none;margin-top:2px}
 .rpt-flag.yes{color:var(--teal)}
 .rpt-flag.no{color:var(--muted)}
 .rpt-time{font-weight:650;color:var(--muted);font-size:.7rem;margin-left:8px;white-space:nowrap}
@@ -626,12 +644,37 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.10.4";
+const VERSION = "1.11.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
 const SITE_POW = "s-pow";
 const SITE_CH = "s-childrens";
+/* ===== v1.11.0 prices (kept on this phone only) =====
+   The app ships with no prices. Paste a price list in Setup > Prices; it is saved in this browser
+   only (PRICE_STORE_KEY) and is never sent to the shared records or included in any upload.
+   A delivered line keeps the price it was delivered at (line.priceSnap), so editing a price later
+   does not change values already recorded. Price is per box. */
+const PRICE_STORE_KEY = "ward-run-prices-v1";
+/* Tier: the group the price list puts a fluid in (Highest cost = High, Mid range = Mid,
+   Other notable / Common low cost = Other). A price with no group uses these cut-offs. */
+const PRICE_TIER_HIGH = 500;  /* AUD per box: at or above = High */
+const PRICE_TIER_MID = 200;   /* at or above = Mid; below = Other */
+/* Prices are used as given: per carton (box), GST neither added nor removed. */
+/* The list repeats AHB0944A for the heparin 1000 IU in 500 mL line. By product that is
+   AHB0953A (catalogue 0953), so that line is mapped by product until the code is confirmed. */
+const PRICE_CODE_FIXES = [
+  {code:"AHB0944A", product:/\b1000\s*IU\b.*\b500\s*mL/i, key:"0953", note:"listed as AHB0944A; mapped by product to AHB0953A"}
+];
+const SLUSH_PRICE_KEY = "2B7231";
+const SLUSH_STEPS = [
+  "Check whether Slush Solution is on the hospital\u2019s approved imprest list.",
+  "If not, advise the Commercial Team.",
+  "The Commercial Team provides a Slush Solution Request Form for the hospital to complete and sign.",
+  "Approval must be received before stock can be supplied."
+];
+let PRICES = loadPrices();
+let priceQuery = "";
 /* v1.10.3: which stockroom supplies a ward. Recording is unchanged: every delivery still shows on its
    own hospital's lists, History and exports. Only the stock sum uses this map. Wards not listed here
    use their own hospital's stockroom. Ward ids are stable; add a line to route another ward. */
@@ -969,7 +1012,7 @@ function deliveredLines(e){
     const code = (l.code && String(l.code).trim()) || (c ? displayCode(c) : "");
     const name = (l.name!=null && String(l.name).trim()!=="") ? l.name : (c ? (c.name||"") : "");
     const label = [code, name].filter(Boolean).join("  ") || "Item";
-    return {codeId:l.codeId, code, name, label, qty, unit:lineUnit(l), movedFrom:l.movedFrom||null};
+    return {codeId:l.codeId, code, name, label, qty, unit:lineUnit(l), movedFrom:l.movedFrom||null, priceSnap:l.priceSnap||null};
   }).filter(Boolean);
 }
 function addUnits(a, b){
@@ -1142,6 +1185,7 @@ function weekDates(monday, siteFilter){
 }
 function renderDayBlock(rep, showSite, withStatus){
   const title = prettyDate(rep.iso);
+  const vOn = valuesOn();
   if (!rep.hasAnything){
     return `<div class="rpt-day"><h3>${esc(title)}</h3><div class="rpt-empty" style="padding-left:0">No deliveries</div></div>`;
   }
@@ -1160,12 +1204,27 @@ function renderDayBlock(rep, showSite, withStatus){
     const rows = w.lines.map(l => {
       const delivered = withStatus ? lineDeliveredLabel(rep.iso, w.id, l.codeId, w) : "";
       const flag = delivered ? `<span class="rpt-flag ${delivered==="Yes"?"yes":"no"}">${esc(delivered==="Yes"?"Delivered":delivered==="No"?"Not delivered":delivered)}</span>` : "";
-      return `<div class="rpt-line"><span class="item">${esc(l.label)}${movedFromLabel(l)?`<span class="moved">${esc(movedFromLabel(l))}</span>`:""}</span><span class="qty">${esc(formatLineSpend(l))}${flag}</span></div>`;
+      const lv = vOn ? lineValue(l) : null;
+      const val = lv ? `<span class="rpt-val ${lv.kind}">${esc(lv.text)}</span>` : "";
+      return `<div class="rpt-line"><span class="item">${esc(l.label)}${movedFromLabel(l)?`<span class="moved">${esc(movedFromLabel(l))}</span>`:""}</span><span class="qty">${esc(formatLineSpend(l))}${flag}${val}</span></div>`;
     }).join("");
+    const wardVal = (vOn && w.lines.length) ? `<div class="rpt-valsub"><span>Ward value</span><span>${esc(formatValueSum(valueOfLines(w.lines)))}</span></div>` : "";
     if (!rows && !clearedRows) return `<div class="rpt-ward">${esc(w.name)}${tag}${time}</div>`;
-    return `<div class="rpt-ward">${esc(w.name)}${tag}${time}</div>${rows}${clearedRows}`;
+    return `<div class="rpt-ward">${esc(w.name)}${tag}${time}</div>${rows}${wardVal}${clearedRows}`;
   }).join("");
-  return `<div class="rpt-day"><h3>${esc(title)}</h3>${wards}<div class="rpt-subtot"><span>Day total</span><span>${esc(formatSpend(rep.spend||spendOfLines((rep.wards||[]).flatMap(w=>w.lines||[]))))}</span></div></div>`;
+  let dayVal = "";
+  if (vOn){
+    const bySite = new Map();
+    (rep.wards||[]).forEach(w => {
+      if (!(w.lines||[]).length) return;
+      const k = w.siteName || "";
+      if (!bySite.has(k)) bySite.set(k, []);
+      bySite.get(k).push(...w.lines);
+    });
+    const siteBits = bySite.size>1 ? [...bySite.entries()].map(([nm, ls]) => `<div class="rpt-valsub"><span>${esc(nm||"Site")} value</span><span>${esc(formatValueSum(valueOfLines(ls)))}</span></div>`).join("") : "";
+    dayVal = siteBits + `<div class="rpt-valsub"><span>Day value</span><span>${esc(formatValueSum(valueOfLines(valueLinesOfWards(rep.wards))))}</span></div>`;
+  }
+  return `<div class="rpt-day"><h3>${esc(title)}</h3>${wards}<div class="rpt-subtot"><span>Day total</span><span>${esc(formatSpend(rep.spend||spendOfLines((rep.wards||[]).flatMap(w=>w.lines||[]))))}</span></div>${dayVal}</div>`;
 }
 function reportLayoutLabel(layout){
   if (layout==="ward") return "By ward";
@@ -1307,7 +1366,7 @@ function renderLayoutItem(days){
   const groups = itemGroups(days);
   if (!groups.length) return `<div class="rpt-empty" style="padding-left:0">No deliveries this week</div>`;
   return groups.map(g =>
-    `<div class="rpt-line"><span class="item">${esc(g.label)}</span><span class="qty">${esc(formatSpend(g.spend))}</span></div>`
+    `<div class="rpt-line"><span class="item">${esc(g.label)}</span><span class="qty">${esc(formatSpend(g.spend))}${valuesOn() ? `<span class="rpt-val">${esc(formatValueSum(valueOfLines(g.lines)))}</span>` : ""}</span></div>`
   ).join("");
 }
 function renderLayoutGrid(days){
@@ -1328,14 +1387,14 @@ function renderLayoutWard(days){
     let body = "";
     if (g.items.length){
       body = g.items.map(it =>
-        `<div class="rpt-line"><span class="item">${esc(it.label)}</span><span class="qty">${esc(formatSpend(it.spend))}</span></div>`
+        `<div class="rpt-line"><span class="item">${esc(it.label)}</span><span class="qty">${esc(formatSpend(it.spend))}${valuesOn() ? `<span class="rpt-val">${esc(formatValueSum(valueOfLines(it.lines)))}</span>` : ""}</span></div>`
       ).join("");
     } else if (g.nothing){
       body = `<div class="rpt-none">Nothing needed</div>`;
     } else if (g.emptyChecked){
       body = `<div class="rpt-none">Logged, no items</div>`;
     }
-    const tot = g.items.length ? `<div class="rpt-subtot"><span>Ward total</span><span>${esc(formatSpend(g.spend))}</span></div>` : "";
+    const tot = g.items.length ? `<div class="rpt-subtot"><span>Ward total</span><span>${esc(formatSpend(g.spend))}</span></div>` + (valuesOn() ? `<div class="rpt-valsub"><span>Ward value</span><span>${esc(formatValueSum(valueOfLines(g.lines)))}</span></div>` : "") : "";
     return `<div class="rpt-group"><div class="rpt-ward">${esc(g.name)}</div>${body}${tot}</div>`;
   }).join("");
 }
@@ -1343,10 +1402,15 @@ function renderSiteSection(site, days, layout){
   const body = layout==="ward" ? renderLayoutWard(days) : layout==="grid" || layout==="day" ? renderLayoutGrid(days) : renderLayoutItem(days);
   const bag = siteWeekBag(days);
   const tot = (layout==="grid" || layout==="day") ? (formatRecorded(recordedOfDays(days)) || "0") : formatSpend(bag);
-  return `<section class="rpt-site" data-site="${esc(site.id)}"><h3 class="rpt-site-h">${esc(site.name)}</h3>${body}<div class="rpt-subtot"><span>${esc(site.name)} total</span><span>${esc(tot)}</span></div></section>`;
+  const siteLines = days.flatMap(d => valueLinesOfWards(d.wards));
+  const val = (valuesOn() && siteLines.length) ? `<div class="rpt-valsub"><span>${esc(site.name)} value</span><span>${esc(formatValueSum(valueOfLines(days.flatMap(d => valueLinesOfWards(d.wards)))))}</span></div>` : "";
+  return `<section class="rpt-site" data-site="${esc(site.id)}"><h3 class="rpt-site-h">${esc(site.name)}</h3>${body}<div class="rpt-subtot"><span>${esc(site.name)} total</span><span>${esc(tot)}</span></div>${val}</section>`;
 }
 function renderWeekBody(monday, layout){
   return reportSiteList().map(site => renderSiteSection(site, siteWeekReports(monday, site.id), layout)).join("");
+}
+function weekValueSum(monday){
+  return valueOfLines(reportSiteList().flatMap(site => siteWeekReports(monday, site.id).flatMap(d => valueLinesOfWards(d.wards))));
 }
 function weekGrandBag(monday){
   return reportSiteList().reduce((acc, site) => mergeSpend(acc, siteWeekBag(siteWeekReports(monday, site.id))), emptySpend());
@@ -1384,10 +1448,12 @@ function reportPlainText(monday, layout){
     }
     const siteTot = layout==="grid" ? (formatRecorded(recordedOfDays(days)) || "0") : formatSpend(bag);
     parts.push("  " + site.name + " total: " + siteTot);
+    if (valuesOn()) parts.push("  " + site.name + " value: " + formatValueSum(valueOfLines(days.flatMap(d => valueLinesOfWards(d.wards)))));
     parts.push("");
   });
   const weekTot = layout==="grid" ? (formatRecorded(recordedWeekBag(monday)) || "0") : formatSpend(weekGrandBag(monday));
   parts.push("Week total: " + weekTot);
+  if (valuesOn()) parts.push("Week value: " + formatValueSum(weekValueSum(monday)));
   return parts.join("\n").trim() + "\n";
 }
 function sheetNameFor(site, used){
@@ -1408,16 +1474,22 @@ function weekSheetRows(site, monday){
   const rows = [];
   rows.push(["Fluid Run – Delivered fluids – week of " + weekHeading(monday)]);
   rows.push([site.name]);
+  const vOn = valuesOn();
   rows.push([site.name + " total", formatSpend(bag)]);
+  if (vOn){
+    const sv = valueOfLines(days.flatMap(d => valueLinesOfWards(d.wards)));
+    rows.push([site.name + " value (AUD)", sv.total, sv.missing ? sv.missing + " line(s) not valued" : ""]);
+  }
   rows.push([]);
   rows.push(["By item"]);
-  rows.push(["Code","Item","Packets (ea)","Boxes"]);
+  rows.push(["Code","Item","Packets (ea)","Boxes"].concat(vOn ? ["Value (AUD)","Not valued"] : []));
   const items = itemGroups(days);
   if (!items.length){
     rows.push(["No deliveries this week","","",""]);
   } else {
     items.forEach(g => {
-      rows.push([g.code||"", g.name||g.label, packetsNum(g.spend), boxPartOfSpend(g.spend)]);
+      const gv = vOn ? valueOfLines(g.lines) : null;
+      rows.push([g.code||"", g.name||g.label, packetsNum(g.spend), boxPartOfSpend(g.spend)].concat(vOn ? [gv.total, gv.missing||""] : []));
     });
   }
   rows.push([]);
@@ -1434,15 +1506,16 @@ function weekSheetRows(site, monday){
   }
   rows.push([]);
   rows.push(["By ward"]);
-  rows.push(["Ward","Code","Item","Packets (ea)","Boxes"]);
+  rows.push(["Ward","Code","Item","Packets (ea)","Boxes"].concat(vOn ? ["Value (AUD)","Not valued"] : []));
   const wards = wardGroups(days);
   if (!wards.length){
     rows.push(["No deliveries this week","","","",""]);
   } else {
     wards.forEach(g => {
       if (g.items.length){
-        g.items.forEach(it => rows.push([g.name, it.code||"", it.name||it.label, packetsNum(it.spend), boxPartOfSpend(it.spend)]));
-        rows.push([g.name, "", "Ward total", packetsNum(g.spend), boxPartOfSpend(g.spend)]);
+        g.items.forEach(it => { const iv = vOn ? valueOfLines(it.lines) : null; rows.push([g.name, it.code||"", it.name||it.label, packetsNum(it.spend), boxPartOfSpend(it.spend)].concat(vOn ? [iv.total, iv.missing||""] : [])); });
+        const wv = vOn ? valueOfLines(g.lines) : null;
+        rows.push([g.name, "", "Ward total", packetsNum(g.spend), boxPartOfSpend(g.spend)].concat(vOn ? [wv.total, wv.missing||""] : []));
       } else if (g.nothing){
         rows.push([g.name, "", "Nothing needed", "", ""]);
       } else if (g.emptyChecked){
@@ -1460,7 +1533,7 @@ function exportWeekXlsx(monday){
     reportSiteList().forEach(site => {
       const rows = weekSheetRows(site, monday);
       const ws = X.utils.aoa_to_sheet(rows);
-      ws["!cols"] = [{wch:22},{wch:34},{wch:12},{wch:12},{wch:10},{wch:10},{wch:10},{wch:10},{wch:10},{wch:8}];
+      ws["!cols"] = [{wch:22},{wch:34},{wch:12},{wch:12},{wch:12},{wch:12},{wch:10},{wch:10},{wch:10},{wch:8}];
       X.utils.book_append_sheet(wb, ws, sheetNameFor(site, used));
     });
     const out = X.write(wb, {bookType:"xlsx", type:"array"});
@@ -1720,7 +1793,8 @@ function renderHistorySheet(z){
   const days = historyRangeDays(z);
   const body = days.map(iso => renderDayBlock(dayReport(iso, "all"), true, true)).join("");
   const bag = historyRangeSpend(z);
-  const rangeTot = kind==="day" ? "" : `<div class="rpt-total"><span>${esc(historyRangeTotalLabel(kind))}</span><span>${esc(formatSpend(bag))}</span></div>`;
+  const rangeTot = kind==="day" ? "" : `<div class="rpt-total"><span>${esc(historyRangeTotalLabel(kind))}</span><span>${esc(formatSpend(bag))}</span></div>`
+    + (valuesOn() ? `<div class="rpt-valsub"><span>${esc(historyRangeTotalLabel(kind))} value</span><span>${esc(formatValueSum(valueOfLines(days.flatMap(iso => valueLinesOfWards(dayReport(iso, "all").wards)))))}</span></div>` : "");
   return `<div class="card rpt" id="day-sheet">
       <div class="rpt-head"><h2>${esc(historyRangeTitle(z))}</h2>
         <div class="muted">All sites · ${esc(historyRangeLabel(kind))}</div></div>
@@ -1761,6 +1835,7 @@ function renderHistExport(z){
   </div>`;
 }
 const HIST_EXPORT_HEAD = ["Date","Site","Ward","Code","Item","Quantity","Unit","Qty (ea / box)","Delivered","Time (Australia/Sydney)"];
+const HIST_VALUE_HEAD = ["Price per box at delivery (AUD)","Value (AUD)","Value note"];
 function historyExportRows(z){
   const rows = [];
   historyRangeDays(z).forEach(iso => {
@@ -1776,7 +1851,12 @@ function historyExportRows(z){
         return;
       }
       w.lines.forEach(l => {
-        rows.push([iso, w.siteName||"", w.name, l.code||"", l.name||"", l.qty, l.unit, formatLineSpend(l), lineDeliveredLabel(iso, w.id, l.codeId, w), time]);
+        const row = [iso, w.siteName||"", w.name, l.code||"", l.name||"", l.qty, l.unit, formatLineSpend(l), lineDeliveredLabel(iso, w.id, l.codeId, w), time];
+        if (valuesOn()){
+          const lv = lineValue(l);
+          row.push(l.priceSnap && l.priceSnap.box!=null ? l.priceSnap.box : "", lv.kind==="ok" ? lv.v : "", lv.kind==="ok" ? "" : lv.text);
+        }
+        rows.push(row);
       });
     });
   });
@@ -1791,12 +1871,21 @@ function exportHistoryXlsx(){
     rows.push([historyRangeTitle(z)]);
     rows.push(["All sites"]);
     rows.push([]);
-    rows.push(HIST_EXPORT_HEAD);
+    const vOn = valuesOn();
+    rows.push(vOn ? HIST_EXPORT_HEAD.concat(HIST_VALUE_HEAD) : HIST_EXPORT_HEAD);
     items.forEach(r => rows.push(r));
     rows.push([]);
     rows.push(["Total","","","","","","",formatSpend(historyRangeSpend(z)), items.length + (items.length===1?" row":" rows"), ""]);
+    if (vOn){
+      const days = historyRangeDays(z);
+      const bySite = new Map();
+      days.forEach(iso => (dayReport(iso, "all").wards||[]).forEach(w => { if (!bySite.has(w.siteName||"")) bySite.set(w.siteName||"", []); bySite.get(w.siteName||"").push(...(w.lines||[])); }));
+      [...bySite.entries()].forEach(([nm, ls]) => { if (!ls.length) return; const sv = valueOfLines(ls); rows.push([(nm||"Site") + " value","","","","","","","","","","",sv.total, sv.missing ? sv.missing + " not valued" : ""]); });
+      const tv = valueOfLines(days.flatMap(iso => valueLinesOfWards(dayReport(iso, "all").wards)));
+      rows.push(["Total value","","","","","","","","","","",tv.total, tv.missing ? tv.missing + " not valued" : ""]);
+    }
     const ws = X.utils.aoa_to_sheet(rows);
-    ws["!cols"] = [{wch:12},{wch:14},{wch:22},{wch:14},{wch:34},{wch:10},{wch:8},{wch:22},{wch:16},{wch:16}];
+    ws["!cols"] = [{wch:12},{wch:14},{wch:22},{wch:14},{wch:34},{wch:10},{wch:8},{wch:22},{wch:16},{wch:16},{wch:16},{wch:12},{wch:16}];
     const wb = X.utils.book_new();
     X.utils.book_append_sheet(wb, ws, "Delivered fluids");
     const out = X.write(wb, {bookType:"xlsx", type:"array"});
@@ -3504,8 +3593,13 @@ function applyRemoteTick(row){
   shareRemoteAt.ticks[key] = row.updated_at;
   if (!S.trolley[day]) S.trolley[day] = {};
   const tkey = tickKey(day, wid, cid);
-  if (row.ticked) S.trolley[day][tkey] = true;
-  else delete S.trolley[day][tkey];
+  if (row.ticked){
+    if (!S.trolley[day][tkey] && day===zonedNow().iso) snapshotLinePrice(findRoundLine(day, wid, cid), codeById(cid));
+    S.trolley[day][tkey] = true;
+  } else {
+    if (S.trolley[day][tkey] && day===zonedNow().iso) clearLinePrice(findRoundLine(day, wid, cid));
+    delete S.trolley[day][tkey];
+  }
   return true;
 }
 function applyRemoteLine(row){
@@ -4657,9 +4751,10 @@ function renderInner(opts){
   else if (page==="closeouts") view.innerHTML = renderCloseoutHistory(z);
   else if (page==="spotcheck") view.innerHTML = renderSpotCheck(z);
   else if (page==="sales") view.innerHTML = renderSales(z);
+  else if (page==="prices") view.innerHTML = renderPrices();
   else if (page==="quickload") view.innerHTML = renderQuickLoad(z);
   else view.innerHTML = renderRoundList(z);
-  const navPage = (page==="round-ward") ? "round" : (page==="quickload") ? "trolleys" : (page==="history"||page==="setup"||page==="report"||page==="closeouts"||page==="spotcheck"||page==="sales") ? (page==="sales" ? "trolleys" : "more") : page;
+  const navPage = (page==="round-ward") ? "round" : (page==="quickload") ? "trolleys" : (page==="history"||page==="setup"||page==="report"||page==="closeouts"||page==="spotcheck"||page==="sales"||page==="prices") ? (page==="sales" ? "trolleys" : "more") : page;
   document.querySelectorAll("nav.tabbar a").forEach(a => a.classList.toggle("on", a.dataset.nav===navPage));
   const pin = () => window.scrollTo(0, y);
   pin();
@@ -4694,7 +4789,7 @@ function renderSiteToggle(){
 
 function renderBar(z){
   const bar = document.getElementById("appbar");
-  const back = !viewOnlyMode() && (route.page==="round-ward" || route.page==="setup" || route.page==="history" || route.page==="report" || route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales" || route.page==="quickload");
+  const back = !viewOnlyMode() && (route.page==="round-ward" || route.page==="setup" || route.page==="history" || route.page==="report" || route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales" || route.page==="quickload" || route.page==="prices");
   let title = "Fluid Run";
   let sub = shortDate(z.iso);
   if (route.page==="round-ward"){
@@ -4710,6 +4805,7 @@ function renderBar(z){
   else if (route.page==="more") title = "More";
   else if (route.page==="closeouts") title = route.day ? "Close-out "+shortDate(route.day) : "Close-out history";
   else if (route.page==="spotcheck") title = "Spot-check";
+  else if (route.page==="prices") title = "Prices";
   else if (route.page==="sales") title = "Sales data";
   else if (route.page==="quickload") title = "Quick load";
   let extra = "";
@@ -4849,6 +4945,7 @@ function addSuggested(wid, cid, qty, unit){
   if (ln) ln.classList.add("pulse");
   const c = codeById(cid);
   toast("Added " + (c ? displayCode(c) : "") + (q==null?"":" · "+q+" "+u));
+  maybeSlushWarnOnAdd(wid, cid);
 }
 
 let quickLoadDraft = null;
@@ -5238,7 +5335,7 @@ function renderRoundWard(z){
       </div>
       ${tickBtn}${endBtn}`;
     return `<div class="line${carried?" carried":""}${sug?" suggested":""}" data-cid="${esc(c.id)}">
-      <div class="grow"><div class="code">${esc(displayCodeLabel(c))} ${kclBadge(c)}${sug?` <span class="chip sug">Suggested</span>`:""}</div>
+      <div class="grow"><div class="code">${esc(displayCodeLabel(c))} ${kclBadge(c)}${sug?` <span class="chip sug">Suggested</span>`:""}${slushChip(l, c)}</div>
         <div class="muted">${esc(meta||u)}${note}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}${varChip(lineVariance(w.id, l, z.iso), "ward")}</div>
       ${carried||sug?`<div class="carried-acts sug-acts">${acts}</div>`:acts}
     </div>`;
@@ -6172,7 +6269,7 @@ function renderTrolleyTickRow(z, wid, l, withClear){
   return `<div class="tickwrap">
     <button type="button" class="tickrow ${on?"done":"open"}${sug?" suggested":""}" data-act="tick" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">
       <span class="tick" aria-hidden="true">${on?"✓":""}</span>
-      <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}${sug?` <span class="chip sug">Suggested</span>`:""}${dayTag?` <span class="chip fromday">${esc(dayTag)}</span>`:""}
+      <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}${sug?` <span class="chip sug">Suggested</span>`:""}${dayTag?` <span class="chip fromday">${esc(dayTag)}</span>`:""}${slushChip(l, c)}
         <div class="muted">${esc(q)}${c.note?" · "+esc(c.note):""}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
     </button>
     ${stepper}${notNeeded}${clear}
@@ -6227,6 +6324,292 @@ function renderTrolleys(z){
   return chips + `<div class="card"><h2>Trolleys</h2>${note}${ql}${body}${renderTrolleysMoreOptions(z, groups)}</div>` + extras + brandFoot();
 }
 
+
+
+/* ===== v1.11.0 prices, values and the Slush approval gate ===== */
+function loadPrices(){
+  try{
+    const raw = localStorage.getItem(PRICE_STORE_KEY);
+    const p = raw ? JSON.parse(raw) : null;
+    if (p && p.byKey && typeof p.byKey==="object") return p;
+  }catch(e){}
+  return {byKey:{}, updatedAt:null};
+}
+function savePrices(){
+  PRICES.updatedAt = new Date().toISOString();
+  try{ localStorage.setItem(PRICE_STORE_KEY, JSON.stringify(PRICES)); }catch(e){}
+}
+function priceKey(code){
+  /* Same matching as the catalogue (AHB/AHF/AHK prefix and a trailing A ignored); a trailing K is
+     also ignored so a list code like 2B7231K matches catalogue 2B7231. */
+  const c = String(code||"").trim();
+  if (!c) return "";
+  return bareProductCode(c).replace(/K$/, "");
+}
+function pricesOn(){ return Object.keys((PRICES && PRICES.byKey)||{}).length>0; }
+function priceRecord(key){ return key ? ((PRICES && PRICES.byKey)||{})[key] || null : null; }
+function priceOfCode(c){
+  if (!c || c.tickOnly || !c.code) return null;
+  const r = priceRecord(priceKey(c.code));
+  const n = r ? Number(r.price) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+function priceTier(p){
+  if (p==null || !Number.isFinite(p)) return null;
+  return p>=PRICE_TIER_HIGH ? "high" : p>=PRICE_TIER_MID ? "mid" : "other";
+}
+function tierLabel(t){ return t==="high" ? "High" : t==="mid" ? "Mid" : t==="other" ? "Other" : ""; }
+function round2(n){ return Math.round(n*100)/100; }
+function formatAud(n){
+  if (n==null || !Number.isFinite(n)) return "";
+  return "$" + n.toLocaleString("en-AU", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function priceGroupTier(heading){
+  const h = String(heading||"").toLowerCase();
+  if (/high/.test(h)) return "high";
+  if (/\bmid/.test(h)) return "mid";
+  if (/other|low/.test(h)) return "other";
+  return null;
+}
+function tierOfRecord(r){
+  if (!r) return null;
+  if (r.group==="high" || r.group==="mid" || r.group==="other") return r.group;
+  const n = Number(r.price);
+  return Number.isFinite(n) ? priceTier(n) : null;
+}
+function tierOfCode(c){
+  if (!c || c.tickOnly || !c.code) return null;
+  return tierOfRecord(priceRecord(priceKey(c.code)));
+}
+function priceChip(p, tier){
+  if (p==null) return `<span class="pchip none">no price</span>`;
+  const t = tier || priceTier(p);
+  return `<span class="pchip ${t}">${esc(formatAud(p))} · ${esc(tierLabel(t))}</span>`;
+}
+function tierRuleText(){
+  return "Tier follows the price list’s groups: Highest cost = High, Mid range = Mid, Other notable or Common low cost = Other. A price with no group uses High = " + formatAud(PRICE_TIER_HIGH) + " or more, Mid = " + formatAud(PRICE_TIER_MID) + " to under " + formatAud(PRICE_TIER_HIGH) + ", Other = under " + formatAud(PRICE_TIER_MID) + ". Prices are per box (carton), as given, GST not added or removed.";
+}
+function parsePriceList(text){
+  /* One fluid per line: code | name | price (a markdown table row is fine). A "## ..." heading
+     sets the group (tier) for the lines under it. */
+  const rows = [], skipped = [];
+  let group = null;
+  String(text||"").split(/\r?\n/).forEach(raw => {
+    const line = raw.trim();
+    if (!line) return;
+    if (/^#/.test(line)){ group = priceGroupTier(line.replace(/^#+/, "")); return; }
+    let parts = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(x => x.trim());
+    if (parts.length<2) parts = line.split(/\t/).map(x => x.trim());
+    if (parts.length<2) return;
+    const code = parts[0].replace(/\s+/g, "").toUpperCase();
+    const priceTxt = parts[parts.length-1].replace(/AUD/i, "").replace(/[$,\s]/g, "");
+    if (!/^[A-Z0-9]{3,12}$/.test(code) || !/^\d+(\.\d+)?$/.test(priceTxt)){ skipped.push(line); return; }
+    rows.push({code, name: parts.length>2 ? parts.slice(1, -1).join(" | ") : "", price: round2(Number(priceTxt)), group});
+  });
+  return {rows, skipped};
+}
+function importPriceList(text, replace){
+  const parsed = parsePriceList(text);
+  if (!parsed.rows.length) return {count:0, skipped:parsed.skipped.length, unmatched:[]};
+  const byKey = replace ? {} : Object.assign({}, PRICES.byKey||{});
+  parsed.rows.forEach(r => {
+    const fix = PRICE_CODE_FIXES.find(f => priceKey(f.code)===priceKey(r.code) && f.product.test(r.name||""));
+    const key = fix ? fix.key : priceKey(r.code);
+    if (key) byKey[key] = {code:r.code, name:r.name, price:r.price, group:r.group||null, note: fix ? fix.note : ""};
+  });
+  PRICES.byKey = byKey;
+  savePrices();
+  return {count:parsed.rows.length, skipped:parsed.skipped.length, unmatched:unmatchedPriceRows()};
+}
+function setPrice(key, value){
+  if (!key) return;
+  const v = String(value==null ? "" : value).replace(/[$,\s]/g, "");
+  if (!PRICES.byKey) PRICES.byKey = {};
+  if (v===""){ delete PRICES.byKey[key]; savePrices(); return; }
+  const n = Number(v);
+  if (!Number.isFinite(n) || n<0) return;
+  const cur = PRICES.byKey[key] || {};
+  const g = priceCatalogue().find(x => x.key===key);
+  PRICES.byKey[key] = {code: cur.code || (g && g.codes[0]) || key, name: cur.name || (g && g.name) || "", price: round2(n), group: cur.group || null, note: cur.note || ""};
+  savePrices();
+}
+function priceCatalogue(){
+  const map = new Map();
+  (S.codes||[]).forEach(c => {
+    if (!c || c.tickOnly || !c.code) return;
+    if (c.siteId===SITE_PRABIN && !prabinAreaOn()) return;
+    const key = priceKey(c.code);
+    if (!key) return;
+    if (!map.has(key)) map.set(key, {key, codes:new Set(), name:"", note:"", sites:new Set(), packs:new Set()});
+    const g = map.get(key);
+    g.codes.add(displayCode(c));
+    if (!g.name && c.name) g.name = c.name;
+    if (!g.note && c.note) g.note = c.note;
+    const site = siteById(c.siteId);
+    if (site) g.sites.add(site.name);
+    const pk = packSize(c);
+    if (pk) g.packs.add(pk);
+  });
+  return [...map.values()].map(g => {
+    const r = priceRecord(g.key);
+    const n = r ? Number(r.price) : NaN;
+    return {key:g.key, codes:[...g.codes], name:g.name, note:g.note, listName:(r && r.name) || "", listNote:(r && r.note) || "", tier: tierOfRecord(r), sites:[...g.sites], packs:[...g.packs], price: Number.isFinite(n) ? n : null};
+  }).sort((a,b) => String(a.key).localeCompare(String(b.key), undefined, {numeric:true}));
+}
+function unmatchedPriceRows(){
+  const keys = new Set(priceCatalogue().map(g => g.key));
+  return Object.keys((PRICES && PRICES.byKey)||{}).filter(k => !keys.has(k)).map(k => Object.assign({key:k}, PRICES.byKey[k]));
+}
+function findRoundLine(day, wid, cid){
+  const e = S.rounds && S.rounds[day] && S.rounds[day].wards && S.rounds[day].wards[wid];
+  return ((e && e.lines)||[]).find(l => l.codeId===cid) || null;
+}
+function snapshotLinePrice(line, c){
+  /* Taken once, when the line is ticked as delivered, and only while prices are loaded. */
+  if (!line || line.priceSnap || !pricesOn()) return;
+  const p = priceOfCode(c);
+  line.priceSnap = {box: p, pack: p!=null ? (packSize(c)||null) : null, at: new Date().toISOString()};
+}
+function clearLinePrice(line){ if (line) delete line.priceSnap; }
+function lineValue(l){
+  /* Quantity rules: no number = 1 box, a bare number = boxes, a number with EA = single packets.
+     EA is valued at box price / units per box only where the box size was known at delivery. */
+  const snap = l && l.priceSnap;
+  if (!snap) return {v:null, kind:"unvalued", text:"not valued"};
+  if (snap.box==null) return {v:null, kind:"noprice", text:"no price"};
+  const n = qtyNum(l.qty);
+  const q = n==null ? 1 : n;
+  if (lineUnit(l)==="ea"){
+    if (!snap.pack) return {v:null, kind:"ea", text:"EA, not valued"};
+    const v = round2(q * snap.box / snap.pack);
+    return {v, kind:"ok", text:formatAud(v)};
+  }
+  const v = round2(q * snap.box);
+  return {v, kind:"ok", text:formatAud(v)};
+}
+function valueOfLines(lines){
+  const out = {total:0, ok:0, missing:0};
+  (lines||[]).forEach(l => {
+    const r = lineValue(l);
+    if (r.kind==="ok"){ out.total = round2(out.total + r.v); out.ok++; }
+    else out.missing++;
+  });
+  return out;
+}
+function formatValueSum(sum){
+  if (!sum) return "";
+  if (!sum.ok && sum.missing) return "not valued";
+  const base = formatAud(sum.total||0);
+  return sum.missing ? base + " (+" + sum.missing + " not valued)" : base;
+}
+function valuesOn(){
+  if (pricesOn()) return true;
+  return Object.values(S.rounds||{}).some(r => Object.values((r && r.wards)||{}).some(e => ((e && e.lines)||[]).some(l => l && l.priceSnap)));
+}
+function valueLinesOfWards(wards){ return (wards||[]).flatMap(w => w.lines||[]); }
+function isSlushCode(c){
+  if (!c) return false;
+  if (c.code && priceKey(c.code)===SLUSH_PRICE_KEY) return true;
+  return !!c.tickOnly && /\bslush\b/i.test(c.name||"");
+}
+function slushNeedsApproval(line, c){ return isSlushCode(c) && !(line && line.slushOk); }
+function slushChip(line, c){
+  if (!isSlushCode(c)) return "";
+  return line && line.slushOk ? ` <span class="chip slush ok">Slush approved</span>` : ` <span class="chip slush">Slush · needs approval</span>`;
+}
+function openSlushDialog(day, wid, cid, mode, onApproved){
+  const dlg = document.getElementById("dlg");
+  if (!dlg) return;
+  const line = findRoundLine(day, wid, cid);
+  const steps = SLUSH_STEPS.map(t => `<li>${esc(t)}</li>`).join("");
+  const lead = mode==="deliver"
+    ? "This Slush Solution can’t be ticked as delivered until it has been approved through the Commercial Team."
+    : "Slush Solution was added to this run. Do not supply it unless it has been approved through the Commercial Team.";
+  dlg.innerHTML = `<h2 id="dlgTitle">Slush Solution — approval needed</h2>
+    <p class="muted">${esc(lead)}</p>
+    <ol class="slush-steps">${steps}</ol>
+    <p class="muted"><b>Do not process Slush requests not approved through the Commercial Team process.</b></p>
+    <label class="slush-ok"><input type="checkbox" id="slush-ok-box" ${line && line.slushOk ? "checked" : ""}> Approved through the Commercial Team (signed request form, approval received)</label>
+    <div class="btnrow">
+      <button type="button" class="btn primary" data-dlg="slush-ok" ${line && line.slushOk ? "" : "disabled"}>${mode==="deliver" ? "Approved — deliver" : "Approved"}</button>
+      <button type="button" class="btn" data-dlg="slush-later">Not approved yet</button>
+    </div>`;
+  const box = dlg.querySelector("#slush-ok-box");
+  const ok = dlg.querySelector("[data-dlg=slush-ok]");
+  box.onchange = () => { ok.disabled = !box.checked; };
+  const close = () => { dlg.close(); dlg.innerHTML = ""; };
+  dlg.querySelector("[data-dlg=slush-later]").onclick = () => { close(); if (mode==="deliver") toast("Slush not delivered — needs Commercial Team approval"); };
+  ok.onclick = () => {
+    if (!box.checked) return;
+    const ln = findRoundLine(day, wid, cid);
+    if (ln){ ln.slushOk = {at: new Date().toISOString(), by: staffName()||""}; save(); }
+    close();
+    if (typeof onApproved==="function") onApproved();
+    else renderStay();
+  };
+  if (!dlg.open) dlg.showModal();
+}
+function maybeSlushWarnOnAdd(wid, cid){
+  const day = zonedNow().iso;
+  const c = codeById(cid);
+  if (!isSlushCode(c)) return;
+  const line = findRoundLine(day, wid, cid);
+  if (line && line.slushOk) return;
+  openSlushDialog(day, wid, cid, "added");
+}
+function renderPrices(){
+  const cat = priceCatalogue();
+  const q = priceQuery.trim().toLowerCase();
+  const n = Object.keys(PRICES.byKey||{}).length;
+  const rows = cat.map(g => {
+    const nm = (g.codes.join(" ") + " " + g.key + " " + (g.name||"") + " " + (g.note||"") + " " + (g.listName||"")).toLowerCase();
+    const meta = [g.name, g.sites.join(" & "), g.packs.length ? g.packs.join("/") + " per box" : "box size unknown"].filter(Boolean).join(" · ");
+    const listNm = (g.listName && g.listName.toLowerCase()!==String(g.name||"").toLowerCase() ? `<div class="muted">Price list: ${esc(g.listName)}</div>` : "") + (g.listNote ? `<div class="muted">${esc(g.listNote)}</div>` : "");
+    return `<div class="price-row" data-name="${esc(nm)}"${q && !nm.includes(q) ? ' style="display:none"' : ""}>
+      <div class="grow"><div class="code">${esc(g.codes.join(" / "))}${isSlushCode({code:g.codes[0]}) ? ' <span class="chip slush">Slush · approval needed</span>' : ""}</div><div class="muted">${esc(meta)}</div>${listNm}</div>
+      ${priceChip(g.price, g.tier)}
+    </div>`;
+  }).join("");
+  const un = unmatchedPriceRows();
+  const unBlock = un.length ? `<div class="card"><h2>Prices not in the Fluid Run catalogue</h2>
+      <p class="muted">These codes are in the price list but not in the app’s fluids, so nothing is valued with them.</p>
+      ${un.map(r => `<div class="price-row" data-name="${esc((r.code+" "+(r.name||"")).toLowerCase())}"><div class="grow"><div class="code">${esc(r.code||r.key)}</div><div class="muted">${esc(r.name||"")}</div></div>${priceChip(Number(r.price), tierOfRecord(r))}</div>`).join("")}
+    </div>` : "";
+  const status = n
+    ? `${n} price${n===1?"":"s"} on this phone${PRICES.updatedAt ? " · updated " + esc(formatStockSavedAt(PRICES.updatedAt).replace(/^Last saved /, "")) : ""}.`
+    : `No prices on this phone yet. Import a price list in Setup › Prices.`;
+  return `<div class="card">
+      <h2>Price lookup</h2>
+      <p class="muted">${status} Price per box (AUD). ${esc(tierRuleText())}</p>
+      <div class="sx-searchwrap"><input class="search" id="price-q" data-act="price-q" placeholder="Search code or name" type="search" autocomplete="off" value="${esc(priceQuery)}" aria-label="Search prices"></div>
+      <div id="price-list">${rows || '<div class="muted">No fluids yet.</div>'}</div>
+      <p class="muted sx-nomatch" id="price-nomatch" hidden>No match</p>
+    </div>
+    ${unBlock}
+    <div class="btnrow"><a class="btn" href="#setup" data-scroll="setup-prices" style="text-decoration:none;display:inline-flex;align-items:center">Edit prices in Setup</a></div>
+    ${brandFoot()}`;
+}
+function renderSetupPrices(){
+  const cat = priceCatalogue();
+  const n = Object.keys(PRICES.byKey||{}).length;
+  const un = unmatchedPriceRows();
+  const edits = cat.map(g => `<div class="price-edit">
+      <div class="grow"><div class="code">${esc(g.codes.join(" / "))}</div><div class="muted">${esc(g.name||"")}</div></div>
+      <input class="search" style="margin:0" type="number" min="0" step="0.01" inputmode="decimal" data-act="price-edit" data-key="${esc(g.key)}" value="${g.price==null ? "" : esc(String(g.price))}" placeholder="no price" aria-label="Price per box for ${esc(g.codes[0]||g.key)}">
+    </div>`).join("");
+  return `<div class="card" id="setup-prices"><h2>Prices (this phone only)</h2>
+      <p class="muted">The app has no prices built in. Paste a price list — one fluid per line as <b>code | name | price</b> (a table from the price-list file is fine; its headings set the tier) — then tap Replace all prices or Add / update. Prices stay on this phone: they are not shared, synced or published. A delivered line keeps the price it was delivered at, so editing a price later does not change recorded values. Price is per box. ${esc(tierRuleText())}</p>
+      <p class="muted"><b>${n ? n + " price" + (n===1?"":"s") + " on this phone" : "No prices on this phone yet"}</b>${un.length ? " · " + un.length + " not in the catalogue (" + esc(un.map(r => r.code||r.key).join(", ")) + ")" : ""}</p>
+      <textarea id="price-paste" class="notesbox" rows="5" placeholder="CODE | Fluid name | price per box"></textarea>
+      <div class="btnrow">
+        <button type="button" class="btn primary" data-act="prices-replace">Replace all prices</button>
+        <button type="button" class="btn" data-act="prices-merge">Add / update</button>
+        <a class="btn" href="#prices" style="text-decoration:none;display:inline-flex;align-items:center">Price lookup</a>
+        ${n ? `<button type="button" class="btn ghost danger" data-act="prices-clear">Clear prices</button>` : ""}
+      </div>
+      <details class="sx-more"><summary>Edit prices one by one (${cat.length} fluids)</summary>${edits}</details>
+    </div>`;
+}
 
 function stockUnit(u){ return u==="ea" ? "ea" : "box"; }
 function stockCodes(siteId){
@@ -7071,6 +7454,7 @@ function renderMore(z){
       <a class="btn" href="#history" style="text-decoration:none;display:inline-flex;align-items:center" data-scroll="weekly-copy">Weekly copy</a>
       <a class="btn" href="#closeouts" style="text-decoration:none;display:inline-flex;align-items:center">Close-out history</a>
       <a class="btn" href="#spotcheck" style="text-decoration:none;display:inline-flex;align-items:center">Spot-check</a>
+      <a class="btn" href="#prices" style="text-decoration:none;display:inline-flex;align-items:center">Price lookup</a>
       <a class="btn" href="#setup" style="text-decoration:none;display:inline-flex;align-items:center">Setup</a>
     </div>
     ${route.page==="more" ? `<p class="muted" style="margin:12px 0 0">Open Setup to edit wards, codes and the backup.</p>` : ""}
@@ -7183,6 +7567,7 @@ function renderReport(z){
       </div>
       ${body}
       <div class="rpt-total"><span>Week total</span><span>${esc((layout==="grid") ? (formatRecorded(recordedWeekBag(monday)) || "0") : formatSpend(weekBag))}</span></div>
+      ${valuesOn() ? `<div class="rpt-valsub"><span>Week value</span><span>${esc(formatValueSum(weekValueSum(monday)))}</span></div>` : ""}
     </div>
     ${brandFoot()}
   `;
@@ -7222,7 +7607,7 @@ function renderSetup(){
         <input class="search" style="margin:0" type="number" min="0" inputmode="numeric" data-act="code-par" data-id="${esc(c.id)}" value="${esc(c.par||0)}"></div>
       ${c.tickOnly?"":`<div style="width:88px"><label class="muted">Each/box</label>
         <input class="search" style="margin:0" type="number" min="0" inputmode="numeric" data-act="code-pack" data-id="${esc(c.id)}" value="${esc(c.eachPerBox||packSize(c)||"")}" placeholder="e.g. 12"></div>`}
-      ${c.kcl?'<span class="chip kcl">KCl</span>':''}${c.note?`<span class="shelfnote">${esc(c.note)}</span>`:""}
+      ${c.kcl?'<span class="chip kcl">KCl</span>':''}${c.note?`<span class="shelfnote">${esc(c.note)}</span>`:""}${c.tickOnly?"":priceChip(priceOfCode(c), tierOfCode(c))}
     </div>`;
   }).join("");
   const siteRows = visibleSites().filter(x => x.id!==SITE_PRABIN).map(x => `<div class="setup-item">
@@ -7267,6 +7652,7 @@ function renderSetup(){
       ${codeRows}
       <div class="btnrow"><button class="btn" data-act="code-add">Add code</button></div>
     </div>
+    ${renderSetupPrices()}
     <div class="card"><h2>Tap feedback</h2>
       <p class="muted">Short haptic on taps and successful scans. A soft tick sound is optional and off unless you turn it on.</p>
       <div class="btnrow">
@@ -7316,6 +7702,7 @@ function addCodeToWard(wid, cid){
   const keepSearch = route.page==="round-ward";
   fluidQuery = "";
   save(); renderStay(); shareKick();
+  maybeSlushWarnOnAdd(wid, cid);
   const ln = document.querySelector('.line[data-cid="' + (window.CSS && CSS.escape ? CSS.escape(cid) : cid) + '"]');
   if (ln) ln.classList.add("pulse");
   if (keepSearch){
@@ -7399,13 +7786,19 @@ function markLineEntered(wid, cid){
 }
 function tickItem(wid, cid){
   if (!confirmLiveChange(siteOfWard(wid))) return;
-  confirmSuggestedLine(wid, cid);
   const day = zonedNow().iso;
+  const c0 = codeById(cid);
+  const wasOn = !!(S.trolley[day] && S.trolley[day][tickKey(day, wid, cid)]);
+  if (!wasOn && slushNeedsApproval(findRoundLine(day, wid, cid), c0)){
+    openSlushDialog(day, wid, cid, "deliver", () => tickItem(wid, cid));
+    return;
+  }
+  confirmSuggestedLine(wid, cid);
   if (!S.trolley[day]) S.trolley[day] = {};
   const key = tickKey(day, wid, cid);
   S.trolley[day][key] = !S.trolley[day][key];
-  if (S.trolley[day][key]){ sfx("tick"); buzz(8); }
-  else delete S.trolley[day][key];
+  if (S.trolley[day][key]){ sfx("tick"); buzz(8); snapshotLinePrice(findRoundLine(day, wid, cid), c0); }
+  else { delete S.trolley[day][key]; clearLinePrice(findRoundLine(day, wid, cid)); }
   syncCodeStockFromOnHand();
   shareTouchTick(day, wid, cid);
   save(); renderStay(); shareKick();
@@ -7420,13 +7813,17 @@ function toggleWardDelivered(wid){
   if (!today.length) return;
   if (!S.trolley[day]) S.trolley[day] = {};
   const all = today.every(l => isDeliveryTicked(day, wid, l.codeId));
+  let heldSlush = 0;
   today.forEach(l => {
-    if (!all) confirmSuggestedLine(wid, l.codeId);
     const key = tickKey(day, wid, l.codeId);
-    if (all) delete S.trolley[day][key];
-    else S.trolley[day][key] = true;
+    const raw = findRoundLine(day, wid, l.codeId);
+    if (!all && !S.trolley[day][key] && slushNeedsApproval(raw, codeById(l.codeId))){ heldSlush++; return; }
+    if (!all) confirmSuggestedLine(wid, l.codeId);
+    if (all){ delete S.trolley[day][key]; clearLinePrice(raw); }
+    else { if (!S.trolley[day][key]) snapshotLinePrice(raw, codeById(l.codeId)); S.trolley[day][key] = true; }
     shareTouchTick(day, wid, l.codeId);
   });
+  if (heldSlush) toast("Slush not delivered — needs Commercial Team approval");
   if (!all){ sfx("tick"); buzz(8); }
   syncCodeStockFromOnHand();
   save(); renderStay(); shareKick();
@@ -8107,6 +8504,19 @@ document.addEventListener("click", (ev) => {
   if (act==="remove-line") removeLine(b.dataset.wid, b.dataset.cid);
   if (act==="mark") markWard(b.dataset.wid, b.dataset.status);
   if (act==="tick") tickItem(b.dataset.wid, b.dataset.cid);
+  if (act==="prices-replace" || act==="prices-merge"){
+    const ta = document.getElementById("price-paste");
+    const txt = ta ? ta.value : "";
+    const res = importPriceList(txt, act==="prices-replace");
+    if (!res.count){ toast("No prices found — use code | name | price, one per line"); return; }
+    toast((act==="prices-replace" ? "Replaced with " : "Updated ") + res.count + " price" + (res.count===1?"":"s") + (res.unmatched.length ? " · " + res.unmatched.length + " not in the catalogue" : ""));
+    renderStay();
+    return;
+  }
+  if (act==="prices-clear"){
+    if (!window.confirm("Clear all prices on this phone? Values already recorded on delivered lines are kept.")) return;
+    PRICES.byKey = {}; savePrices(); toast("Prices cleared"); renderStay(); return;
+  }
   if (act==="carry-over"){ beginCarryOver(b.dataset.wid, z.iso); return; }
   if (act==="transfer-unticked"){ beginTransferUnticked(b.dataset.wid, z.iso); return; }
   if (act==="transfer-one"){ beginTransferOne(b.dataset.wid, b.dataset.cid, z.iso); return; }
@@ -8368,6 +8778,10 @@ document.addEventListener("change", (ev) => {
     setCodePar(c, t.value);
     renderSoon();
   }
+  if (act==="price-edit"){
+    setPrice(t.dataset.key, t.value);
+    toast(t.value==="" ? "Price removed" : "Price saved");
+  }
   if (act==="site-name"){
     renderSoon();
   }
@@ -8385,6 +8799,18 @@ document.addEventListener("input", (ev) => {
   const t = ev.target;
   const act = t.dataset && t.dataset.act;
   if (!act) return;
+  if (act==="price-q"){
+    priceQuery = t.value;
+    const q = t.value.trim().toLowerCase();
+    let vis = 0;
+    document.querySelectorAll("#price-list .price-row").forEach(row => {
+      const on = !q || (row.dataset.name||"").includes(q);
+      row.style.display = on ? "" : "none";
+      if (on) vis++;
+    });
+    const nm = document.getElementById("price-nomatch");
+    if (nm) nm.hidden = !(q && !vis);
+  }
   if (act==="filter-stock"){
     stockQuery = t.value;
     const q = t.value.trim().toLowerCase();
@@ -8615,7 +9041,7 @@ if (historyImportSpec()){
 } else render();
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
