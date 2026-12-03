@@ -537,10 +537,38 @@ h3{margin:10px 0 6px}
 /* v1.5.0 history print and Excel */
 .rpt-flag{font-size:.68rem;font-weight:700;margin-left:8px;white-space:nowrap}
 .pchip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:800;white-space:nowrap;background:var(--chip);color:var(--muted)}
-.pchip.high{background:var(--red-s);color:var(--red)}
-.pchip.mid{background:var(--amber-s);color:#9a5300}
-.pchip.other{background:var(--teal-s);color:var(--teal-d)}
+.pchip.high{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.pchip.mid{background:#ffedd5;color:#9a3412;border:1px solid #fdba74}
+.pchip.notable{background:#fef9c3;color:#854d0e;border:1px solid #facc15}
+.pchip.low{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.pchip.other{background:var(--chip);color:var(--muted);border:1px solid var(--line)}
 .pchip.none{background:#fff;border:1px dashed var(--line);color:var(--muted);font-weight:700}
+.price-band{border-radius:14px;margin-bottom:10px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.price-band-h{padding:10px 12px;font-weight:800;font-size:.92rem;letter-spacing:.01em}
+.price-band-h .n{font-weight:650;font-size:.78rem;margin-left:6px}
+.price-band .price-row{padding-left:12px;padding-right:12px}
+.price-band.high{border-color:#fecaca}
+.price-band.high .price-band-h{background:#fee2e2;color:#991b1b}
+.price-band.mid{border-color:#fdba74}
+.price-band.mid .price-band-h{background:#ffedd5;color:#9a3412}
+.price-band.notable{border-color:#facc15}
+.price-band.notable .price-band-h{background:#fef9c3;color:#854d0e}
+.price-band.low{border-color:#86efac}
+.price-band.low .price-band-h{background:#dcfce7;color:#166534}
+.price-band.none .price-band-h,.price-band.other .price-band-h{background:var(--chip);color:var(--ink)}
+.price-flag{display:inline-block;margin:4px 6px 0 0;padding:3px 8px;border-radius:8px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:.72rem;font-weight:700;line-height:1.3}
+.pmini{display:block;font-size:.62rem;font-weight:800;margin-top:2px;line-height:1.2;letter-spacing:0}
+.pmini.high{color:#991b1b}
+.pmini.mid{color:#9a3412}
+.pmini.notable{color:#854d0e}
+.pmini.low{color:#166534}
+.pmini.other{color:var(--muted)}
+.pmini.none{color:var(--muted);font-weight:700}
+.codebtn.tier-high{box-shadow:inset 3px 0 0 #dc2626}
+.codebtn.tier-mid{box-shadow:inset 3px 0 0 #ea580c}
+.codebtn.tier-notable{box-shadow:inset 3px 0 0 #ca8a04}
+.codebtn.tier-low{box-shadow:inset 3px 0 0 #16a34a}
+.line .pchip{margin-top:4px}
 .rpt-val{font-size:.7rem;font-weight:800;margin-left:8px;white-space:nowrap;color:var(--teal-d)}
 .rpt-val.unvalued,.rpt-val.noprice,.rpt-val.ea{color:var(--muted);font-weight:700}
 .rpt-valsub{display:flex;justify-content:space-between;gap:8px;color:var(--teal-d);font-size:.75rem;font-weight:800;padding:2px 0 0}
@@ -644,27 +672,30 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.11.0";
+const VERSION = "1.11.1";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
 const SITE_POW = "s-pow";
 const SITE_CH = "s-childrens";
-/* ===== v1.11.0 prices (kept on this phone only) =====
+/* ===== v1.11.1 prices (kept on this phone only) =====
    The app ships with no prices. Paste a price list in Setup > Prices; it is saved in this browser
    only (PRICE_STORE_KEY) and is never sent to the shared records or included in any upload.
    A delivered line keeps the price it was delivered at (line.priceSnap), so editing a price later
-   does not change values already recorded. Price is per box. */
+   does not change values already recorded. Price is per box.
+   Tiers follow the list headings in four bands: Highest cost, Mid range, Other notable,
+   Common low cost. Other notable and Common low cost are not merged. */
 const PRICE_STORE_KEY = "ward-run-prices-v1";
-/* Tier: the group the price list puts a fluid in (Highest cost = High, Mid range = Mid,
-   Other notable / Common low cost = Other). A price with no group uses these cut-offs. */
+/* Fallback only when a price has no heading. Notable vs low cannot be told from the dollar
+   amount (the bands overlap), so an ungrouped price under Mid is treated as Low. */
 const PRICE_TIER_HIGH = 500;  /* AUD per box: at or above = High */
-const PRICE_TIER_MID = 200;   /* at or above = Mid; below = Other */
+const PRICE_TIER_MID = 200;   /* at or above = Mid; below = Low */
 /* Prices are used as given: per carton (box), GST neither added nor removed. */
-/* The list repeats AHB0944A for the heparin 1000 IU in 500 mL line. By product that is
-   AHB0953A (catalogue 0953), so that line is mapped by product until the code is confirmed. */
-const PRICE_CODE_FIXES = [
-  {code:"AHB0944A", product:/\b1000\s*IU\b.*\b500\s*mL/i, key:"0953", note:"listed as AHB0944A; mapped by product to AHB0953A"}
+/* AHB0944A is Heparin 2000 IU in 0.9% NaCl 1000 mL. The supplier list also has a second
+   AHB0944A line for Heparin 1000 IU in 500 mL; that line is left out (not mapped to AHB0953A)
+   until the code is confirmed. Only list lines that already match a catalogue fluid are stored. */
+const PRICE_CODE_SKIPS = [
+  {code:"AHB0944A", product:/\b1000\s*IU\b.*\b500\s*mL/i}
 ];
 const SLUSH_PRICE_KEY = "2B7231";
 const SLUSH_STEPS = [
@@ -4421,9 +4452,10 @@ function renderFluidPicker(w, used){
     const nm = fluidSearchText(c);
     const hide = q && !nm.includes(q);
     const dim = !isFluidUsedAt(sid, c.id);
+    const tier = (!c.tickOnly && c.code && pricesOn()) ? (tierOfCode(c) || "none") : "";
     return `<div class="codewrap${dim?" unused":""}" data-name="${esc(nm)}"${hide?' style="display:none"':""}>
-      <button type="button" class="codebtn${used.has(c.id)?" on":""}${c.kcl?" kcl":""}" data-act="add-code" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}">
-        <span class="ccode">${esc(displayCodeLabel(c))}</span>${sub}
+      <button type="button" class="codebtn${used.has(c.id)?" on":""}${c.kcl?" kcl":""}${tier?" tier-"+tier:""}" data-act="add-code" data-wid="${esc(w.id)}" data-cid="${esc(c.id)}">
+        <span class="ccode">${esc(displayCodeLabel(c))}</span>${sub}${catalogPriceMini(c)}
       </button>
       <button type="button" class="starbtn${on?" on":""}" data-act="star-fluid" data-cid="${esc(c.id)}" aria-label="${on?"Unstar":"Star"}">${on?"★":"☆"}</button>
       ${dim?bringBackBtn(sid, c.id):""}
@@ -6356,24 +6388,34 @@ function priceOfCode(c){
 }
 function priceTier(p){
   if (p==null || !Number.isFinite(p)) return null;
-  return p>=PRICE_TIER_HIGH ? "high" : p>=PRICE_TIER_MID ? "mid" : "other";
+  return p>=PRICE_TIER_HIGH ? "high" : p>=PRICE_TIER_MID ? "mid" : "low";
 }
-function tierLabel(t){ return t==="high" ? "High" : t==="mid" ? "Mid" : t==="other" ? "Other" : ""; }
+function tierLabel(t){
+  return t==="high" ? "Highest" : t==="mid" ? "Mid" : t==="notable" ? "Notable" : t==="low" ? "Low" : t==="other" ? "Other" : "";
+}
+const PRICE_BANDS = [
+  {id:"high", title:"Highest cost"},
+  {id:"mid", title:"Mid range"},
+  {id:"notable", title:"Other notable"},
+  {id:"low", title:"Common low cost"},
+  {id:"other", title:"Other (re-import the price list to split Notable and Low)"}
+];
 function round2(n){ return Math.round(n*100)/100; }
 function formatAud(n){
   if (n==null || !Number.isFinite(n)) return "";
   return "$" + n.toLocaleString("en-AU", {minimumFractionDigits:2, maximumFractionDigits:2});
 }
 function priceGroupTier(heading){
-  const h = String(heading||"").toLowerCase();
+  const h = String(heading||"").toLowerCase().replace(/:$/, "").trim();
   if (/high/.test(h)) return "high";
   if (/\bmid/.test(h)) return "mid";
-  if (/other|low/.test(h)) return "other";
+  if (/other|notable/.test(h)) return "notable";
+  if (/\blow/.test(h)) return "low";
   return null;
 }
 function tierOfRecord(r){
   if (!r) return null;
-  if (r.group==="high" || r.group==="mid" || r.group==="other") return r.group;
+  if (r.group==="high" || r.group==="mid" || r.group==="notable" || r.group==="low" || r.group==="other") return r.group;
   const n = Number(r.price);
   return Number.isFinite(n) ? priceTier(n) : null;
 }
@@ -6386,18 +6428,37 @@ function priceChip(p, tier){
   const t = tier || priceTier(p);
   return `<span class="pchip ${t}">${esc(formatAud(p))} · ${esc(tierLabel(t))}</span>`;
 }
+function catalogPriceChip(c){
+  if (!pricesOn() || !c || c.tickOnly || !c.code) return "";
+  return priceChip(priceOfCode(c), tierOfCode(c));
+}
+function catalogPriceMini(c){
+  if (!pricesOn() || !c || c.tickOnly || !c.code) return "";
+  const p = priceOfCode(c);
+  if (p==null) return `<span class="pmini none">no price</span>`;
+  const t = tierOfCode(c) || "";
+  return `<span class="pmini ${t}">${esc(formatAud(p))}</span>`;
+}
+function priceFlagList(r){
+  return (r && Array.isArray(r.flags)) ? r.flags.slice() : [];
+}
+function priceFlagHtml(flags){
+  return (flags||[]).map(f => `<span class="price-flag">${esc(f)}</span>`).join(" ");
+}
 function tierRuleText(){
-  return "Tier follows the price list’s groups: Highest cost = High, Mid range = Mid, Other notable or Common low cost = Other. A price with no group uses High = " + formatAud(PRICE_TIER_HIGH) + " or more, Mid = " + formatAud(PRICE_TIER_MID) + " to under " + formatAud(PRICE_TIER_HIGH) + ", Other = under " + formatAud(PRICE_TIER_MID) + ". Prices are per box (carton), as given, GST not added or removed.";
+  return "The price list is grouped into four bands from its headings: Highest cost (red), Mid range (orange), Other notable (yellow) and Common low cost (green). A price with no group uses High = " + formatAud(PRICE_TIER_HIGH) + " or more, Mid = " + formatAud(PRICE_TIER_MID) + " to under " + formatAud(PRICE_TIER_HIGH) + ", Low = under " + formatAud(PRICE_TIER_MID) + " (Notable vs Low cannot be told from the amount alone). Prices are per box (carton), as given, GST not added or removed.";
 }
 function parsePriceList(text){
-  /* One fluid per line: code | name | price (a markdown table row is fine). A "## ..." heading
-     sets the group (tier) for the lines under it. */
+  /* One fluid per line: code | name | price (a markdown table row is fine). A heading such as
+     "## Highest cost" or "HIGHEST:" sets the group (tier) for the lines under it. */
   const rows = [], skipped = [];
   let group = null;
   String(text||"").split(/\r?\n/).forEach(raw => {
     const line = raw.trim();
     if (!line) return;
-    if (/^#/.test(line)){ group = priceGroupTier(line.replace(/^#+/, "")); return; }
+    if (/^#/.test(line)){ group = priceGroupTier(line.replace(/^#+/, "").replace(/:$/, "")); return; }
+    const plain = priceGroupTier(line.replace(/:$/, "").trim());
+    if (plain && !/\|/.test(line)){ group = plain; return; }
     let parts = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(x => x.trim());
     if (parts.length<2) parts = line.split(/\t/).map(x => x.trim());
     if (parts.length<2) return;
@@ -6408,18 +6469,35 @@ function parsePriceList(text){
   });
   return {rows, skipped};
 }
+function cataloguePriceKeys(){
+  const keys = new Set();
+  (S.codes||[]).forEach(c => {
+    if (!c || c.tickOnly || !c.code) return;
+    const k = priceKey(c.code);
+    if (k) keys.add(k);
+  });
+  return keys;
+}
+function priceRowSkipped(r){
+  return PRICE_CODE_SKIPS.some(f => priceKey(f.code)===priceKey(r.code) && f.product.test(r.name||""));
+}
 function importPriceList(text, replace){
   const parsed = parsePriceList(text);
-  if (!parsed.rows.length) return {count:0, skipped:parsed.skipped.length, unmatched:[]};
+  if (!parsed.rows.length) return {count:0, skipped:parsed.skipped.length, unmatched:[], leftOut:[]};
+  const catKeys = cataloguePriceKeys();
   const byKey = replace ? {} : Object.assign({}, PRICES.byKey||{});
+  const unmatched = [], leftOut = [];
+  let count = 0;
   parsed.rows.forEach(r => {
-    const fix = PRICE_CODE_FIXES.find(f => priceKey(f.code)===priceKey(r.code) && f.product.test(r.name||""));
-    const key = fix ? fix.key : priceKey(r.code);
-    if (key) byKey[key] = {code:r.code, name:r.name, price:r.price, group:r.group||null, note: fix ? fix.note : ""};
+    if (priceRowSkipped(r)){ leftOut.push({code:r.code, name:r.name, price:r.price}); return; }
+    const key = priceKey(r.code);
+    if (!key || !catKeys.has(key)){ unmatched.push({code:r.code, name:r.name, price:r.price, key:key||""}); return; }
+    byKey[key] = {code:r.code, name:r.name, price:r.price, group:r.group||null, note:"", flags:[]};
+    count++;
   });
   PRICES.byKey = byKey;
   savePrices();
-  return {count:parsed.rows.length, skipped:parsed.skipped.length, unmatched:unmatchedPriceRows()};
+  return {count, skipped:parsed.skipped.length, unmatched, leftOut};
 }
 function setPrice(key, value){
   if (!key) return;
@@ -6430,7 +6508,7 @@ function setPrice(key, value){
   if (!Number.isFinite(n) || n<0) return;
   const cur = PRICES.byKey[key] || {};
   const g = priceCatalogue().find(x => x.key===key);
-  PRICES.byKey[key] = {code: cur.code || (g && g.codes[0]) || key, name: cur.name || (g && g.name) || "", price: round2(n), group: cur.group || null, note: cur.note || ""};
+  PRICES.byKey[key] = {code: cur.code || (g && g.codes[0]) || key, name: cur.name || (g && g.name) || "", price: round2(n), group: cur.group || null, note: cur.note || "", flags: cur.flags || []};
   savePrices();
 }
 function priceCatalogue(){
@@ -6453,7 +6531,7 @@ function priceCatalogue(){
   return [...map.values()].map(g => {
     const r = priceRecord(g.key);
     const n = r ? Number(r.price) : NaN;
-    return {key:g.key, codes:[...g.codes], name:g.name, note:g.note, listName:(r && r.name) || "", listNote:(r && r.note) || "", tier: tierOfRecord(r), sites:[...g.sites], packs:[...g.packs], price: Number.isFinite(n) ? n : null};
+    return {key:g.key, codes:[...g.codes], name:g.name, note:g.note, listName:(r && r.name) || "", listNote:(r && r.note) || "", flags: priceFlagList(r), tier: tierOfRecord(r), sites:[...g.sites], packs:[...g.packs], price: Number.isFinite(n) ? n : null};
   }).sort((a,b) => String(a.key).localeCompare(String(b.key), undefined, {numeric:true}));
 }
 function unmatchedPriceRows(){
@@ -6561,45 +6639,55 @@ function renderPrices(){
   const cat = priceCatalogue();
   const q = priceQuery.trim().toLowerCase();
   const n = Object.keys(PRICES.byKey||{}).length;
-  const rows = cat.map(g => {
-    const nm = (g.codes.join(" ") + " " + g.key + " " + (g.name||"") + " " + (g.note||"") + " " + (g.listName||"")).toLowerCase();
+  function rowHtml(g, extraFlags){
+    const flags = (g.flags||[]).concat(extraFlags||[]);
+    const nm = (g.codes.join(" ") + " " + g.key + " " + (g.name||"") + " " + (g.note||"") + " " + (g.listName||"") + " " + (g.listNote||"") + " " + flags.join(" ") + " " + (g.tier||"")).toLowerCase();
     const meta = [g.name, g.sites.join(" & "), g.packs.length ? g.packs.join("/") + " per box" : "box size unknown"].filter(Boolean).join(" · ");
-    const listNm = (g.listName && g.listName.toLowerCase()!==String(g.name||"").toLowerCase() ? `<div class="muted">Price list: ${esc(g.listName)}</div>` : "") + (g.listNote ? `<div class="muted">${esc(g.listNote)}</div>` : "");
-    return `<div class="price-row" data-name="${esc(nm)}"${q && !nm.includes(q) ? ' style="display:none"' : ""}>
-      <div class="grow"><div class="code">${esc(g.codes.join(" / "))}${isSlushCode({code:g.codes[0]}) ? ' <span class="chip slush">Slush · approval needed</span>' : ""}</div><div class="muted">${esc(meta)}</div>${listNm}</div>
+    const listNm = (g.listName && g.listName.toLowerCase()!==String(g.name||"").toLowerCase() ? `<div class="muted">Price list: ${esc(g.listName)}</div>` : "") + (g.listNote ? `<div class="muted">${esc(g.listNote)}</div>` : "") + (flags.length ? `<div>${priceFlagHtml(flags)}</div>` : "");
+    return `<div class="price-row" data-name="${esc(nm)}" data-tier="${esc(g.tier||"none")}"${q && !nm.includes(q) ? ' style="display:none"' : ""}>
+      <div class="grow"><div class="code">${esc((g.codes||[g.code||g.key]).join(" / "))}${isSlushCode({code:(g.codes&&g.codes[0])||g.code}) ? ' <span class="chip slush">Slush · approval needed</span>' : ""}</div><div class="muted">${esc(meta)}</div>${listNm}</div>
       ${priceChip(g.price, g.tier)}
     </div>`;
+  }
+  const priced = cat.filter(g => g.price!=null);
+  const unpriced = cat.filter(g => g.price==null);
+  const bands = PRICE_BANDS.map(b => {
+    const items = priced.filter(g => g.tier===b.id);
+    if (!items.length && !q) return "";
+    const visible = items.filter(g => {
+      if (!q) return true;
+      const nm = (g.codes.join(" ") + " " + g.key + " " + (g.name||"") + " " + (g.note||"") + " " + (g.listName||"") + " " + (g.listNote||"") + " " + (g.flags||[]).join(" ") + " " + (g.tier||"")).toLowerCase();
+      return nm.includes(q);
+    });
+    if (q && !visible.length) return "";
+    if (!items.length) return "";
+    const sorted = items.slice().sort((a,b) => (b.price||0)-(a.price||0) || String(a.key).localeCompare(String(b.key), undefined, {numeric:true}));
+    return `<div class="price-band ${b.id}" data-band="${esc(b.id)}"><div class="price-band-h">${esc(b.title)} <span class="n">${items.length}</span></div>${sorted.map(g => rowHtml(g)).join("")}</div>`;
   }).join("");
-  const un = unmatchedPriceRows();
-  const unBlock = un.length ? `<div class="card"><h2>Prices not in the Fluid Run catalogue</h2>
-      <p class="muted">These codes are in the price list but not in the app’s fluids, so nothing is valued with them.</p>
-      ${un.map(r => `<div class="price-row" data-name="${esc((r.code+" "+(r.name||"")).toLowerCase())}"><div class="grow"><div class="code">${esc(r.code||r.key)}</div><div class="muted">${esc(r.name||"")}</div></div>${priceChip(Number(r.price), tierOfRecord(r))}</div>`).join("")}
-    </div>` : "";
+  const noneBlock = unpriced.length ? `<div class="price-band none" data-band="none"><div class="price-band-h">No price <span class="n">${unpriced.length}</span></div>${unpriced.map(g => rowHtml(g)).join("")}</div>` : "";
   const status = n
     ? `${n} price${n===1?"":"s"} on this phone${PRICES.updatedAt ? " · updated " + esc(formatStockSavedAt(PRICES.updatedAt).replace(/^Last saved /, "")) : ""}.`
     : `No prices on this phone yet. Import a price list in Setup › Prices.`;
   return `<div class="card">
-      <h2>Price lookup</h2>
+      <h2>Price list</h2>
       <p class="muted">${status} Price per box (AUD). ${esc(tierRuleText())}</p>
       <div class="sx-searchwrap"><input class="search" id="price-q" data-act="price-q" placeholder="Search code or name" type="search" autocomplete="off" value="${esc(priceQuery)}" aria-label="Search prices"></div>
-      <div id="price-list">${rows || '<div class="muted">No fluids yet.</div>'}</div>
-      <p class="muted sx-nomatch" id="price-nomatch" hidden>No match</p>
     </div>
-    ${unBlock}
+    <div id="price-list">${bands}${noneBlock}${(!n && !priced.length) ? '<div class="card muted">No prices on this phone yet.</div>' : ""}</div>
+    <p class="muted sx-nomatch" id="price-nomatch" hidden>No match</p>
     <div class="btnrow"><a class="btn" href="#setup" data-scroll="setup-prices" style="text-decoration:none;display:inline-flex;align-items:center">Edit prices in Setup</a></div>
     ${brandFoot()}`;
 }
 function renderSetupPrices(){
   const cat = priceCatalogue();
   const n = Object.keys(PRICES.byKey||{}).length;
-  const un = unmatchedPriceRows();
   const edits = cat.map(g => `<div class="price-edit">
       <div class="grow"><div class="code">${esc(g.codes.join(" / "))}</div><div class="muted">${esc(g.name||"")}</div></div>
       <input class="search" style="margin:0" type="number" min="0" step="0.01" inputmode="decimal" data-act="price-edit" data-key="${esc(g.key)}" value="${g.price==null ? "" : esc(String(g.price))}" placeholder="no price" aria-label="Price per box for ${esc(g.codes[0]||g.key)}">
     </div>`).join("");
   return `<div class="card" id="setup-prices"><h2>Prices (this phone only)</h2>
       <p class="muted">The app has no prices built in. Paste a price list — one fluid per line as <b>code | name | price</b> (a table from the price-list file is fine; its headings set the tier) — then tap Replace all prices or Add / update. Prices stay on this phone: they are not shared, synced or published. A delivered line keeps the price it was delivered at, so editing a price later does not change recorded values. Price is per box. ${esc(tierRuleText())}</p>
-      <p class="muted"><b>${n ? n + " price" + (n===1?"":"s") + " on this phone" : "No prices on this phone yet"}</b>${un.length ? " · " + un.length + " not in the catalogue (" + esc(un.map(r => r.code||r.key).join(", ")) + ")" : ""}</p>
+      <p class="muted"><b>${n ? n + " price" + (n===1?"":"s") + " on this phone" : "No prices on this phone yet"}</b></p>
       <textarea id="price-paste" class="notesbox" rows="5" placeholder="CODE | Fluid name | price per box"></textarea>
       <div class="btnrow">
         <button type="button" class="btn primary" data-act="prices-replace">Replace all prices</button>
@@ -7374,6 +7462,7 @@ function renderOrder(z){
     return `<div class="line${reason?" needs-order":""}" data-cid="${esc(c.id)}" data-reason="${esc(reason)}">
       <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}${nopack}</div>
         <div class="muted">${esc(displayMeta(c)||"")}</div>
+        ${catalogPriceChip(c)}
         <div class="muted">On hand now: <span class="order-oh oh-qty">${esc(oh)}</span> · ${esc(parLabel)}</div>
         ${flag}${keepNote}
       </div>
@@ -7607,7 +7696,7 @@ function renderSetup(){
         <input class="search" style="margin:0" type="number" min="0" inputmode="numeric" data-act="code-par" data-id="${esc(c.id)}" value="${esc(c.par||0)}"></div>
       ${c.tickOnly?"":`<div style="width:88px"><label class="muted">Each/box</label>
         <input class="search" style="margin:0" type="number" min="0" inputmode="numeric" data-act="code-pack" data-id="${esc(c.id)}" value="${esc(c.eachPerBox||packSize(c)||"")}" placeholder="e.g. 12"></div>`}
-      ${c.kcl?'<span class="chip kcl">KCl</span>':''}${c.note?`<span class="shelfnote">${esc(c.note)}</span>`:""}${c.tickOnly?"":priceChip(priceOfCode(c), tierOfCode(c))}
+      ${c.kcl?'<span class="chip kcl">KCl</span>':''}${c.note?`<span class="shelfnote">${esc(c.note)}</span>`:""}${c.tickOnly?"":catalogPriceChip(c)}
     </div>`;
   }).join("");
   const siteRows = visibleSites().filter(x => x.id!==SITE_PRABIN).map(x => `<div class="setup-item">
@@ -8509,7 +8598,7 @@ document.addEventListener("click", (ev) => {
     const txt = ta ? ta.value : "";
     const res = importPriceList(txt, act==="prices-replace");
     if (!res.count){ toast("No prices found — use code | name | price, one per line"); return; }
-    toast((act==="prices-replace" ? "Replaced with " : "Updated ") + res.count + " price" + (res.count===1?"":"s") + (res.unmatched.length ? " · " + res.unmatched.length + " not in the catalogue" : ""));
+    toast((act==="prices-replace" ? "Replaced with " : "Updated ") + res.count + " price" + (res.count===1?"":"s"));
     renderStay();
     return;
   }
