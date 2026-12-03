@@ -573,6 +573,7 @@ h3{margin:10px 0 6px}
 .sx-chip.neg{border-color:#fecaca;color:#b91c1c;background:#fff1f1}
 .sx-chip.neg.on{background:#dc2626;color:#fff}
 .sx-saved{margin-left:auto;font-size:.75rem;color:var(--muted);font-weight:700}
+.count-note{margin:4px 0 8px;font-size:.85rem;line-height:1.4;font-weight:600;color:var(--muted)}
 .sx-info{margin:0 0 8px}
 .sx-info summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:800;color:var(--teal-d);min-height:32px}
 .sx-info summary::-webkit-details-marker{display:none}
@@ -625,7 +626,7 @@ h3{margin:10px 0 6px}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.10.3";
+const VERSION = "1.10.4";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -6811,6 +6812,7 @@ function renderStockCountForm(siteId){
   const savedId = siteId===currentSiteId() ? ' id="stock-saved-at"' : "";
   return `<div class="card" data-count-site="${esc(siteId)}">
     <h2>Count — ${esc(siteName)} storeroom</h2>
+    <p class="count-note">Only fluids you type a number into are updated. Leave a fluid blank to keep its current count. Typing 0 sets it to zero.</p>
     ${stockInfo("Enter today’s counts in whole boxes, then Save. Save replaces the on-hand total for each item you enter (a fresh stocktake). Leave a field blank to keep its current remaining total. Fields then reset to 0, ready for the next count. Ward deliveries are deducted as soon as you enter them, in boxes or each, as packets using packets per box.")}
     <button type="button" class="scanbtn" data-act="scan-stock" data-site="${esc(siteId)}"><span aria-hidden="true">📷</span>Scan to find an item</button>
     ${formRows || '<div class="muted">No codes yet.</div>'}
