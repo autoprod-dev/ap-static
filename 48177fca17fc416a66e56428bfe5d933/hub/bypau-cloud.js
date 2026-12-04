@@ -202,6 +202,7 @@
     return `<div class="card" id="bypau-cloud">
       <h3 class="card-title">Bypau cloud · Supabase <span class="pill ${configured() ? 'green' : 'amber'}">${configured() ? 'Read sync' : 'Not configured'}</span></h3>
       <p class="small muted">Pulls Bypau customers, products, orders, order items and Square payments from the Bypau project into <strong>Bypau</strong> in this browser. WeightClass HQ and Autoprod stay on this device only. Nothing is sent to the project unless you turn on write-back and press Push.</p>
+      <p class="small" id="bc-square-status"><strong>Square:</strong> connected server-side, sync pending server deploy</p>
       <p class="small">Last synced: <strong id="bc-last">${esc(sydneyStamp(m.lastSyncAt))}</strong></p>
       <div class="table-wrap"><table class="data" id="bc-counts"><thead><tr><th>Table</th><th>Rows read</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${r.errors && r.errors.length ? `<p class="note warn" role="alert" id="bc-error">${esc(r.errors.join(' · '))}</p>` : ''}
