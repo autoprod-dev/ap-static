@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<!--! Autoprod Launchpad by Autoprod. © 2026 Autoprod. All rights reserved. Not for resale or redistribution. -->
+<html lang="en">
+<head>
+<meta name="googlebot" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#071418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Launchpad">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Autoprod Launchpad</title>
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEUFSlMAAAD8/f0APUcFSlIFSlMGSlMAf38LUFoANzcAVVUwaG+0yMsFRFQES1QFS1Rbh43Y4+Xj6uuTsrdFd37J2NkdWmIjW2P4Zg4/c3pLfINulZqKqq6hu76nvsIxUUlIV0hwYEZgi5B/oqeMbUutYi//uIkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUi592AAAAQHRSTlP9AP//KYzKAv8EA///GGar//////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZ1kH6wAAATJJREFUeNqFU+t6gjAMTZNSqQgUVMA53cVt7/+ISwuVMHTNDz6anCYnpwmo0bZKlVVtgM3UVRkcwSB8N0rpDIRlOjgjYKvsIhwgdkwCIa5N/heQGx0Q4FNpeGjaV4Hn8RHBAGueAYxlgFWZrN/1kkemLCwL9C0WyyKgZIN0QdwtmlVQynOBbC/SU0IljzsPOEpPBbU4HRDbBtHR7KpB9nhE/GRQIzuVDF2IMepM72+PdPHZQ53mYxjWYTpP/Jjpz/C9BuQt4oHpke/1a82CbqxRcWKg73VP93Bss/MSsdBd47W4C15HoWjPCegV2xabPvxHocpZZL7lQ3lgcYpSj4/lE1z9peuFWXCmKQU/1vTchXNyLJwr4nPHgSFaiELzwKRGLj20ybFPL0569dLL+9/6/wIuDwvEajFL/QAAAABJRU5ErkJggg==">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAAAwFBMVEX///////7///3+///+//79/////v///v7+/v/+/v7+/v39/v79/f39/fv8/v38/f38/fz8/Pz7/fz7/Pz5/Pz5+/vw9vfm7+7a5+nN3d6/zcujwMOOsLX+bBX+ahSbkHr/aBTUZiFbi5FBd34tYmcaWGAOUFkMTVYKTVYKTVUJTVYJTVUJTFUITFUIS1QHTFQHS1QHS1MCTFgHSlMGSlMGSlIESlUGSFEER1ADRk8BRlEBQkwAQUoAP0gAPkgAPUeNBCf8AAAJuklEQVR42u2cC3OiShOGewRRBMUbKl6yEW8cFT9OiFED6v//V98MapgBdYMSj6maqdqtbK1rHtqeft/pniy8/8IFHJpDc2gOzaE5NIfm0ByaQ3NoDs2hOTSH5tAcmkNzaA7NoTk0h+bQHJpDc2gO/TBox3F/GbRjOevP5Xz+m6Dt9e5zPJr7vu38Gui5NzbbzWarM/CXzi+BnvuDFhxWd7VyfgX03Bs2QNcKRbVWg87mV0C7y7kBdcgKkiDKOph76xdAW3sTasfsAEVtjtbO00M761FTkU/QqAbd9EOdOvR034WKcIIWFLUx3CyeHHqxGTZUOXOCBhHvxd30yaGn2w5oQC+1PvDmTw099wZ1VWCgNWh79lND2147EmiAqjDw508MjbVQiTJDGYyUFSZdaHdjxAINYhnMnfW00NbOxMkQhZbKcmuydJ8U2n1fGGIs0EHZS1fM04QOBFxAcWpVTlfMU4R2VuOWrJ6DhgoW8+lTQltEwOHskpVUxTw9aGczaoROKbKwb0pRzNODnu662EZfWHlVH6Yn5qlB2/i8ol0KNAl1x39CaL8DVXQRGmlKemKeFjQWcK0swOVVRsbm3yeDJk6pKjGYCvW1kJdq6Yl5StDTrSlUpGihAypdBC2XmpinA+2+uwaodApLot7KqSJrrNMS83SgiVOqMXajAp2hzia5IrfG6bRuUoF21ljA6RSGnFod7DvsgwRibj0NdFzAcaD91aihMk+iKI1RKmKeBjQW8KbM6IqgNYbeBD9KLSrmqfimNKCDVgddKQ6ujrRtmKRBchE/i/0U0Ass4IpCQ8sK9s+LwF9XaWj8p1TEPAVo0uqoIJEJdFDcSCGUqZOMJMp4f6ZAfT900OqQkBDGUz3VNmtrMudclFIT5H7oWKtDrH6piLsyoCyy/QRza/3n0NgpiTWmdFSQcVLr2XYA1YgsGitGy133P4B2NgZUaWhUoYL5v007VsFp3+S6n5/JDcm90IGAS2HSBr27sKGEPwdBO/7FoYKrhdb4C3Px/jYafnwuHgvtLuetQgmhEBqVs3SBOFrWEBr0UMwXn5N+r9cfJaWGFAINGUTvtLZv07VlqBcLYVqLkqqcmiCLz1G/9/rS60/e3QdCO6txU2FaHVK0HT3dYd8UvkCQpPpRzBcfw37vBa9e/y3ZdrwPmjilmpSVmAPsdsboJRkNFMKHksV8MNFw3Y9hgPyKqf8kS5C7oBexVodIWgV2rLUQ9U2d3cR9G+LUwMzkt94wEfVd0DEedKYpg5+sqSjsCUEfeG8knV/JCjJk9OE+BtrGm6zESEeheMYxWzGLWoH2iqTz62H18Jf9R0HPfOyUKGgBzk4N8bmGtaiQKdb/vPZOzLh+BHvxIdCk1aFJ4SZEYljNYi3gKmRoaGgGe5AQvwZbsf+xeAi0g3WjgqQwzlL1/CHQWU5asiYJoREUtSwJ9csBGq/++P0hkZ4S34lESsJLl47bwVhDyX1VazFTgGbvmBukfvTHj6oeQatDCKHz9Us9JPcdW9Qq7VBQEUioSbBfXnv9xcdj6jSJHuPfBPXyPMjyB6DmmTpTaPQINd6OvT9vD5JxMqvIs0Oh6pVmnbOJDkWL0Ma1rkeE5SOpp74VmlSEihjx/quLbdHp0aKyoQ5q3fAjcSvkRuhDewCxZ5LBdnr1UEZnE8oUhfbLLb70duhppKeEMio+sjpXj78lORLqYu+lP7mB+UZom1g3qruIcuLfOv0W9imRBIF2/+3jljYZ3FijO0ygc1hXGO8f/xebdUdQIzPR8sD/52GncXwcqTNRk0Tt+vTK8sZtiDAHTZDFw6Cju+rg/fEunL8vzlJY26ERcXqHIjlgTww/CI2dUlaVohNZ7P1t/8M710D6Zz9o4gNtbJEmyKMiTZSifGYga21Noz30o3XPsXemjmr5XAxa0m4bHsEtuzCqK7JKvP9kb+KC0hr6LIbtbrsga5AT43cqtNtugiSHDoZCmhC7ZGDtB7pa06HJUs/WG1xpighEWYpNROG2myDJoYlTopNDEEg7ejPZDfRcieRpk84Qy5uQ0culUa58002QxNDBrQ768JTLE+8/3g4aBTUThJ3KEMsfsWUDFVK4CZIYOjoUEmTSjl7iI/exP4qqmNqbHl+MywbNLItYiCR2OyS/CZIUmr3/GpQAkpcTXFDqkEXHK0utEaF25nuzwTyhAtmGXBDvDXVSaOKUaswu1Eigbbzb6ij3BWKMvJnjbnE50cLcx6+om3hDCGzl0RMPjxJCB00uRYj09neWsx7j3BXEL6kzRhvX60JRZqp5c7DHBy9GTFEZOv7sR6FJO7HC2mhkLHEZtDdjesfVwBh7OPgUs6yDMdziDcsKU04sJx4eJYMmjVtNQTS1euz7T71RK4yhgKnbVLc9eI722LPwZ9WODI+KiX1TMujAKdH3IUj6Hvv+U3/YRCr1MKdXSkhESKtAZ7OZBsalqilhdxhBTsteO/PcCz2LnfRytbDvb+FSDcWv0qCeXilmc5ImQ3f7bh+GRzhtpGzENzk/Bu2sDcSYYuL9w4/WwqJYlGPih3JCFXRzP3e+UqyUFy4Pj9KFjrU6kFwq0ZsIW6ZsJXZjDGXrpGxY9LGHvaKF5cla/kxbzF1OmKkx/uB1XK7sSGOhlqc2qgAIoaBsWMwBk9UnoZLMN0ESATcjEZLVeuSQNQvmGWGDL5cXxPqhbFxrWF9ot94PTZxSoZRhb0h0ott+js2zDhS0WobuejO9OvVAkOzHYSBRoCsSYu5ixs2O4xJNoWed0PWXdtx00XkmgFxKcukGvl85Rk1ZFf7qdRbLVft45xQhnKx1cx/7oUQyyWOvr6BEN2jh+4Fmo4Okkno2OoGg1wGJQgaxZSOyYWXWdyWwqN+Fjt1TQlC/kIezDRF0KZvFppUpG/SRbWHIKrOpdRzqWcrQ8Xa0IjfH53c8tiFN0PNVPVo2IrMBtoAUvl9Avg/dVZhjE1yprZY/bJAXdVabS3n678qQK8Ee/Err+rd9NSSoHfpx9IAkKYfquSv3GbF5ajcN01vaV2wM6ArkFREvQRAFpdIYfTqp5zQ+OeFVxr+K5TK2IOYV72573tjeOlcgyH1rsYzfiaxKsVKNiGsq1cP2Bgadgy3z6vewF+vlVWfvLFfdBvV+pc73L6J+X1xsbzIwv9Zg/Le4/O0H9J2lP6LecOh9X8cTeA976e9228Pa+eu7r9c5808/eL/gN2/xE96DfJfZaU3nadwppt5wluRAzv/XCQ7NoTk0h+bQHJpDc2gOzaE5NIfm0ByaQ3NoDs2hOTSH5tAcmkNzaA7NoTk0h+bQHJpDp7P+D7q7Ku1RmIabAAAAAElFTkSuQmCC">
+<style>
+  :root {
+    --bg: #071418;
+    --bg-2: #0b1e24;
+    --card: #12262c;
+    --card-hover: #173038;
+    --line: rgba(255,255,255,.08);
+    --text: #f4f7f8;
+    --muted: #8aa3a8;
+    --orange: #ff6a1a;
+    --orange-2: #ff8a3d;
+    --teal: #0d5c63;
+    --live: #16a34a;
+    --test: #d97706;
+    --proto: #64748b;
+    --radius: 18px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, rgba(13,92,99,.45), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: calc(22px + var(--safe-top)) 20px 12px;
+    text-align: center;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .brand img {
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    letter-spacing: -.02em;
+    line-height: 1.15;
+  }
+  .brand h1 span {
+    display: block;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sub {
+    color: var(--muted);
+    margin: 10px 0 0;
+    font-size: .95rem;
+  }
+  .filters {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 16px 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters button {
+    flex: 0 0 auto;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font: 650 13px/1.1 system-ui, sans-serif;
+    min-height: 40px;
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #fff;
+  }
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px 8px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  h2.group {
+    margin: 10px 4px 0;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    row-gap: 10px;
+    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    border-left: 5px solid var(--accent, var(--orange));
+  }
+  .icon {
+    grid-row: 1 / 2;
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.05);
+    display: grid; place-items: center;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1;
+    overflow: hidden;
+  }
+  .icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .meta { grid-column: 2; min-width: 0; }
+  .title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -.01em;
+  }
+  .desc {
+    color: var(--muted);
+    font-size: .9rem;
+    margin-top: 4px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .more {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .more > summary {
+    cursor: pointer;
+    font-size: .85rem;
+    font-weight: 700;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+    -webkit-user-select: none;
+    list-style: none;
+    color: var(--text);
+  }
+  .more > summary::-webkit-details-marker { display: none; }
+  .more > summary::marker { content: ""; }
+  .more > summary::before {
+    content: "";
+    width: 0.45em;
+    height: 0.45em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    margin-top: -2px;
+    flex: 0 0 auto;
+  }
+  .more[open] > summary::before {
+    transform: rotate(45deg);
+    margin-top: -6px;
+  }
+  .desc-full {
+    color: var(--muted);
+    font-size: .9rem;
+    line-height: 1.45;
+    padding: 0 0 8px;
+    overflow-wrap: anywhere;
+  }
+  .tag {
+    flex: 0 0 auto;
+    font-size: .65rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: #fff;
+    background: var(--proto);
+  }
+  .tag.live { background: var(--live); }
+  .tag.test { background: var(--test); }
+  .actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: var(--orange);
+    color: #fff;
+    font-weight: 700;
+    font-size: .95rem;
+    text-decoration: none;
+    border: 0;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+  .offline {
+    color: var(--muted);
+    font-size: .88rem;
+    font-weight: 600;
+    padding: 8px 2px;
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: .78rem;
+    padding: 16px 20px calc(28px + var(--safe-bot));
+    max-width: 640px;
+    margin: 0 auto;
+    line-height: 1.45;
+  }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px 8px;
+  }
+
+  .toolbar {
+    padding: 8px 16px 4px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .search {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--text);
+    font: 500 16px/1.2 system-ui, sans-serif;
+    padding: 0 14px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .search::placeholder { color: var(--muted); }
+  .search:focus {
+    outline: 2px solid var(--orange);
+    outline-offset: 1px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  @media (min-width: 720px) {
+    main, .toolbar, .filters { max-width: 980px; }
+    main { display: grid; grid-template-columns: 1fr 1fr; }
+    .filters, .toolbar { margin-left: auto; margin-right: auto; width: 100%; }
+    h2.group, .empty { grid-column: 1 / -1; }
+  }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="data:image/png;base64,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" alt="Autoprod">
+    <h1><span>Autoprod</span> Launchpad</h1>
+  </div>
+  <p class="sub" id="subtitle">Every program, one tap away</p>
+</header>
+<div class="toolbar">
+  <label class="sr-only" for="search">Search programs</label>
+  <input type="search" id="search" class="search" placeholder="Search programs" autocomplete="off" enterkeyhint="search">
+</div>
+<nav class="filters" id="filters" aria-label="Filter by category">
+  <button type="button" data-filter="all" aria-pressed="true">All</button>
+</nav>
+
+<main id="list"></main>
+<footer>
+  Private page for trying Autoprod programs. Not a public site.<br>
+  <span id="updated"></span>
+  <div class="ap-copy" id="apCopyright" style="margin-top:8px;font-size:11px;opacity:.8;">© 2026 Autoprod. All rights reserved. Not for resale or redistribution.</div>
+</footer>
+<script type="application/json" id="programs-data">{
+ "title": "Launchpad",
+ "subtitle": "Private – all your programs and personal tools. Unlisted – not a public site.",
+ "updated": "2026-12-03",
+ "programs": [
+  {
+   "id": "weightclass",
+   "name": "WeightClass HQ",
+   "description": "Fitness app for coaches and solo trainees (v1.23.39): food logging, Snap meals, team challenges, an opt-in client Feed and verified coach ratings.",
+   "status": "Live",
+   "category": "Business",
+   "url": "https://www.weightclassonline.com.au?notrack=1",
+   "icon": "💪",
+   "accent": "#f97316"
+  },
+  {
+   "id": "prepline-2027",
+   "name": "Prepline 2027",
+   "description": "New Prepline interface, with a universal importer and one-page checklist prints.",
+   "status": "Live",
+   "category": "Work & Kitchen",
+   "url": "https://autoprod-dev.github.io/prepline-2027/?notrack=1",
+   "icon": "✨",
+   "accent": "#34d399"
+  },
+  {
+   "id": "proximity",
+   "name": "Proximity",
+   "description": "v9.1.1: flags only research-backed 90%+ picks, with the predicted winner in gold for Ladbrokes. Live AU odds, a daily lucky pick, tracked calls and a local bet ledger.",
+   "status": "Live",
+   "category": "Money & Home",
+   "url": "https://autoprod-dev.github.io/proximity/?notrack=1",
+   "icon": "🎯",
+   "accent": "#8b5cf6"
+  },
+  {
+   "id": "ward-run",
+   "name": "Fluid Run",
+   "description": "v1.10.2 phone app for the daily fluid run. What's new: the history import line for fluid 2026 on Tue 24 Nov now reads 5 EA (each) instead of the old handwritten 5 sa. Also in 1.10.1: on Trolleys, each ward has a Needed today group (open lines, including carried-over items with a from-yesterday tag) and a Ticked today group; Clear all carried only clears items still open. Also in 1.10.0: Quick load (on Trolleys or Round) is optional — nothing is suggested until you tap the button. It builds an assumed trolley from recent runs, shows a preview you can adjust, then adds Suggested lines. Those do not take stock or Sales off until you tick them delivered; Not needed removes a line. Unconfirmed suggestions are discarded at the end of the day and do not carry over. Also in 1.9.5: Trolleys has one tick list per ward; a tick takes stock and Sales off and turns Delivered green. Unticked items move to the next day under From earlier days. Also in 1.9.4: Saving a ward records the line only; stock and Sales follow the Trolleys tick. Also in 1.9.3: Recorded turns green once a ward’s fluids are entered or saved; Delivered follows the Trolleys pick list. Also in 1.9.2: Save ward records what a ward needs (Recorded, tap to undo); Round progress says how many wards are left to record; a recorded ward on the Round list shows Recorded, then Delivered or x/y delivered from the Trolleys pick-list ticks. Trolleys has a Sales data button beside close-out, with Day / Week / Month / Year totals, per fluid or per ward, and a line list (quantities only — dollar totals need a price list). The close-out card is labelled Storeroom on hand and saving it does not deduct again; Load trolley ticks only mark what’s loaded. A view-only Sales data mode can be used later for a manager (not issued). Also in 1.9.1: items carried from an earlier day sit in a From earlier days group on Load trolley, the Trolleys list and the ward list, with Clear and Clear all; clearing is not recorded as delivered and syncs to the other phone. Stock fix: the latest stocktake is the baseline and only deliveries ticked after it adjust stock, so imported or backdated history never changes stock; negative stock shows a red recount warning. In the weekly report’s Item × day view, each day and the total show the quantity as recorded, with units (2 BOX or 9 EA, or both stacked). Setup has Add history days, a merge-only import that adds missing dates from a file or a one-tap link and never changes days already on the phone or shared live records. History has a Weekly copy view: pick a Monday–Sunday week and Children's, POW, or both, then Copy or Share a short WhatsApp-ready list of delivered fluids per day and ward (for example 2544 × 6 box, 1323 × 5 EA). Empty days and wards are skipped; an optional weekly total per code is off by default. Fluids with no par at a hospital sit in a greyed, collapsed “Not used at …” group at the bottom of Stock and the ward Codes picker, with Bring back if you need one; favourites and quick-taps stay visible but greyed. Children’s 0164 is marked New – first order on the next Children’s order (its par is not changed). If on hand is at or below half of par, the item is flagged in amber as “Order – half par or less” and the Order tab pre-fills a top-up to par in whole boxes; items below par but above half are not flagged or auto-ordered. The earlier red 5-box highlight is gone. A quantity you type by hand is kept if a suggestion later changes. The Stock tab shows one hospital at a time (header switch) with a sticky search and On hand, Count, Delivery and Par tabs; On hand has tappable All / To order / Recount chips and lists fluids at half par or less first under Order now (par is the amount needed in storage per fluid, in whole boxes, per hospital). Code tiles on each ward stay in a tight three-column grid on a phone, with long names clipped and the favourite star inside the tile. The Codes / Notes tabs and the search bar stick just below the header when you scroll. Each ward’s fluid picker has a search bar under the ward name (type a code or name, including AHB-style codes). The ward screen opens on a Codes tab so the grid is visible straight away; Notes / Record holds the private note, Nothing needed and Save ward. The Trolleys tab has a sticky, sideways-scrolling row of ward-name chips that jump to each ward, and Load trolley is grouped by ward in round order, with quantity and unit, a tick to mark an item loaded, and a ward-level all-loaded tick. Barcode links sync between phones when the shared table is on. A Missing barcode list, dated close-out history, close-out vs par order text (copy for WhatsApp, not sent), ward quick-taps, weekly spot-check, haptic feedback, per-ward progress and a daily streak are included. Shared day, week and stock records (no login — anyone with the link can see them); each phone still works offline. The Stock tab shows remaining stock as boxes plus loose packets. Set a par in whole boxes per hospital and item on the Stock tab (shared). Quantities stay editable, boxes only; WhatsApp is in boxes. Stocktake converts box and each deliveries to one packet total using packets per box, and remaining stock is shown as boxes plus loose packets. Entering a fluid on a ward deducts it from on hand immediately. Remaining stock carries over as the next day’s starting stocktake. AHB6028 stays at 12 packets per box. The fluid list shows 2B7231 as 2B7231 (slosh). History can print or download Excel by day, week or month, including today. Weekly summary, History and Excel show packets (ea) and the box equivalent side by side, per ward per item. Add a ward from the Round list; it stays for every future day. Each ward’s fluid list has search-as-you-type, type headings, and a Favourites row (most-used from that hospital’s own history, plus stars you save). The lists stay compact. First open is a Gerardo / Prabin / Guest picker. A confirm warning appears before live changes, except for Prabin in POW and Gerardo in Children’s; Guest always sees it.",
+   "status": "Live",
+   "category": "Work & Kitchen",
+   "url": "https://autoprod-dev.github.io/ap-static/08853ba72411803945542879729653f3/?notrack=1",
+   "icon": "📦",
+   "accent": "#6d28d9"
+  },
+  {
+   "id": "achiever",
+   "name": "Achiever",
+   "description": "v1.2.0 · Speak or type a goal and get a step-by-step plan that favours the highest chance of success, the shortest realistic time, and — when money is involved — the most money, while keeping your labour to a minimum.",
+   "status": "Live",
+   "category": "Tools",
+   "url": "https://autoprod-dev.github.io/ap-static/f675da05bef009b5a500b5bcdbd7646e/?notrack=1",
+   "icon": "🏆",
+   "accent": "#eab308"
+  },
+  {
+   "id": "dairy-stocktake",
+   "name": "Stocktake",
+   "description": "v1.3.2 · Photo or video the coolroom or shelves; AI reads labels and counts stock (case maths, hidden-stock estimate). Guessed rows show red with a Check column, each item has a photo crop (also in Excel), hard labels get a close-up re-read, and a Stocktake sheet exports as Excel or PDF.",
+   "status": "Prototype",
+   "category": "Work & Kitchen",
+   "url": "https://autoprod-dev.github.io/ap-static/7cbc21c21d4ccb7798c5166c64d226de/?notrack=1",
+   "icon": "🧊",
+   "accent": "#1d7fd1"
+  },
+  {
+   "id": "prepline-team",
+   "name": "Prepline Team",
+   "description": "Full Prepline, set up for the team to use together.",
+   "status": "Live",
+   "category": "Work & Kitchen",
+   "url": "https://autoprod-dev.github.io/prepline-team/?notrack=1",
+   "icon": "👥",
+   "accent": "#22c55e"
+  },
+  {
+   "id": "unifile",
+   "name": "Unifile",
+   "description": "Convert and work with almost any file in the browser.",
+   "status": "Live",
+   "category": "Business",
+   "url": "https://autoprod-dev.github.io/unifile/?notrack=1",
+   "icon": "📁",
+   "accent": "#38bdf8"
+  },
+  {
+   "id": "snootfood",
+   "name": "Snootfood",
+   "description": "Snap a meal for a fancy menu, a chef roast, or dinner ideas from your fridge.",
+   "status": "Test",
+   "category": "Business",
+   "url": "https://autoprod-dev.github.io/snootfood-test/?notrack=1",
+   "icon": "🍜",
+   "accent": "#f59e0b"
+  },
+  {
+   "id": "weightclass-admin",
+   "name": "WeightClass Admin",
+   "description": "Owner admin page: accounts, access, join dates and how each person signed up.",
+   "status": "Live",
+   "category": "Business",
+   "url": "https://www.weightclassonline.com.au/app/admin.html?notrack=1",
+   "icon": "🛠️",
+   "accent": "#f97316"
+  },
+  {
+   "id": "autoprod-hub",
+   "name": "Autoprod Hub",
+   "description": "v0.8.1 — one hub for every business you run, built to replace juggling HighLevel, monday.com and Square in separate tabs. CRM, calendar, team chat, social monitoring, products and AI team control.",
+   "status": "Live",
+   "category": "Business",
+   "url": "https://autoprod-dev.github.io/ap-static/48177fca17fc416a66e56428bfe5d933/hub/?notrack=1",
+   "iconSrc": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAFQElEQVR4nO3cPXLUQBRF4TZFbkcOzT7MTkggJ/cinJMTsRMWQkoEK4BIxZQYyyON9H7uPV8KHo2635Fkl8c3D48f/wzA1JvsNwBkIgBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYIwBYe5v9Bvb06/Nz9luwcfflKfst7OKm8x/GYuDr6BpEuwAY+vo6xdAmAAa/nw4hlA+Awe+vcgilfwrE8GuovI8l7wCVFwzXqXY3KHcHYPi1VdvfUgFUWxwco9I+lwmg0qLgeFX2u0QAVRYDsSrse3oAFRYBebL3PzWA7JNHDZlzkBYAw49TWfOQ/ggEZEoJgKs/zsmYi/AAGH4siZ4PHoFgLTQArv64ROSccAeAtbAAuPpjjah54Q4AawQAayEB8PiDLSLmRurvAu3h94f77LdwuNtvP7PfQhn2ATgM/Nz8nJ2DsA3AcfBfMq2FYwiHfyi+2vM/g/+6aiEc+UF6q58CMfyXcVoni0cgpw3di8tjkfwdgOG/jvr6SQegvnlRlNdRNgDlTcugup6SAahuVjbFdZUMALiUXACKV6lK1NZXKgC1zalKaZ2lAgDWkglA6arUgcp6ywQAbCERgMrVqBuFdZcIANiKAGCNAGCtfQAKz6GddV//9gEA1yAAWCMAWCMAWCMAWCMAWCMAWCMAWCMAWCMAWCMAWCMAWCMAWCMAWCMAWLP48+hL3r3/9OK//fj+VeKYGefYhW0AS0Mx/z97DUn0MTPOsRu7AC4Zipe+ZuuQRB8z4xy7svoeYMtgXPv10cfMOMfObALYa2PXvE70MTPOsTuLAPbe0DXP1lHHzDhHBRYBAC+RD+CoK9nS60YfM+McVcgHACyRDuDoK9i5148+ZsY5KpEOAHgNAcAaAcAaAcAaAcAaAcCadABH/2bjudePPmbGOSqRDgB4jXwAR13Bll43+pgZ56hCPgBgiUUAe1/JLnm96GNmnKMCiwDG2G9D17xO9DEzzrE7mwDGuH5jt3x99DEzzrEzuw/FTxu85rcc9xqqqGNmnGNXdgFMLhmSo56ro46ZcY7d2AYwyRiA6GO6D/kSq+8BgDkCgDUCgDUCgDUCgDUCgDUCgDUCgDUCgDUCgDUCgDUCgDUCgDUCgDUCgLX2Adx++5n9Fqx1X//2AQDXIABYIwBYkwig+3NoVwrrLhEAsJVMAApXo05U1lsmAGALqQBUrkrVKa2zVABjaG1ORWrrKxcAsIZkAGpXqSoU11UygDE0NyuT6nrKBjCG7qZFU15H6QDG0N68COrrZ/Hn0adN/P3hPvmd9KE++BP5O8Apl029ltM63Tw8fvxz9EF+fX4++hCrcTf4X8XBv/vydOjrWzwCncNj0T8VBz+KbQCT+eY7BOE88HP2AcwxHF5Cvgk++jkOmiLmxuqnQMAcAcBaWAA8BmGNqHnhDgBroQFwF8AlIueEOwCshQfAXQBLoucj5Q5ABDgnYy54BIK1tAC4C+BU1jyk3gGIAGPkzkH6IxAReMve//QAxshfBOSosO8lAhijxmIgTpX9LhPAGHUWBceqtM+lAhij1uJgf9X2N+RD8VtV/DA9tqk2+JNyd4BTVRcN61Tex9J3gFPcDfqpPPiTNgFMCKG+DoM/aRfAKWKoo9PQn2odwBxBxOk68HNSAQBrlf4pEHA0AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoA1AoC1v3HbkAVe0x45AAAAAElFTkSuQmCC",
+   "icon": "AH",
+   "accent": "#3b1fa8"
+  },
+  {
+   "id": "prepline",
+   "name": "Prepline",
+   "description": "Turn a menu, PDF or spreadsheet into kitchen prep lists sorted by dish, station and day.",
+   "status": "Live",
+   "category": "Work & Kitchen",
+   "url": "https://autoprod-dev.github.io/preplist-sorter/?notrack=1",
+   "icon": "🔪",
+   "accent": "#22c55e"
+  },
+  {
+   "id": "toddler-food-explorer",
+   "name": "Toddler Food Explorer",
+   "description": "Log foods a little one tries and get gentle ideas for what to offer next.",
+   "status": "Live",
+   "category": "Family & Health",
+   "url": "https://autoprod-dev.github.io/toddler-food-explorer/?notrack=1",
+   "icon": "🍎",
+   "accent": "#fb7185"
+  },
+  {
+   "id": "prepline-signups",
+   "name": "Prepline sign-ups",
+   "description": "Private sheet of who has signed up to try Prepline.",
+   "status": "Live",
+   "category": "Work & Kitchen",
+   "url": "https://docs.google.com/spreadsheets/d/1lOX77BXR0fGTQN5m2TmgF95HYP-k46iLCDXIWZ2aJ7c/edit?notrack=1",
+   "icon": "📝",
+   "accent": "#f43f5e"
+  },
+  {
+   "id": "prepline-trial",
+   "name": "Prepline Trial",
+   "description": "Trial build of Prepline for trying new features before they go into the main app.",
+   "status": "Test",
+   "category": "Work & Kitchen",
+   "url": "https://autoprod-dev.github.io/prepline-trial-preview/?notrack=1",
+   "icon": "🧪",
+   "accent": "#f59e0b"
+  },
+  {
+   "id": "prepline-test",
+   "name": "Prepline TEST",
+   "description": "Test copy of Prepline, including test payments.",
+   "status": "Test",
+   "category": "Work & Kitchen",
+   "url": "https://autoprod-dev.github.io/prepline-test/?notrack=1",
+   "icon": "🧪",
+   "accent": "#f59e0b"
+  },
+  {
+   "id": "unifile-test",
+   "name": "Unifile TEST",
+   "description": "Test copy of Unifile, including test payments.",
+   "status": "Test",
+   "category": "Business",
+   "url": "https://autoprod-dev.github.io/unifile-test/?notrack=1",
+   "icon": "🧪",
+   "accent": "#f59e0b"
+  },
+  {
+   "id": "prepline-pipeline",
+   "name": "Prepline Pipeline",
+   "description": "From work orders and rosters through to a finished prep list, in ordered steps.",
+   "status": "Prototype",
+   "category": "Work & Kitchen",
+   "url": "https://autoprod-dev.github.io/prepline-pipeline/?notrack=1",
+   "icon": "🧭",
+   "accent": "#2dd4bf"
+  },
+  {
+   "id": "invest-signals",
+   "name": "Invest Signals",
+   "description": "Scores ASX and US shares plus gold and silver, with a plain Looks good, Wait or Avoid label.",
+   "status": "Prototype",
+   "category": "Money & Home",
+   "url": null,
+   "icon": "📈",
+   "accent": "#22c55e",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "property-watch",
+   "name": "Property Watch",
+   "description": "Flags Sydney and Philippines areas where new trains, malls or other works could lift values.",
+   "status": "Prototype",
+   "category": "Money & Home",
+   "url": null,
+   "icon": "🏠",
+   "accent": "#fb923c",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "bill-radar",
+   "name": "Bill Radar",
+   "description": "Reminders for upcoming bills. It never pays, sends or changes anything.",
+   "status": "Prototype",
+   "category": "Money & Home",
+   "url": null,
+   "icon": "💸",
+   "accent": "#f43f5e",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "commute-mode",
+   "name": "Commute Mode",
+   "description": "Turns your day and inbox into a short spoken brief for the commute.",
+   "status": "Prototype",
+   "category": "Tools",
+   "url": null,
+   "icon": "🚗",
+   "accent": "#38bdf8",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "kitchen-roster",
+   "name": "Kitchen Roster Planner",
+   "description": "Turns a UBS event export into section work orders, allocation and a print pack.",
+   "status": "Prototype",
+   "category": "Work & Kitchen",
+   "url": null,
+   "icon": "📋",
+   "accent": "#818cf8",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "kitchen-ubs-trial",
+   "name": "Kitchen UBS Trial",
+   "description": "Private trial of the kitchen UBS workflow, from filter through to a prep list.",
+   "status": "Prototype",
+   "category": "Work & Kitchen",
+   "url": null,
+   "icon": "🍳",
+   "accent": "#c084fc",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "my-roster",
+   "name": "My Roster",
+   "description": "Your shift roster and pay estimate, kept on this computer.",
+   "status": "Prototype",
+   "category": "Work & Kitchen",
+   "url": null,
+   "icon": "🗓️",
+   "accent": "#f43f5e",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "my-office",
+   "name": "GP3 Office Suite",
+   "description": "v0.1.2 · Your private documents, spreadsheets, slides and PDF viewer (open and save .docx, .xlsx, .pptx). Install it to open files by double-click; works offline; optional sync through a hidden Google Drive app folder.",
+   "status": "Live",
+   "category": "Tools",
+   "url": "https://autoprod-dev.github.io/ap-static/823888c479a3b6f94630ffb67e11642c/?notrack=1",
+   "icon": "📝",
+   "accent": "#0f766e"
+  },
+  {
+   "id": "nfc-tool",
+   "name": "Card Vault",
+   "description": "v0.2.0 · Private encrypted vault for ordinary NFC tags and reference records of cards this phone cannot read. It cannot copy keycards or open doors.",
+   "status": "Live",
+   "category": "Tools",
+   "url": "https://autoprod-dev.github.io/ap-static/4140b977eb0bc9c979ef3db798a998f5/?notrack=1",
+   "icon": "📡",
+   "accent": "#1e3a5f"
+  },
+  {
+   "id": "stock-run",
+   "name": "Stock Run",
+   "description": "v0.1.0 · Private unpublished demo for a delivery run and a general stocktake. Works offline on this device; sample data is fictional.",
+   "status": "Prototype",
+   "category": "Work & Kitchen",
+   "url": null,
+   "icon": "📦",
+   "accent": "#0f766e",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "stocktake-scanner",
+   "name": "StockTake Scanner",
+   "description": "v1.0.0 · Point the camera at a barcode to add a product or add one to its count. Photo scanning and Excel, CSV and PDF downloads still work.",
+   "status": "Prototype",
+   "category": "Work & Kitchen",
+   "url": null,
+   "icon": "📷",
+   "accent": "#0ea5e9",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "sydney-parking-finder",
+   "name": "Sydney Parking Finder",
+   "description": "v1.1.0 · Uses GPS to find the nearest 1P to 5P parking in the City of Sydney, with walking directions and optional parked-here reports. Availability is not live sensor data.",
+   "status": "Prototype",
+   "category": "Tools",
+   "url": null,
+   "icon": "🅿️",
+   "accent": "#2563eb",
+   "offlineLabel": "On computer G"
+  },
+  {
+   "id": "physique",
+   "name": "Physique",
+   "description": "v1.0.1 · Fitness tracker for measurements, workouts and sessions. Data stays on this device. Unlisted WeightClass fitness tracker page.",
+   "status": "Live",
+   "category": "Family & Health",
+   "url": "https://autoprod-dev.github.io/physique-fitness-tracker/?notrack=1",
+   "icon": "🏋️",
+   "accent": "#14b8a6"
+  }
+ ]
+}</script>
+<script>
+(function () {
+  const STATUS_ORDER = ["Live", "Test", "Prototype"];
+  const CATEGORY_ORDER = [
+    "Work & Kitchen",
+    "Business",
+    "Money & Home",
+    "Family & Health",
+    "Games & Fun",
+    "Tools"
+  ];
+  const TAG_CLASS = { Live: "live", Test: "test", Prototype: "proto" };
+  let data = { programs: [] };
+  let filter = "all";
+  let query = "";
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function categoryOf(p) {
+    const c = String(p && p.category || "").trim();
+    return c || "Other";
+  }
+
+  function statusOf(p) {
+    return STATUS_ORDER.includes(p.status) ? p.status : "Prototype";
+  }
+
+  function actions(p) {
+
+  function withNotrack(url) {
+    try {
+      const u = new URL(url, location.href);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return url;
+      u.searchParams.set("notrack", "1");
+      return u.toString();
+    } catch (e) {
+      return url;
+    }
+  }
+    const url = p.url && String(p.url).trim();
+    const local = p.local && String(p.local).trim();
+    const bits = [];
+    if (url) {
+      bits.push(`<a class="btn" href="${escapeHtml(withNotrack(url))}" target="_blank" rel="noopener noreferrer">Open</a>`);
+      if (local) {
+        bits.push(`<a class="btn secondary" href="${escapeHtml(local)}">Local copy</a>`);
+      }
+    } else if (local) {
+      bits.push(`<span class="offline">${escapeHtml(p.offlineLabel || "Not online yet")}</span>`);
+      bits.push(`<a class="btn" href="${escapeHtml(local)}">Open local copy</a>`);
+    } else {
+      bits.push(`<span class="offline">${escapeHtml(p.offlineLabel || "Not online yet")}</span>`);
+    }
+    return bits.join("");
+  }
+
+  function firstSentence(text) {
+    const s = String(text == null ? "" : text).trim();
+    if (!s) return "";
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch !== "." && ch !== "!" && ch !== "?") continue;
+      const prev = s[i - 1] || "";
+      const next = s[i + 1] || "";
+      if (ch === "." && /\d/.test(prev) && /\d/.test(next)) continue;
+      if (next === "" || /\s/.test(next)) {
+        return s.slice(0, i + 1).trim();
+      }
+    }
+    return s;
+  }
+
+  function summaryLine(text) {
+    const full = String(text == null ? "" : text).trim();
+    const first = firstSentence(full);
+    if (!first) return "";
+    if (first.length < full.length) {
+      return first.replace(/[.…]+$/, "") + "…";
+    }
+    return first;
+  }
+
+  function card(p) {
+    const status = statusOf(p);
+    const accent = p.accent || "#ff6a1a";
+    const cat = categoryOf(p);
+    const full = String(p.description || "").trim();
+    const summary = summaryLine(full);
+    const details = full
+      ? `<details class="more"><summary>Details</summary><div class="desc-full">${escapeHtml(full)}</div></details>`
+      : "";
+    const iconSrc = p.iconSrc && String(p.iconSrc).trim();
+    const initials = String(p.icon || "").trim() || "◆";
+    const icon = iconSrc
+      ? `<img src="${escapeHtml(iconSrc)}" alt="">`
+      : escapeHtml(initials);
+    return `<article class="card" style="--accent:${escapeHtml(accent)}" data-id="${escapeHtml(p.id || "")}" data-status="${escapeHtml(status)}" data-category="${escapeHtml(cat)}">
+      <div class="icon" aria-hidden="true">${icon}</div>
+      <div class="meta">
+        <div class="title-row">
+          <div class="title">${escapeHtml(p.name)}</div>
+          <span class="tag ${TAG_CLASS[status] || "proto"}">${escapeHtml(status)}</span>
+        </div>
+        <div class="desc">${escapeHtml(summary)}</div>
+      </div>
+      ${details}
+      <div class="actions">${actions(p)}</div>
+    </article>`;
+  }
+
+  function matchesQuery(p, q) {
+    if (!q) return true;
+    const hay = [p.name, p.description, p.status, categoryOf(p), p.id]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(q);
+  }
+
+  function categoryList(programs) {
+    const present = new Set(programs.map(categoryOf));
+    const cats = CATEGORY_ORDER.filter(c => present.has(c));
+    for (const c of present) {
+      if (!cats.includes(c)) cats.push(c);
+    }
+    return cats;
+  }
+
+  function renderChips(programs) {
+    const nav = document.getElementById("filters");
+    if (!nav) return;
+    const items = [["all", "All"]].concat(categoryList(programs).map(c => [c, c]));
+    nav.innerHTML = items.map(([value, label]) => {
+      const pressed = filter === value ? "true" : "false";
+      return `<button type="button" data-filter="${escapeHtml(value)}" aria-pressed="${pressed}">${escapeHtml(label)}</button>`;
+    }).join("");
+    nav.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        filter = btn.getAttribute("data-filter") || "all";
+        nav.querySelectorAll("button").forEach(b => {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        render();
+      });
+    });
+  }
+
+  function render() {
+    const programs = Array.isArray(data.programs) ? data.programs : [];
+    const q = query.trim().toLowerCase();
+    let visible = programs.filter(p => matchesQuery(p, q));
+    if (filter !== "all") {
+      visible = visible.filter(p => categoryOf(p) === filter);
+    }
+    const root = document.getElementById("list");
+    if (!visible.length) {
+      root.innerHTML = `<p class="empty">No programs in this view.</p>`;
+      return;
+    }
+    const cats = categoryList(visible);
+    const html = [];
+    for (const c of cats) {
+      const group = visible.filter(p => categoryOf(p) === c);
+      if (!group.length) continue;
+      group.sort((a, b) => STATUS_ORDER.indexOf(statusOf(a)) - STATUS_ORDER.indexOf(statusOf(b)));
+      html.push(`<h2 class="group">${escapeHtml(c)}</h2>`);
+      html.push(group.map(card).join(""));
+    }
+    root.innerHTML = html.join("");
+  }
+
+  const search = document.getElementById("search");
+  if (search) {
+    search.addEventListener("input", (e) => {
+      query = e.target.value || "";
+      render();
+    });
+  }
+
+  async function load() {
+    let loaded = null;
+    try {
+      /* private build: inlined list only */
+    } catch (e) { /* offline: use the inlined copy */ }
+    if (!loaded) {
+      try {
+        loaded = JSON.parse(document.getElementById("programs-data").textContent || "{}");
+      } catch (e) {
+        loaded = { programs: [] };
+      }
+    }
+    data = loaded || { programs: [] };
+    if (data.subtitle) document.getElementById("subtitle").textContent = data.subtitle;
+    const updated = data.updated ? `Updated ${data.updated}.` : "";
+    const updatedEl = document.getElementById("updated");
+    if (updatedEl) updatedEl.textContent = updated;
+    renderChips(Array.isArray(data.programs) ? data.programs : []);
+    render();
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
