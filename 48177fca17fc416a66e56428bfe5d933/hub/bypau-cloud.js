@@ -13,6 +13,7 @@
   const BIZ = 'biz_bypau';
   const META = 'bypau_cloud';          // aphub:bypau_cloud { lastSyncAt, lastResult, writeBack }
   const TABLES = ['customers', 'products', 'orders', 'order_items', 'square_payments'];
+  const PAGE_SIZE = 1000; // PostgREST default max-rows; we page with Range + order=id.asc
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const meta = () => HS.getJSON(META, {}) || {};
   const saveMeta = (m) => HS.setJSON(META, m);
@@ -315,21 +316,94 @@
   }
 
 
+  function parseContentRangeTotal(range) {
+    const m = /\/(\d+)$/.exec(range || '');
+    return m ? Number(m[1]) : null;
+  }
+
   async function getTable(table) {
-    const url = CFG.url.replace(/\/$/, '') + '/rest/v1/' + table + '?select=*';
-    let res;
     const jwt = await ensureFreshToken();
-    try { res = await fetch(url, { headers: headers({ Prefer: 'count=exact' }, jwt) }); }
-    catch (e) { return { table, ok: false, error: 'Network error — could not reach the Bypau project.', rows: [] }; }
-    let body = null;
-    try { body = await res.json(); } catch (e) { body = null; }
-    if (!res.ok) {
-      const msg = body && (body.message || body.hint) ? (body.message || body.hint) : ('HTTP ' + res.status);
-      return { table, ok: false, status: res.status, error: msg, rows: [] };
+    const url = CFG.url.replace(/\/$/, '') + '/rest/v1/' + table + '?select=*&order=id.asc';
+    const rows = [];
+    const seen = {};
+    let total = null;
+    let offset = 0;
+    let lastStatus = 0;
+    const maxPages = 100;
+    for (let page = 0; page < maxPages; page++) {
+      const from = offset;
+      const to = offset + PAGE_SIZE - 1;
+      let res;
+      try {
+        res = await fetch(url, { headers: headers({ Prefer: 'count=exact', Range: from + '-' + to, 'Range-Unit': 'items' }, jwt) });
+      } catch (e) {
+        return { table, ok: false, error: 'Network error — could not reach the Bypau project.', rows: rows, visible: total };
+      }
+      lastStatus = res.status;
+      let body = null;
+      try { body = await res.json(); } catch (e) { body = null; }
+      if (!res.ok) {
+        const msg = body && (body.message || body.hint) ? (body.message || body.hint) : ('HTTP ' + res.status);
+        return { table, ok: false, status: res.status, error: msg, rows: rows, visible: total };
+      }
+      const crTotal = parseContentRangeTotal(res.headers.get('content-range') || '');
+      if (crTotal != null) total = crTotal;
+      const batch = Array.isArray(body) ? body : [];
+      batch.forEach((r) => {
+        const id = r && r.id != null ? String(r.id) : '';
+        if (id && seen[id]) return;
+        if (id) seen[id] = true;
+        rows.push(r);
+      });
+      if (batch.length < PAGE_SIZE) break;
+      if (total != null && rows.length >= total) break;
+      offset += PAGE_SIZE;
     }
-    const range = res.headers.get('content-range') || '';
-    const total = /\/(\d+|\*)$/.test(range) && !range.endsWith('*') ? Number(range.split('/')[1]) : (Array.isArray(body) ? body.length : 0);
-    return { table, ok: true, status: res.status, rows: Array.isArray(body) ? body : [], visible: total };
+    return { table, ok: true, status: lastStatus, rows: rows, visible: total != null ? total : rows.length, expected: total };
+  }
+
+  function latestRowStamp(rows) {
+    let max = '';
+    (rows || []).forEach((r) => {
+      ['updated_at', 'created_at'].forEach((k) => {
+        const v = r && r[k];
+        if (v && String(v) > max) max = String(v);
+      });
+    });
+    return max;
+  }
+
+  function stampFromSyncResults(results) {
+    let max = '';
+    TABLES.forEach((t) => {
+      const s = latestRowStamp(results[t] && results[t].rows);
+      if (s && s > max) max = s;
+    });
+    return max;
+  }
+
+  /* No sync-run/log table exists on the Bypau project. Use the latest updated_at/created_at we can read. */
+  async function fetchServerSyncStamp() {
+    const jwt = await ensureFreshToken();
+    const specs = [
+      { table: 'orders', select: 'updated_at,created_at', order: 'updated_at.desc' },
+      { table: 'orders', select: 'created_at', order: 'created_at.desc' },
+      { table: 'square_payments', select: 'created_at', order: 'created_at.desc' },
+      { table: 'customers', select: 'created_at', order: 'created_at.desc' },
+      { table: 'products', select: 'created_at', order: 'created_at.desc' },
+    ];
+    let max = '';
+    for (const s of specs) {
+      const url = CFG.url.replace(/\/$/, '') + '/rest/v1/' + s.table + '?select=' + s.select + '&order=' + s.order + '&limit=1';
+      try {
+        const res = await fetch(url, { headers: headers({}, jwt) });
+        if (!res.ok) continue;
+        const body = await res.json();
+        const stamp = latestRowStamp(Array.isArray(body) ? body : []);
+        if (stamp && stamp > max) max = stamp;
+      } catch (e) { /* ignore */ }
+    }
+    return max;
   }
 
   /* ---------- mapping Supabase -> Hub ---------- */
@@ -416,11 +490,17 @@
     const allOk = TABLES.every((t) => results[t].ok);
     const counts = {}; TABLES.forEach((t) => { counts[t] = results[t].ok ? results[t].rows.length : null; });
     const errors = TABLES.filter((t) => !results[t].ok).map((t) => t + ': ' + results[t].error);
+    const mismatch = TABLES.filter((t) => results[t].ok && results[t].expected != null && results[t].expected !== results[t].rows.length)
+      .map((t) => t + ' read ' + results[t].rows.length + ' but the project reported ' + results[t].expected);
     let merged = null;
     if (allOk) merged = applyPull(results);
     const m = meta();
     m.lastSyncAt = at;
-    m.lastResult = { ok: allOk, counts, errors, merged, note: visibilityNote(counts, allOk) };
+    const serverAt = stampFromSyncResults(results);
+    if (serverAt) { m.serverSyncAt = serverAt; m.serverSyncSource = 'latest_record'; }
+    let note = visibilityNote(counts, allOk);
+    if (mismatch.length) note = (note ? note + ' ' : '') + mismatch.join(' · ');
+    m.lastResult = { ok: allOk && !mismatch.length, counts, errors, merged, note, expected: Object.fromEntries(TABLES.map((t) => [t, results[t].expected])) };
     saveMeta(m);
     return m.lastResult;
   }
@@ -516,9 +596,9 @@
     return `<div class="card" id="bypau-cloud">
       <h3 class="card-title">Bypau cloud · Supabase <span class="pill ${configured() ? 'green' : 'amber'}">${configured() ? 'Read sync' : 'Not configured'}</span></h3>
       <p class="small muted">Pulls Bypau customers, products, orders, order items and Square payments from the Bypau project into <strong>Bypau</strong> in this browser. WeightClass HQ and Autoprod stay on this device only. Nothing is sent to the project unless you turn on write-back and press Push.</p>
-      <p class="small" id="bc-square-status"><strong>Square:</strong> connected server-side. Sign in, then press Sync now to pull the latest rows into this browser.</p>
+      <p class="small" id="bc-square-status"><strong>Square:</strong> server sync deployed${m.serverSyncAt ? ' · latest synced record <strong id="bc-server-sync">' + esc(sydneyStamp(m.serverSyncAt)) + '</strong>' : ' · latest synced record not read yet (sign in and press Sync now)'}</p>
       ${authBlock()}
-      <p class="small">Last synced: <strong id="bc-last">${esc(sydneyStamp(m.lastSyncAt))}</strong></p>
+      <p class="small">Last pulled into this browser: <strong id="bc-last">${esc(sydneyStamp(m.lastSyncAt))}</strong></p>
       <div class="table-wrap"><table class="data" id="bc-counts"><thead><tr><th>Table</th><th>Rows read</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${r.errors && r.errors.length ? `<p class="note warn" role="alert" id="bc-error">${esc(r.errors.join(' · '))}</p>` : ''}
       ${r.note ? `<p class="note" id="bc-note">${esc(r.note)}</p>` : ''}
@@ -610,6 +690,19 @@
     A.render();
   });
 
+  async function refreshServerStamp() {
+    if (!configured()) return;
+    const m = meta();
+    const stamp = await fetchServerSyncStamp();
+    if (!stamp) return;
+    if (m.serverSyncAt && m.serverSyncAt >= stamp) return;
+    m.serverSyncAt = stamp;
+    m.serverSyncSource = 'latest_record';
+    saveMeta(m);
+    const el = document.getElementById('bc-square-status');
+    if (el) el.innerHTML = '<strong>Square:</strong> server sync deployed · latest synced record <strong id="bc-server-sync">' + esc(sydneyStamp(stamp)) + '</strong>';
+  }
+
   if (root.HubHooks) root.HubHooks.add(inject);
   migrateLegacySession();
   consumeRedirect().then((result) => {
@@ -622,5 +715,6 @@
     } else if (A.render && s && s.access_token) A.render();
     else inject();
   }).catch(() => inject());
-  root.HubBypauCloud = { syncNow, pushNew, meta, sydneyStamp, configured };
+  refreshServerStamp().catch(() => {});
+  root.HubBypauCloud = { syncNow, pushNew, meta, sydneyStamp, configured, getTable };
 })(window);
