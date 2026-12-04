@@ -1,7 +1,7 @@
 /* Autoprod Hub — local prototype. Seed data is sample; Square CSV and social-export imports, and CRM / pipeline / follow-up / marketing-draft data, are real and kept in this browser. No live APIs. */
 (function () {
   'use strict';
-  const VERSION = '0.9.3';
+  const VERSION = '0.9.4';
 
   /** Demo tenant (multi-tenant SaaS shape). One account owns many businesses. */
   const TENANT = {
@@ -1574,7 +1574,30 @@ ${LIVE ? `<div class="card"><h3 class="card-title">Billing</h3><p class="small">
     document.documentElement.setAttribute('data-hub-mode', 'live');
   }
 
+  function checkHubVersion() {
+    try {
+      fetch('version.json', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((j) => {
+        if (!j || !j.version || String(j.version) === String(VERSION)) return;
+        if (document.getElementById('hub-version-banner')) return;
+        const b = document.createElement('div');
+        b.id = 'hub-version-banner';
+        b.setAttribute('role', 'status');
+        b.style.cssText = 'position:sticky;top:0;z-index:80;background:#1e3a5f;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font:15px/1.3 system-ui,sans-serif';
+        b.innerHTML = '<span>New version, tap to reload</span> <button type="button" class="btn" id="hub-version-reload" style="background:#fff;color:#1e3a5f;border:0;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer">Reload</button>';
+        const shell = document.querySelector('.shell') || document.body;
+        shell.parentNode.insertBefore(b, shell);
+        const btn = document.getElementById('hub-version-reload');
+        if (btn) btn.addEventListener('click', () => {
+          const u = new URL(location.href);
+          u.searchParams.set('hubv', String(j.version));
+          location.replace(u.pathname + u.search + u.hash);
+        });
+      }).catch(() => { /* offline or missing version.json */ });
+    } catch (e) { /* ignore */ }
+  }
+
   // boot
   console.info('Autoprod Hub v' + VERSION + ' · tenant', TENANT.id);
   render();
+  checkHubVersion();
 })();

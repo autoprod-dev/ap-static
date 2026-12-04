@@ -78,15 +78,59 @@
     return { ok: res.ok, status: res.status, body: j };
   }
 
-  function storeAuthResponse(j) {
+  function storeAuthResponse(j, flags) {
     if (!j || !j.access_token) return false;
-    writeSession({
+    const prev = readSession() || {};
+    const next = {
       access_token: j.access_token,
-      refresh_token: j.refresh_token || '',
+      refresh_token: j.refresh_token || prev.refresh_token || '',
       expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)),
-      user: { id: (j.user && j.user.id) || '', email: (j.user && j.user.email) || '' },
-    });
+      user: { id: (j.user && j.user.id) || (prev.user && prev.user.id) || '', email: (j.user && j.user.email) || (prev.user && prev.user.email) || '' },
+      needsPassword: !!(prev.needsPassword || prev.needPassword),
+      passwordSet: prev.passwordSet === true,
+    };
+    if (flags && typeof flags === 'object') {
+      if ('needsPassword' in flags) next.needsPassword = !!flags.needsPassword;
+      if ('passwordSet' in flags) next.passwordSet = !!flags.passwordSet;
+    }
+    writeSession(next);
     return true;
+  }
+
+  function needsPassword(s) {
+    s = s || readSession();
+    if (!s || !s.access_token) return false;
+    if (s.passwordSet === true) return false;
+    return !!(s.needsPassword || s.needPassword);
+  }
+
+  /* v0.9.2 stored the invite session with no flag. Mark those so the set-password form still appears. */
+  function migrateLegacySession() {
+    const s = readSession();
+    if (!s || !s.access_token) return;
+    if (s.passwordSet === true) return;
+    if (s.needsPassword === true || s.needPassword === true) {
+      if (!s.needsPassword) { s.needsPassword = true; writeSession(s); }
+      return;
+    }
+    if (s.needsPassword === false || s.needPassword === false) return;
+    s.needsPassword = true;
+    writeSession(s);
+  }
+
+  function openBypauIntegrations() {
+    if (!A.state) return;
+    A.state.view = 'integrations';
+    A.state.bizId = BIZ;
+  }
+
+  function scrollToAuthCard() {
+    const go = () => {
+      const el = document.getElementById('bc-auth') || document.getElementById('bypau-cloud');
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    setTimeout(go, 50);
+    setTimeout(go, 400);
   }
 
   async function refreshSession() {
@@ -159,8 +203,10 @@
     let j = null; try { j = await res.json(); } catch (e) { j = null; }
     if (!res.ok) return { ok: false, error: authErrorText(res.status, j) };
     const s = readSession() || {};
+    s.needsPassword = false;
     s.needPassword = false;
-    if (j && j.email) s.user = Object.assign({}, s.user || {}, { id: j.id || (s.user && s.user.id) || '', email: j.email });
+    s.passwordSet = true;
+    if (j && (j.email || j.id)) s.user = Object.assign({}, s.user || {}, { id: j.id || (s.user && s.user.id) || '', email: j.email || (s.user && s.user.email) || '' });
     writeSession(s);
     return { ok: true, message: 'Password saved. You are signed in. Press Sync now to pull Bypau data into this browser.' };
   }
@@ -186,7 +232,7 @@
     if (!email || !password) return { ok: false, error: 'Enter email and password.' };
     const r = await authFetch('/token?grant_type=password', { email, password });
     if (!r.ok) return { ok: false, error: authErrorText(r.status, r.body) };
-    if (!storeAuthResponse(r.body)) return { ok: false, error: 'Sign-in did not return a session.' };
+    if (!storeAuthResponse(r.body, { needsPassword: false, passwordSet: true })) return { ok: false, error: 'Sign-in did not return a session.' };
     return { ok: true };
   }
 
@@ -207,23 +253,48 @@
     }
   }
 
-  /* Invite, recovery, or magic-link return: tokens in the URL hash (and sometimes the query). */
-  async function consumeRedirect() {
+  function linkParams() {
     const fromHash = (location.hash || '').replace(/^#/, '');
     const fromSearch = (location.search || '').replace(/^\?/, '');
-    const raw = fromHash.indexOf('access_token=') !== -1 ? fromHash : fromSearch;
-    if (!raw || raw.indexOf('access_token=') === -1) return;
-    const q = new URLSearchParams(raw);
+    return { fromHash, fromSearch };
+  }
+
+  function clearAuthHash() {
+    try {
+      const u = new URL(location.href);
+      ['error','error_code','error_description','error_link_type','access_token','refresh_token','expires_in','expires_at','token_type','type'].forEach((k) => u.searchParams.delete(k));
+      const q = u.searchParams.toString();
+      history.replaceState(null, '', u.pathname + (q ? '?' + q : ''));
+    } catch (e) { /* ignore */ }
+  }
+
+  /* Invite, recovery, magic-link, or error return: tokens / errors in the URL hash (or query). */
+  async function consumeRedirect() {
+    const { fromHash, fromSearch } = linkParams();
+    const errRaw = (fromHash.indexOf('error=') !== -1 ? fromHash : (fromSearch.indexOf('error=') !== -1 ? fromSearch : ''));
+    const tokRaw = (fromHash.indexOf('access_token=') !== -1 ? fromHash : (fromSearch.indexOf('access_token=') !== -1 ? fromSearch : ''));
+    if (errRaw && !tokRaw) {
+      const q = new URLSearchParams(errRaw);
+      const code = (q.get('error_code') || q.get('error') || '').toLowerCase();
+      authMsg = 'This link has expired or was already used. Use Forgot password below to get a new one.';
+      if (sessionEmail() && !authEmailDraft) authEmailDraft = sessionEmail();
+      openBypauIntegrations();
+      clearAuthHash();
+      return { kind: 'error', code: code };
+    }
+    if (!tokRaw) return null;
+    const q = new URLSearchParams(tokRaw);
     const access = q.get('access_token');
-    if (!access) return;
+    if (!access) return null;
     const typ = (q.get('type') || '').toLowerCase();
-    const needPassword = typ === 'invite' || typ === 'recovery';
+    const setPw = typ === 'invite' || typ === 'recovery' || typ === 'magiclink' || typ === 'signup' || typ === 'email' || typ === '';
     writeSession({
       access_token: access,
       refresh_token: q.get('refresh_token') || '',
       expires_at: q.get('expires_at') ? Number(q.get('expires_at')) : Math.floor(Date.now() / 1000) + Number(q.get('expires_in') || 3600),
       user: { id: '', email: '' },
-      needPassword: needPassword,
+      needsPassword: setPw,
+      passwordSet: false,
     });
     try {
       const res = await fetch(authBase() + '/user', { headers: { apikey: CFG.publishableKey, Authorization: 'Bearer ' + access } });
@@ -234,13 +305,10 @@
         writeSession(s);
       }
     } catch (e) { /* keep tokens */ }
-    try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
-    if (needPassword && A.state) {
-      A.state.view = 'integrations';
-      if (A.state.bizId !== undefined) A.state.bizId = 'biz_bypau';
-    }
+    clearAuthHash();
+    openBypauIntegrations();
+    return { kind: typ || 'token' };
   }
-
   function headers(extra, userJwt) {
     const bearer = userJwt || CFG.publishableKey;
     return Object.assign({ apikey: CFG.publishableKey, Authorization: 'Bearer ' + bearer }, extra || {});
@@ -401,7 +469,7 @@
   function authBlock() {
     const s = readSession();
     const email = sessionEmail();
-    if (s && s.access_token && s.needPassword) {
+    if (s && s.access_token && needsPassword(s)) {
       return `<div id="bc-auth" style="margin:8px 0;display:grid;gap:8px">
         <p class="small"><strong id="bc-set-pw-title">Set your password</strong></p>
         <p class="small muted" id="bc-set-pw-intro">This invite or reset link signed you in. Choose a password so you can sign in next time without the email.${email ? ' Account: <strong id="bc-auth-email">' + esc(email) + '</strong>.' : ''}</p>
@@ -412,13 +480,14 @@
         ${authMsg ? `<p class="note" id="bc-auth-msg" role="status">${esc(authMsg)}</p>` : ''}
       </div>`;
     }
-    if (email) {
+    if (s && s.access_token && !needsPassword(s)) {
       return `<div id="bc-auth" style="margin:8px 0">
         <p class="small">Signed in as <strong id="bc-auth-email">${esc(email)}</strong></p>
         <div class="row-btns"><button type="button" class="btn" id="bc-signout" data-bc="signout">Sign out</button></div>
         ${authMsg ? `<p class="note" id="bc-auth-msg" role="status">${esc(authMsg)}</p>` : ''}
       </div>`;
     }
+    if (email && !authEmailDraft) authEmailDraft = email;
     return `<div id="bc-auth" style="margin:8px 0;display:grid;gap:8px">
       <p class="small"><strong>Bypau sign-in</strong> <span class="muted">— for the invited owner only</span></p>
       <p class="small muted">A sign-in email may include a one-time code, or a link instead of a code. Opening the link on this Hub signs you in — you do not need to type a code.</p>
@@ -434,7 +503,7 @@
         </div>
       </details>
       <p class="small"><button type="button" class="btn ghost" id="bc-forgot" data-bc="forgot">Forgot password</button></p>
-      ${authMsg ? `<p class="note" id="bc-auth-msg" role="status">${esc(authMsg)}</p>` : ''}
+      ${authMsg ? `<p class="note ${authMsg.indexOf('expired or was already used') !== -1 ? 'warn' : ''}" id="bc-auth-msg" role="alert">${esc(authMsg)}</p>` : ''}
     </div>`;
   }
 
@@ -542,9 +611,15 @@
   });
 
   if (root.HubHooks) root.HubHooks.add(inject);
-  consumeRedirect().then(() => {
+  migrateLegacySession();
+  consumeRedirect().then((result) => {
     const s = readSession();
-    if (A.render && s && s.access_token) A.render();
+    const open = needsPassword(s) || (result && result.kind) || !!authMsg;
+    if (open) openBypauIntegrations();
+    if (A.render && open) {
+      A.render();
+      scrollToAuthCard();
+    } else if (A.render && s && s.access_token) A.render();
     else inject();
   }).catch(() => inject());
   root.HubBypauCloud = { syncNow, pushNew, meta, sydneyStamp, configured };
