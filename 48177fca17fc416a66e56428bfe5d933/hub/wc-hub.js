@@ -1,0 +1,127 @@
+/* Autoprod Hub v0.9.6 — WeightClass HQ business metrics (read-only).
+   Shows clients, coaches, new sign-ups, active subscriptions, revenue and recent activity
+   ONLY from a server-side aggregate feed (wc-hub-feed). No WeightClass key is in this file.
+   Until that feed exists, the card says "Not connected yet" and shows no numbers.
+   EXAMPLE figures appear only under ?dev=samples. Owner gate reuses the Bypau sign-in session
+   (aphub:bypau-auth). */
+(function (root) {
+  'use strict';
+  const A = root.HubApp, HS = root.HubStore;
+  if (!A || !HS) return;
+  const CFG = (root.AUTOPROD_HUB_CONFIG && root.AUTOPROD_HUB_CONFIG.wcHubFeed) || {};
+  const BIZ = 'biz_wc';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function sydneyStamp(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      const parts = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+      const g = (t) => (parts.find((p) => p.type === t) || {}).value || '';
+      return `${g('day')}/${g('month')}/${g('year')} ${g('hour')}:${g('minute')}`;
+    } catch (e) { return ''; }
+  }
+
+  function ownerSession() {
+    const s = HS.getJSON('bypau-auth', null);
+    return s && s.access_token ? s : null;
+  }
+
+  function samplesMode() { return !!(HS && HS.samples); }
+
+  const NOT_CONNECTED = 'Not connected yet: the WeightClass project does not allow anonymous reads, and no read-only aggregate feed (wc-hub-feed) has been deployed. No numbers are shown.';
+
+  /* Samples only. Never used in live mode. */
+  const SAMPLE = {
+    clients: 12, coaches: 2, signups7: 3, signups30: 8, activeSubscriptions: 1, revenueLabel: 'EXAMPLE',
+    activity: [
+      { label: 'New client signed up', at: '2026-12-04T03:02:00Z' },
+      { label: 'New signup', at: '2026-12-03T22:10:00Z' },
+    ],
+  };
+
+  let feed = null; // { ok, metrics } from server, memory only — never written to disk
+  let feedError = '';
+
+  function tile(label, value) {
+    const shown = value == null || value === '' ? '—' : String(value);
+    return `<div style="border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:10px 12px">
+      <div class="small muted">${esc(label)}</div>
+      <strong style="font-size:1.25rem" data-wc-metric="${esc(label)}">${esc(shown)}</strong>
+    </div>`;
+  }
+
+  function activityList(items) {
+    if (!items || !items.length) return '<p class="small muted">No recent activity to show.</p>';
+    return `<ul class="small" id="wc-hub-activity" style="margin:6px 0 0;padding-left:18px">${items.map((it) => {
+      const when = sydneyStamp(it.at);
+      return `<li>${esc(it.label || 'Activity')}${when ? ' · ' + esc(when) : ''}</li>`;
+    }).join('')}</ul>`;
+  }
+
+  function card() {
+    const signed = ownerSession();
+    const example = samplesMode();
+    const data = example ? SAMPLE : (feed && feed.ok ? feed.metrics : null);
+    const connected = !!(data && !example);
+    let status;
+    if (example) status = '<span class="pill amber">EXAMPLE</span>';
+    else if (connected) status = '<span class="pill green">Read-only feed</span>';
+    else status = '<span class="pill amber" id="wc-hub-state">Not connected yet</span>';
+
+    const tiles = data ? [
+      tile('Clients', data.clients),
+      tile('Coaches', data.coaches),
+      tile('New sign-ups (7 days)', data.signups7),
+      tile('New sign-ups (30 days)', data.signups30),
+      tile('Active subscriptions', data.activeSubscriptions),
+      tile('Revenue', data.revenueLabel || (data.revenue == null ? null : data.revenue)),
+    ].join('') : [
+      tile('Clients', null),
+      tile('Coaches', null),
+      tile('New sign-ups (7 days)', null),
+      tile('New sign-ups (30 days)', null),
+      tile('Active subscriptions', null),
+      tile('Revenue', null),
+    ].join('');
+
+    const ownerLine = signed
+      ? '<p class="small muted" id="wc-hub-owner">Signed in as the Hub owner. Metrics stay hidden until the read-only feed is connected.</p>'
+      : '<p class="small muted" id="wc-hub-owner">Owner only. Sign in on Bypau → Integrations. Until the feed exists, signing in still will not load WeightClass numbers.</p>';
+
+    const reason = example
+      ? '<p class="note" id="wc-hub-reason">EXAMPLE data for ?dev=samples only. Not live WeightClass HQ figures.</p>'
+      : (connected ? '' : `<p class="note" id="wc-hub-reason">${esc(NOT_CONNECTED)}</p>`);
+
+    return `<div class="card" id="wc-hub-metrics" data-biz="biz_wc">
+      <h3 class="card-title">WeightClass HQ · business metrics ${status}</h3>
+      <p class="small muted">Read-only. Client and coach counts, sign-ups, subscriptions, revenue and recent activity. No names or emails.</p>
+      ${ownerLine}
+      ${reason}
+      ${feedError ? `<p class="note warn" id="wc-hub-error">${esc(feedError)}</p>` : ''}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px">${tiles}</div>
+      <p class="small" style="margin-top:10px"><strong>Recent activity</strong> <span class="muted">(Sydney time)</span></p>
+      ${data ? activityList(data.activity) : '<p class="small muted" id="wc-hub-activity-empty">Not connected yet — no activity loaded.</p>'}
+    </div>`;
+  }
+
+  function inject() {
+    const main = document.getElementById('main'); if (!main) return;
+    const b = A.biz();
+    if (A.state.view !== 'dashboard' || !b || b.id !== BIZ) return;
+    if (document.getElementById('wc-hub-metrics')) return;
+    const dash = document.getElementById('starter-dash');
+    const html = card();
+    if (dash) dash.insertAdjacentHTML('beforeend', html);
+    else {
+      const hello = document.getElementById('ux-hello');
+      if (hello) hello.insertAdjacentHTML('afterend', html);
+      else main.insertAdjacentHTML('beforeend', html);
+    }
+  }
+
+  if (root.HubHooks) root.HubHooks.add(inject);
+  inject();
+  root.HubWcMetrics = { connected: () => !!(CFG.url), notConnectedReason: NOT_CONNECTED };
+})(window);

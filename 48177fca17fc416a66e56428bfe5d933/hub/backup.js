@@ -123,7 +123,7 @@
   }
   function exportData(scope) {
     const stores = collect(scope);
-    const payload = { format: FORMAT, appVersion: '0.9.5', exportedAt: new Date().toISOString(), scope: scope || 'all', scopeName: scope && scope !== 'all' ? bizName(scope) : 'All businesses', stores };
+    const payload = { format: FORMAT, appVersion: '0.9.6', exportedAt: new Date().toISOString(), scope: scope || 'all', scopeName: scope && scope !== 'all' ? bizName(scope) : 'All businesses', stores };
     const name = `autoprod-hub-backup-${scope && scope !== 'all' ? slug(bizName(scope)) + '-' : ''}${dmyFile()}.json`;
     download(name, JSON.stringify(payload, null, 2));
     markBackedUp();
