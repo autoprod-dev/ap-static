@@ -121,7 +121,74 @@
     }
   }
 
+  function sumObj(o) {
+    if (!o || typeof o !== 'object') return null;
+    let n = 0;
+    Object.keys(o).forEach((k) => { const v = Number(o[k]); if (!isNaN(v)) n += v; });
+    return n;
+  }
+
+  function normalize(metrics) {
+    if (!metrics || typeof metrics !== 'object') return null;
+    const clients = metrics.clients && typeof metrics.clients === 'object' ? metrics.clients : {};
+    const activity = Array.isArray(metrics.recent_activity) ? metrics.recent_activity.map((it) => ({
+      label: String((it && (it.type || it.label)) || 'activity').replace(/_/g, ' '),
+      at: it && (it.at || it.ts) || '',
+    })) : [];
+    return {
+      clients: clients.active != null ? clients.active : (clients.total != null ? clients.total : metrics.clients),
+      clientsTotal: clients.total,
+      coaches: metrics.coaches,
+      signups7: sumObj(metrics.signups_7d_by_role),
+      signups30: sumObj(metrics.signups_30d_by_role),
+      activeSubscriptions: metrics.active_paying_subscriptions,
+      revenue: metrics.revenue,
+      activity,
+    };
+  }
+
+  async function loadFeed() {
+    if (samplesMode()) return;
+    const url = CFG.url || '';
+    if (!url) { feedError = ''; return; }
+    const s = ownerSession();
+    if (!s || !s.access_token) return;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: (root.AUTOPROD_HUB_CONFIG && root.AUTOPROD_HUB_CONFIG.bypauCloud && root.AUTOPROD_HUB_CONFIG.bypauCloud.publishableKey) || '',
+          Authorization: 'Bearer ' + s.access_token,
+        },
+        body: '{}',
+      });
+      let body = null;
+      try { body = await res.json(); } catch (e) { body = null; }
+      if (res.status === 404) {
+        feed = null;
+        feedError = '';
+        return;
+      }
+      if (!res.ok || !body || body.ok === false) {
+        feed = null;
+        feedError = 'Could not load WeightClass metrics (' + (body && body.error ? body.error : 'HTTP ' + res.status) + '). No numbers are shown.';
+        return;
+      }
+      feed = { ok: true, metrics: normalize(body.metrics || body) };
+      feedError = '';
+    } catch (e) {
+      feed = null;
+      feedError = 'Could not reach the WeightClass metrics feed. No numbers are shown.';
+    }
+  }
+
   if (root.HubHooks) root.HubHooks.add(inject);
   inject();
-  root.HubWcMetrics = { connected: () => !!(CFG.url), notConnectedReason: NOT_CONNECTED };
+  loadFeed().then(() => {
+    const el = document.getElementById('wc-hub-metrics');
+    if (el) el.remove();
+    inject();
+  }).catch(() => {});
+  root.HubWcMetrics = { connected: () => !!(feed && feed.ok), notConnectedReason: NOT_CONNECTED };
 })(window);

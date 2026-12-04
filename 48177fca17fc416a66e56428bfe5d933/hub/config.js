@@ -9,6 +9,10 @@ window.AUTOPROD_HUB_CONFIG = {
     publishableKey: 'sb_publishable_rJ9M2i5tk1S0cgWa-NZd0Q_WptWWzTt',
     businessId: 'biz_bypau',
   },
+  // Public function URL on the Bypau project. No WeightClass key is stored here.
+  wcHubFeed: {
+    url: 'https://whngcnyxlmjlyzotpdne.supabase.co/functions/v1/wc-hub-feed',
+  },
   supabaseUrl: '', // same project URL as WC HQ when wiring
   supabaseAnonKey: '',
   billingUrl: '', // e.g. .../functions/v1/hub-billing (not WC billing)
