@@ -1,7 +1,7 @@
 /* Autoprod Hub — local prototype. Seed data is sample; Square CSV and social-export imports, and CRM / pipeline / follow-up / marketing-draft data, are real and kept in this browser. No live APIs. */
 (function () {
   'use strict';
-  const VERSION = '0.6.0';
+  const VERSION = '0.8.0';
 
   /** Demo tenant (multi-tenant SaaS shape). One account owns many businesses. */
   const TENANT = {
@@ -270,6 +270,15 @@
     },
   ];
 
+  /* v0.8.0: live mode (default) has no EXAMPLE seed data; ?dev=samples restores the sample businesses for tests. */
+  const HS = window.HubStore;
+  const LIVE = !HS || HS.live;
+  if (HS) {
+    const prepared = HS.prepareBusinesses(BUSINESSES).slice();
+    BUSINESSES.length = 0;
+    prepared.forEach((b) => BUSINESSES.push(b));
+  }
+
   let state = {
     bizId: BUSINESSES[0].id,
     view: 'dashboard',
@@ -294,7 +303,7 @@
   const STORE_KEY = 'autoprod_hub_square_v1';
   const clone = (o) => JSON.parse(JSON.stringify(o));
   let store = {};
-  try { store = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { store = {}; }
+  try { store = JSON.parse(HS.getRaw('square')) || {}; } catch (e) { store = {}; }
   const SEED = {};
   /* v0.6.0: sample customers get a stable id so boards, bookings and the CRM can link to them (Square-imported contacts already have one) */
   const ensureIds = (b) => (b.customers || []).forEach((c) => { if (!c.id) c.id = 'ct_s_' + window.HubCRM.hash(b.id + '|' + (c.email || c.name || '')); });
@@ -308,31 +317,31 @@
   });
   function persist(b) {
     store[b.id] = { customers: b.customers, products: b.products, sales: b.sales, log: b.importLog };
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { toast('Could not save in this browser (storage full or blocked)'); }
+    if (!HS.setRaw('square', JSON.stringify(store))) toast('Could not save in this browser (storage full or blocked)');
   }
   function resetBiz(b) {
     delete store[b.id];
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* ignore */ }
+    HS.setRaw('square', JSON.stringify(store));
     b.customers = clone(SEED[b.id].customers); b.products = clone(SEED[b.id].products); b.sales = []; b.importLog = [];
   }
   /* ---------- social imports (v0.4.0): per-business data kept in this browser, separate key from the Square store ---------- */
   const SOC_KEY = 'autoprod_hub_social_v1';
   let socStore = {};
-  try { socStore = JSON.parse(localStorage.getItem(SOC_KEY)) || {}; } catch (e) { socStore = {}; }
+  try { socStore = JSON.parse(HS.getRaw('social')) || {}; } catch (e) { socStore = {}; }
   const emptySoc = () => ({ posts: [], daily: [], engagement: [], owners: {}, leads: [], log: [] });
   BUSINESSES.forEach((b) => { b.socialData = Object.assign(emptySoc(), socStore[b.id] || {}); });
   function persistSoc(b) {
     socStore[b.id] = b.socialData;
-    try { localStorage.setItem(SOC_KEY, JSON.stringify(socStore)); } catch (e) { toast('Could not save social data in this browser (storage full or blocked)'); }
+    if (!HS.setRaw('social', JSON.stringify(socStore))) toast('Could not save social data in this browser (storage full or blocked)');
   }
   /* ---------- CRM (v0.5.0): pipeline, timeline notes, follow-ups, marketing drafts — per business, own localStorage key ---------- */
   const CRM_KEY = 'autoprod_hub_crm_v1';
   const C = window.HubCRM;
   let crmStore = {};
-  try { crmStore = JSON.parse(localStorage.getItem(CRM_KEY)) || {}; } catch (e) { crmStore = {}; }
+  try { crmStore = JSON.parse(HS.getRaw('crm')) || {}; } catch (e) { crmStore = {}; }
   function persistCrm(b) {
     crmStore[b.id] = b.crm;
-    try { localStorage.setItem(CRM_KEY, JSON.stringify(crmStore)); } catch (e) { toast('Could not save CRM data in this browser (storage full or blocked)'); }
+    if (!HS.setRaw('crm', JSON.stringify(crmStore))) toast('Could not save CRM data in this browser (storage full or blocked)');
   }
   /* Build / upgrade a business's CRM data: v0.4.0 social promotions and the sample leads move into the pipeline once. */
   function crmInit(b) {
@@ -341,13 +350,13 @@
     const ctx = { legacyLeads: b.leads, socLeads: (b.socialData && b.socialData.leads) || [], customers: b.customers, bizName: b.name };
     let ch = !crmStore[b.id];
     if (C.migrate(b.crm, ctx)) ch = true;
-    if (example && C.seedExamples(b.crm, ctx)) ch = true;
+    if (example && !LIVE && C.seedExamples(b.crm, ctx)) ch = true;
     if (C.reconcile(b.crm, b.customers)) ch = true;
     if (ch) persistCrm(b);
   }
   function resetCrm(b) {
     delete crmStore[b.id];
-    try { localStorage.setItem(CRM_KEY, JSON.stringify(crmStore)); } catch (e) { /* ignore */ }
+    HS.setRaw('crm', JSON.stringify(crmStore));
     crmInit(b);
   }
   function freshSoc() {
@@ -372,7 +381,7 @@
   BUSINESSES.forEach(crmInit);
 
   function sampleBadge() {
-    return '<span class="badge sample">Example data</span>';
+    return LIVE ? '<span class="badge info">Private · this browser</span>' : '<span class="badge sample">Example data</span>';
   }
 
   function renderNav() {
@@ -382,7 +391,7 @@
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     const planEl = $('#sidebar-plan');
-    if (planEl) planEl.textContent = TENANT.planLabel + ' (sample)';
+    if (planEl) planEl.textContent = LIVE ? 'Private · this browser' : TENANT.planLabel + ' (sample)';
   }
 
   function fillBizSelect() {
@@ -409,7 +418,7 @@
       Object.keys(st).forEach((p) => { if (st[p].rate != null) { e += st[p].rate; d++; } });
       if (d) return `<div class="stat" data-kind="engagement"><p class="label">Engagement (social imports)</p><p class="value">${(e / d * 100).toFixed(1)}%</p><p class="delta up">avg across ${d} platform${d === 1 ? '' : 's'}</p></div>`;
     }
-    return `<div class="stat" data-kind="engagement"><p class="label">Engagement</p><p class="value">${esc(s.engagement)}</p><p class="delta up">social blend · sample</p></div>`;
+    return `<div class="stat" data-kind="engagement"><p class="label">Engagement</p><p class="value">${LIVE ? '—' : esc(s.engagement)}</p><p class="delta up">${LIVE ? 'import social exports' : 'social blend · sample'}</p></div>`;
   }
 
   function crmDashTiles(b) {
@@ -424,28 +433,29 @@
     const sqSales = b.sales || [];
     const sqNet = sqSales.reduce((a, x) => a + (x.net != null ? x.net : 0), 0);
     return `
-      ${head('Dashboard', `<strong>${esc(b.name)}</strong> · ${esc(b.kind)} · tenant <code>${esc(TENANT.id)}</code>`)}
+      ${head('Dashboard', `<strong>${esc(b.name)}</strong> · ${esc(b.kind)}${LIVE ? '' : ' · tenant <code>' + esc(TENANT.id) + '</code>'}`)}
+      ${window.HubBackup ? window.HubBackup.reminder() : ''}
       ${window.HubUX ? window.HubUX.home(b) : `<p class="note">Quick glance for this business. Swap businesses from the header — every module updates.</p>`}
       <div class="grid-stats">
         ${sqSales.length ? `
         <div class="stat" data-kind="sales"><p class="label">Net sales (Square import)</p><p class="value">${aud(sqNet)}</p><p class="delta up">all imported sales</p></div>
         <div class="stat" data-kind="orders"><p class="label">Orders / sales</p><p class="value">${sqSales.length}</p><p class="delta flat">from Square CSV</p></div>` : `
-        <div class="stat" data-kind="sales"><p class="label">Revenue (sample)</p><p class="value">${money(s.revenue)}</p><p class="delta up">this month · example</p></div>
-        <div class="stat" data-kind="orders"><p class="label">Orders / sales</p><p class="value">${s.orders}</p><p class="delta flat">sample</p></div>`}
-        <div class="stat" data-kind="leads"><p class="label">Open leads</p><p class="value">${s.leads}</p><p class="delta up">pipeline · sample figure</p></div>
+        <div class="stat" data-kind="sales"><p class="label">${LIVE ? 'Net sales' : 'Revenue (sample)'}</p><p class="value">${money(LIVE ? 0 : s.revenue)}</p><p class="delta up">${LIVE ? 'import Square sales to fill this' : 'this month · example'}</p></div>
+        <div class="stat" data-kind="orders"><p class="label">Orders / sales</p><p class="value">${LIVE ? 0 : s.orders}</p><p class="delta flat">${LIVE ? 'no sales imported yet' : 'sample'}</p></div>`}
+        <div class="stat" data-kind="leads"><p class="label">Open leads</p><p class="value">${LIVE ? C.report(b.crm).open : s.leads}</p><p class="delta up">${LIVE ? 'in the pipeline' : 'pipeline · sample figure'}</p></div>
         ${crmDashTiles(b)}
-        <div class="stat" data-kind="bookings"><p class="label">Bookings</p><p class="value">${s.bookings}</p><p class="delta flat">this month</p></div>
+        <div class="stat" data-kind="bookings"><p class="label">Bookings</p><p class="value">${LIVE ? ((b.work && b.work.bookings) || []).filter((x) => x.status !== 'cancelled').length : s.bookings}</p><p class="delta flat">${LIVE ? 'booked' : 'this month'}</p></div>
         ${socEngStat(b, s)}
       </div>
       ${window.HubViz ? window.HubViz.charts(b) : ''}
-      <details class="collapse">
+      ${LIVE ? '' : `<details class="collapse">
         <summary>What “multi-tenant” means here</summary>
         <div class="body">
           You are inside one <strong>account</strong> (tenant). That account holds several <strong>businesses</strong>.
           A paying SaaS customer gets their own account with isolated data. Plans (Starter / Pro / Business)
           control how many businesses, seats and white-label options they get. See Account / plan.
         </div>
-      </details>`;
+      </details>`}`;
   }
 
   /* ===================== Social (v0.4.0) ===================== */
@@ -544,12 +554,12 @@
       return `<div class="card soc-empty">${window.HubArt ? `<div class="art" aria-hidden="true">${HubArt.svg('social')}</div>` : ''}<h3 class="card-title">No social data imported for ${esc(b.name)} yet</h3>
         <p class="small muted">Download an analytics export from X, Meta Business Suite (Instagram / Facebook Page) or YouTube Studio, then drop it into <strong>Import exports</strong>. The dashboard fills in straight away. Nothing is connected live.</p>
         <div class="row-btns"><button type="button" class="btn primary" data-action="soc-tab" data-tab="import">Import exports</button></div></div>
-        <p class="note">Below are the older <strong>EXAMPLE</strong> placeholder numbers for ${esc(b.name)} — not real data.</p>
+        ${LIVE ? '' : `<p class="note">Below are the older <strong>EXAMPLE</strong> placeholder numbers for ${esc(b.name)} — not real data.</p>
         <div class="platform-grid">
         ${[['X', b.social.x], ['Instagram', b.social.instagram], ['Facebook', b.social.facebook], ['YouTube', b.social.youtube], ['Reddit', b.social.reddit]].map(([name, m]) => `
           <div class="platform"><h3>${esc(name)}</h3><p class="m">${Number(m.views).toLocaleString('en-AU')}</p><p class="k">views · EXAMPLE</p>
           <p class="k" style="margin-top:8px"><strong>${esc(m.engagement)}</strong> engagement</p><p class="k"><strong>${m.leads}</strong> attributed leads</p></div>`).join('')}
-        </div>`;
+        </div>`}`;
     }
     const range = socRange(b);
     const stats = H.platformStats(sd, range);
@@ -909,7 +919,7 @@
     const monthName = first.toLocaleString('en-AU', { month: 'long', year: 'numeric' });
     const byDay = {};
     // v0.6.0: the built-in sample reminders are December 2026 examples; real bookings come from Bookings (work-bookings-ui.js)
-    const samples = y === 2026 && m === 11 ? b.bookings : [];
+    const samples = !LIVE && y === 2026 && m === 11 ? b.bookings : [];
     const real = window.HubWorkUI && window.HubWorkUI.calendarEvents ? window.HubWorkUI.calendarEvents(b, y, m) : [];
     const all = samples.concat(real);
     all.forEach((ev) => {
@@ -1103,6 +1113,25 @@
     return `<tr><td>${label}</td><td class="num">${r.added}</td><td class="num">${r.updated || 0}</td>${extra}<td class="num">${r.unchanged || 0}</td></tr>`;
   }
 
+  /* v0.8.0: live-link status per business. Nothing is connected live; CSV / export imports work today with no tokens. */
+  const LIVE_LINKS = [
+    { key: 'square', name: 'Square', needs: 'a Square Developer app and a production access token (read scopes for customers, items, orders, payments and bookings), kept on a small server / Edge Function — never in this page.' },
+    { key: 'meta', name: 'Facebook Page + Instagram', needs: 'a Facebook Page with a linked Instagram professional account, a Meta app, and a Page access token with read permissions for Page and Instagram insights, comments and messages. Some permissions need Meta App Review.' },
+    { key: 'x', name: 'X', needs: 'an X developer account on pay-per-use credits (reads are charged per post / mention / DM event) and a server to hold the keys.' },
+    { key: 'youtube', name: 'YouTube', needs: 'a Google Cloud project with the YouTube Data API and YouTube Analytics API enabled, and an OAuth client the channel owner signs in with.' },
+  ];
+  function liveLinksCard() {
+    return `<div class="card" id="live-links">
+      <h3 class="card-title">Live links · status per business</h3>
+      <p class="small muted">Live connections are not set up. Until they are, use the file imports below — they work today and need no tokens or passwords.</p>
+      <div class="table-wrap"><table class="data" id="live-links-table">
+        <thead><tr><th>Business</th>${LIVE_LINKS.map((l) => `<th>${esc(l.name)}</th>`).join('')}</tr></thead>
+        <tbody>${BUSINESSES.map((b) => `<tr data-biz="${esc(b.id)}"><td><strong>${esc(b.name)}</strong></td>${LIVE_LINKS.map((l) => `<td><span class="pill amber">Not connected</span></td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>
+      <details class="collapse"><summary>What a live link would need</summary><div class="body"><ul class="small">${LIVE_LINKS.map((l) => `<li><strong>${esc(l.name)}</strong> — ${esc(l.needs)}</li>`).join('')}</ul></div></details>
+    </div>`;
+  }
+
   function viewIntegrations() {
     const b = biz();
     const sq = state.sq;
@@ -1111,6 +1140,7 @@
     const ago = (iso) => { try { return window.HubCRM.fmtAt(window.HubCRM.sydneyNow(new Date(iso))); } catch (e) { return iso; } };
     return `
       ${head('Integrations', `Bring data into <strong>${esc(b.name)}</strong>`, '<span class="badge info">CSV import · no login needed</span>')}
+      ${liveLinksCard()}
       <div class="card">
         <h3 class="card-title">Square import <span class="muted small">(Dashboard CSV exports)</span></h3>
         <p class="small muted">Everything you import goes into <strong>${esc(b.name)}</strong> only — switch business in the header first if this is the wrong one.
@@ -1167,7 +1197,7 @@
         <h3 class="card-title">Import history · ${esc(b.name)}</h3>
         ${(b.importLog || []).length ? `<ul class="small">${b.importLog.slice().reverse().slice(0, 8).map((l) => `<li>${esc(ago(l.at))} — ${esc(l.summary)}</li>`).join('')}</ul>` : '<p class="small muted">Nothing imported yet for this business.</p>'}
         <div class="row-btns">
-          <button type="button" class="btn ghost" data-action="sq-reset">Reset this business to sample data</button>
+          <button type="button" class="btn ghost" data-action="sq-reset">${LIVE ? 'Clear imported Square data for this business' : 'Reset this business to sample data'}</button>
         </div>
         <p class="hint">Imported data is stored in this browser only (localStorage) until the Supabase backend is wired up. Live Square API sync (bookings, payments) needs a Square access token and is not part of this CSV import.</p>
       </div>`;
@@ -1222,8 +1252,9 @@
 
   function viewAccount() {
     return `
-      ${head('Account & plan', 'Multi-tenant SaaS controls · sample tenant')}
-      <div class="card">
+      ${head(LIVE ? 'Settings' : 'Account & plan', LIVE ? 'Backup and storage for <strong>Autoprod Hub</strong> on this device' : 'Multi-tenant SaaS controls · sample tenant')}
+      ${window.HubBackup ? window.HubBackup.panel() : ''}
+${LIVE ? `<div class="card"><h3 class="card-title">Billing</h3><p class="small">Stripe is <strong>off</strong> (disconnected). Nothing is charged.</p></div>` : `      <div class="card">
         <h3 class="card-title">Current account</h3>
         <p class="small muted">Tenant ID <code>${esc(TENANT.id)}</code> · status
           <span class="pill amber">${esc(TENANT.status)}</span>
@@ -1269,8 +1300,9 @@
           <div class="tenant-item"><strong>White-label</strong> Business plan: custom logo, colours, optional custom domain.</div>
           <div class="tenant-item"><strong>Square</strong> OAuth per tenant to import catalogue &amp; orders (not in v0.1).</div>
         </div>
-      </div>
-      <p class="hint">Private test build · landing page not included · Stripe stays disconnected</p>`;
+      </div>`}
+
+      ${LIVE ? '' : '<p class="hint"><a href="landing.html">Open the public landing + pricing page</a> · see also PRICING.md and stripe/STRIPE.md</p>'}`;
   }
 
   const views = {
@@ -1402,7 +1434,7 @@
     }
     if (action === 'sq-reset') {
       const b = biz();
-      if (!window.confirm('Reset ' + b.name + ' to its starting sample data? Imported Square customers, products and sales for this business will be removed from this browser.')) return;
+      if (!window.confirm(LIVE ? 'Clear imported Square customers, products and sales for ' + b.name + ' from this browser? A snapshot is saved first so you can undo from Settings › Backup.' : 'Reset ' + b.name + ' to its starting sample data? Imported Square customers, products and sales for this business will be removed from this browser.')) return;
       resetBiz(b);
       if (C.reconcile(b.crm, b.customers)) persistCrm(b);
       state.sq = { files: [], tables: [], preview: null, result: null, error: '' };
@@ -1550,6 +1582,17 @@
   });
 
   window.HubApp = { squareBadge, views, state, biz, esc, aud, money, head, toast, sampleBadge, fmtWhen, persist, persistSoc, persistCrm, resetCrm, crmInit, socFeed, socPlatTag, crmLeadFor, render, onBizChange: [], BUSINESSES };
+
+  // samples mode (?dev=samples, local tests only): show the prototype banner again
+  if (!LIVE) {
+    const banner = document.createElement('div');
+    banner.className = 'sample-banner'; banner.setAttribute('role', 'status');
+    banner.textContent = 'Prototype · sample data is labelled EXAMPLE · Square CSV and social-export imports, leads, follow-ups, marketing drafts, boards and bookings are your real data, kept in this browser · nothing is live';
+    const shell = document.querySelector('.shell');
+    if (shell) shell.parentNode.insertBefore(banner, shell);
+  } else {
+    document.documentElement.setAttribute('data-hub-mode', 'live');
+  }
 
   // boot
   console.info('Autoprod Hub v' + VERSION + ' · tenant', TENANT.id);

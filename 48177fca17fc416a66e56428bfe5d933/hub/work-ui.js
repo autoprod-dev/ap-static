@@ -9,29 +9,30 @@
   const biz = () => A.biz();
 
   /* ---------- storage ---------- */
-  const WORK_KEY = 'autoprod_hub_work_v1';
+  const HS = window.HubStore;
   let workStore = {};
-  try { workStore = JSON.parse(localStorage.getItem(WORK_KEY)) || {}; } catch (e) { workStore = {}; }
+  try { workStore = JSON.parse(HS.getRaw('work')) || {}; } catch (e) { workStore = {}; }
   const isExampleBiz = (b) => Object.keys(b.leads || {}).some((k) => (b.leads[k] || []).length);
   function persistWork(b) {
     workStore[b.id] = b.work;
-    try { localStorage.setItem(WORK_KEY, JSON.stringify(workStore)); } catch (e) { A.toast('Could not save boards / bookings in this browser (storage full or blocked)'); }
+    if (!HS.setRaw('work', JSON.stringify(workStore))) A.toast('Could not save boards / bookings in this browser (storage full or blocked)');
   }
   function workInit(b) {
     const fresh = !workStore[b.id];
     b.work = W.normaliseWork(workStore[b.id]);
     let ch = fresh;
-    if (!b.work.me) { b.work.me = 'Gerard'; ch = true; }
+    const ME = HS.live ? 'Me' : 'Gerard';
+    if (!b.work.me) { b.work.me = ME; ch = true; }
     W.addPerson(b.work, b.work.me);
-    const owners = ['Gerard'].concat((b.crm.owners || []).filter((o) => o !== 'Gerard')).slice(0, 3);
+    const owners = [ME].concat((b.crm.owners || []).filter((o) => o !== ME)).slice(0, 3);
     const leads = b.crm.leads.filter((l) => l.example && l.contactId).concat(b.crm.leads.filter((l) => l.example));
-    if (W.seedExamples(b.work, { example: isExampleBiz(b), bizName: b.name, owners, leads, customers: b.customers })) ch = true;
+    if (!HS.live && W.seedExamples(b.work, { example: isExampleBiz(b), bizName: b.name, owners, leads, customers: b.customers })) ch = true;
     if (W.reconcile(b.work, b.customers, b.crm)) ch = true;
     if (ch) persistWork(b);
   }
   function resetWork(b) {
     delete workStore[b.id];
-    try { localStorage.setItem(WORK_KEY, JSON.stringify(workStore)); } catch (e) { /* ignore */ }
+    HS.setRaw('work', JSON.stringify(workStore));
     workInit(b);
   }
   A.BUSINESSES.forEach(workInit);

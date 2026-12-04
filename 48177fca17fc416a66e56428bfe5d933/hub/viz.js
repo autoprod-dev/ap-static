@@ -33,10 +33,14 @@
     return { dates: ds, values: ds.map((d) => Math.round((m[d] || 0) * 100) / 100) };
   }
   const N = 14;
+  const LIVE = !(window.HubStore && window.HubStore.samples);
+  /* live mode: no made-up trend — a flat zero series, shown as an empty state by charts() */
+  const emptySeries = (label) => ({ dates: days(C.sydneyToday(), N), values: Array(N).fill(0), real: false, empty: true, label });
   function salesSeries(b) {
     const s = b.sales || [];
     const r = s.length ? bucket(s, (x) => x.date || x.when, (x) => (x.net != null ? x.net : x.gross || 0), N) : null;
     if (r) return Object.assign(r, { real: true, label: 'Square import' });
+    if (LIVE) return emptySeries('No sales imported yet');
     const ds = days(C.sydneyToday(), N);
     return { dates: ds, values: sample(b.id + 'sales', N, ((b.stats && b.stats.revenue) || 900) / 22), real: false, label: 'EXAMPLE trend' };
   }
@@ -44,6 +48,7 @@
     const s = b.sales || [];
     const r = s.length ? bucket(s, (x) => x.date || x.when, () => 1, N) : null;
     if (r) return Object.assign(r, { real: true, label: 'Square import' });
+    if (LIVE) return emptySeries('No sales imported yet');
     return { dates: days(C.sydneyToday(), N), values: sample(b.id + 'orders', N, ((b.stats && b.stats.orders) || 20) / 20).map(Math.round), real: false, label: 'EXAMPLE trend' };
   }
   function socialSeries(b) {
@@ -51,17 +56,20 @@
     let r = daily.length ? bucket(daily, (x) => x.date, (x) => (x.engagements != null ? x.engagements : (x.likes || 0) + (x.comments || 0) + (x.shares || 0)), N) : null;
     if (!r && (sd.posts || []).length) r = bucket(sd.posts, (x) => x.date, (x) => (x.engagements != null ? x.engagements : (x.likes || 0) + (x.comments || 0) + (x.shares || 0) + (x.replies || 0) + (x.reposts || 0)), N);
     if (r && r.values.some((v) => v > 0)) return Object.assign(r, { real: true, label: 'social imports' });
+    if (LIVE) return emptySeries('No social exports imported yet');
     return { dates: days(C.sydneyToday(), N), values: sample(b.id + 'social', N, 60).map(Math.round), real: false, label: 'EXAMPLE trend' };
   }
   function bookingsSeries(b) {
     const w = b.work, list = (w && w.bookings || []).filter((x) => x.status !== 'cancelled');
     if (list.length) { const r = bucket(list, (x) => x.start, () => 1, N, C.addDays(C.sydneyToday(), 6)); if (r) return Object.assign(r, { real: true, label: 'bookings' }); }
+    if (LIVE) return emptySeries('No bookings yet');
     return { dates: days(C.sydneyToday(), N), values: sample(b.id + 'bk', N, 2).map(Math.round), real: false, label: 'EXAMPLE trend' };
   }
   function leadsSeries(b) {
     const l = (b.crm && b.crm.leads) || [];
     const r = l.length ? bucket(l, (x) => x.createdAt || x.created, (x) => (x.value || 0), N, C.sydneyToday()) : null;
     if (r && r.values.some((v) => v > 0)) return Object.assign(r, { real: true, label: 'lead values added' });
+    if (LIVE) return emptySeries('No leads yet');
     return { dates: days(C.sydneyToday(), N), values: sample(b.id + 'leads', N, 400), real: false, label: 'EXAMPLE trend' };
   }
   function seriesFor(b, kind) {
@@ -71,7 +79,7 @@
       case 'engagement': return socialSeries(b);
       case 'bookings': return bookingsSeries(b);
       case 'pipeline': case 'leads': return leadsSeries(b);
-      default: return { dates: days(C.sydneyToday(), N), values: sample(b.id + kind, N, 5), real: false, label: 'EXAMPLE trend' };
+      default: return LIVE ? emptySeries('No data yet') : { dates: days(C.sydneyToday(), N), values: sample(b.id + kind, N, 5), real: false, label: 'EXAMPLE trend' };
     }
   }
   function trend(values) {
@@ -122,7 +130,7 @@
       <circle cx="55" cy="55" r="${r}" fill="none" class="trk" stroke-width="12"/><circle class="val viz-ring-val" cx="55" cy="55" r="${r}" fill="none" stroke="url(#${id})" stroke-width="12" stroke-linecap="round" transform="rotate(-90 55 55)" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${c.toFixed(1)}" data-off="${(c * (1 - p)).toFixed(1)}"/>
       <text x="55" y="62" text-anchor="middle" class="viz-ring-num"><tspan data-count-to="${Math.round(p * 100)}" data-fmt="int">0</tspan>%</text></svg>`;
   }
-  const badge = (s) => (s.real ? `<span class="badge info">${esc(s.label)}</span>` : '<span class="badge sample">EXAMPLE</span>');
+  const badge = (s) => (s.real ? `<span class="badge info">${esc(s.label)}</span>` : s.empty ? '<span class="badge info">No data yet</span>' : '<span class="badge sample">EXAMPLE</span>');
 
   /* ---------- the four dashboard charts ---------- */
   const STAGE_COL = { open: ['#6d5cff', '#3d8bff'], won: ['#12b886', '#0ca678'], lost: ['#ff6b6b', '#e03131'] };
@@ -179,7 +187,7 @@
 
   /* ---------- bottom nav: sliding indicator, More + quick-add sheets ---------- */
   const SHEET_NAV = ['social', 'calendar', 'boards', 'bookings', 'followups', 'customers', 'marketing', 'reports', 'products', 'sales', 'chat', 'website', 'ai', 'integrations', 'account'];
-  const LABEL = { social: 'Social', calendar: 'Calendar', boards: 'Boards', bookings: 'Bookings', followups: 'Follow-ups', customers: 'Customers', marketing: 'Marketing', reports: 'Reports', products: 'Products', sales: 'Sales', chat: 'Team chat', website: 'Website', ai: 'AI team', integrations: 'Integrations', account: 'Account / plan' };
+  const LABEL = { social: 'Social', calendar: 'Calendar', boards: 'Boards', bookings: 'Bookings', followups: 'Follow-ups', customers: 'Customers', marketing: 'Marketing', reports: 'Reports', products: 'Products', sales: 'Sales', chat: 'Team chat', website: 'Website', ai: 'AI team', integrations: 'Integrations', account: 'Settings' };
   function buildSheets() {
     if ($('#more-sheet')) return;
     const mk = (id, label, inner) => { const d = document.createElement('div'); d.className = 'sheet'; d.id = id; d.hidden = true; d.innerHTML = `<div class="sheet-bg" data-sheet-close></div><div class="sheet-panel" role="dialog" aria-modal="true" aria-label="${label}"><div class="sheet-grab" aria-hidden="true"></div><div class="sheet-head"><h2>${label}</h2><button type="button" class="sheet-x" data-sheet-close aria-label="Close">✕</button></div>${inner}</div>`; document.body.appendChild(d); };

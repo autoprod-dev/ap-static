@@ -401,3 +401,15 @@ li.task:hover { box-shadow: var(--shadow-2); }
 .grid-stats .stat:first-child .viz-spark { max-width: none; height: 44px; }
 .viz-charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
 @media (max-width: 860px) { .grid-stats .stat:first-child .value { font-size: 28px; } }
+
+/* ---------- v0.8.0 Settings › Backup ---------- */
+.bkp-card h4 { margin: 10px 0 6px; font-size: 15px; }
+.bkp-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.bkp-row label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bkp-row select, .bkp-row input[type=file] { min-height: 44px; max-width: 100%; }
+.bkp-hr { border: 0; border-top: 1px solid var(--line, rgba(100, 116, 139, .25)); margin: 14px 0; }
+.bkp-preview { margin-top: 10px; }
+.bkp-snaps { list-style: none; padding: 0; margin: 8px 0 0; }
+.bkp-snaps li { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line, rgba(100, 116, 139, .18)); }
+.bkp-remind { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+#live-links .pill { white-space: nowrap; }

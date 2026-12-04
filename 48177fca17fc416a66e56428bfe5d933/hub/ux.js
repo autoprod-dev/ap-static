@@ -10,8 +10,8 @@
   const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ---------- theme ---------- */
-  const THEME_KEY = 'autoprod_hub_theme';
-  const saved = () => { try { const t = localStorage.getItem(THEME_KEY); return t === 'dark' || t === 'light' ? t : ''; } catch (e) { return ''; } };
+  
+  const saved = () => { try { const t = HS.getRaw('theme'); return t === 'dark' || t === 'light' ? t : ''; } catch (e) { return ''; } };
   const system = () => (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   function applyTheme(t) {
     doc.setAttribute('data-theme', t);
@@ -23,7 +23,7 @@
     }
     const m = $('meta[name=theme-color]'); if (m) m.setAttribute('content', t === 'dark' ? '#0f0a3a' : '#34199e');
   }
-  function setTheme(t) { try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* private mode */ } applyTheme(t); }
+  function setTheme(t) { try { HS.setRaw('theme', t); } catch (e) { /* private mode */ } applyTheme(t); }
   function toggleTheme() { const t = doc.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; setTheme(t); A.toast(t === 'dark' ? 'Dark mode on' : 'Light mode on'); }
   if (window.matchMedia) {
     const mq = matchMedia('(prefers-color-scheme: dark)');
@@ -75,13 +75,13 @@
   const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || '');
 
   /* ---------- streak / completions (per business, this browser) ---------- */
-  const UX_KEY = 'autoprod_hub_ux_v1';
-  let ux = {}; try { ux = JSON.parse(localStorage.getItem(UX_KEY)) || {}; } catch (e) { ux = {}; }
+  const HS = window.HubStore;
+  let ux = {}; try { ux = JSON.parse(HS.getRaw('ux')) || {}; } catch (e) { ux = {}; }
   const uxBiz = (id) => (ux[id] = ux[id] || { days: {} });
   function bump(n) {
     const b = A.biz(), d = C.sydneyToday(), r = uxBiz(b.id);
     r.days[d] = Math.max(0, (r.days[d] || 0) + n);
-    try { localStorage.setItem(UX_KEY, JSON.stringify(ux)); } catch (e) { /* ignore */ }
+    try { HS.setRaw('ux', JSON.stringify(ux)); } catch (e) { /* ignore */ }
   }
   function streak(bizId, today) {
     const days = uxBiz(bizId).days; today = today || C.sydneyToday();
@@ -127,6 +127,7 @@
   C.moveLead = function (crm, leadId, stageId) { const ok = origMove.apply(this, arguments); if (ok) { const s = C.stageById(crm, stageId); if (s && s.kind === 'won') { bump(1); celebrate('won'); } } return ok; };
 
   /* ---------- home dashboard ---------- */
+  const LIVE = !(window.HubStore && window.HubStore.samples);
   const ring = (id, pct, label, sub, col) => {
     const r = 40, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, pct || 0));
     return `<div class="ux-ring" id="${id}"><svg viewBox="0 0 100 100" role="img" aria-label="${esc(label)}: ${Math.round(p * 100)}%"><circle class="trk" cx="50" cy="50" r="${r}" fill="none" stroke-width="10"/><circle class="val" cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${c.toFixed(1)}" data-off="${(c * (1 - p)).toFixed(1)}"/><text class="num" x="50" y="57" text-anchor="middle"><tspan data-count-to="${Math.round(p * 100)}" data-fmt="int">0</tspan>%</text></svg><p>${esc(label)}</p><p class="small muted">${sub}</p></div>`;
@@ -154,7 +155,7 @@
     const allItems = (w ? w.boards : []).reduce((a, bd) => a + bd.items.length, 0), doneItems = (w ? w.boards : []).reduce((a, bd) => a + bd.items.filter((i) => W.isDone(bd, i)).length, 0);
     const fuAll = b.crm.tasks.length, fuDone = b.crm.tasks.filter((t) => t.done).length;
     const sqNet = (b.sales || []).reduce((a, x) => a + (x.net != null ? x.net : 0), 0);
-    const salesVal = (b.sales || []).length ? sqNet : (b.stats && b.stats.revenue) || 0;
+    const salesVal = (b.sales || []).length ? sqNet : (LIVE ? 0 : (b.stats && b.stats.revenue) || 0);
     const bars = (w ? w.boards : []).slice(0, 4).map((bd) => { const n = bd.items.length, d = bd.items.filter((i) => W.isDone(bd, i)).length, p = n ? Math.round((d / n) * 100) : 0;
       return `<div class="ux-bar"><div class="lbl"><span>${esc(bd.name)}</span><span>${d}/${n} done</span></div><div class="trk" role="progressbar" aria-label="${esc(bd.name)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><div class="fill" style="--bc:${esc(bd.color || '#4f46e5')}" data-w="${p}%"></div></div></div>`; }).join('');
     const quick = (k, act, label) => `<button type="button" class="ux-quick" data-ux="${act}">${icon(k)}<span>${label}</span></button>`;
@@ -178,7 +179,7 @@
         <div class="ux-glance">
           <div><p class="label small muted">Pipeline value</p><p class="big" data-count-to="${r.pipeline}" data-fmt="aud">${aud(0)}</p><p class="small muted">${r.open} open · weighted ${aud(r.weighted)}</p></div>
           <div><p class="label small muted">Won</p><p class="big" data-count-to="${r.wonValue}" data-fmt="aud">${aud(0)}</p><p class="small muted">${r.won} lead${r.won === 1 ? '' : 's'} won</p></div>
-          <div><p class="label small muted">${(b.sales || []).length ? 'Net sales (Square import)' : 'Sales (sample)'}</p><p class="big" data-count-to="${salesVal}" data-fmt="aud">${aud(0)}</p><p class="small muted">${(b.sales || []).length ? (b.sales.length + ' imported sales') : 'example figure'}</p></div>
+          <div><p class="label small muted">${(b.sales || []).length ? 'Net sales (Square import)' : (LIVE ? 'Net sales' : 'Sales (sample)')}</p><p class="big" data-count-to="${salesVal}" data-fmt="aud">${aud(0)}</p><p class="small muted">${(b.sales || []).length ? (b.sales.length + ' imported sales') : (LIVE ? 'Import Square sales from Integrations' : 'example figure')}</p></div>
           <div class="ux-bars">${bars || empty('boards', 'No boards yet', 'Create one under Boards.', '<button type="button" class="btn sm ghost" data-nav="boards">Open Boards</button>')}</div>
         </div></div>`;
   }

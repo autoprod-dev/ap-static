@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="theme-color" content="#3b1fa8">
-<meta name="description" content="Autoprod Hub — run every business from one place. Prototype v0.7.0.">
+<meta name="description" content="Autoprod Hub — run every business from one place. v0.8.0.">
 <title>Autoprod Hub</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="redesign.css">
 <script>/* theme before first paint: saved choice, else the system setting */
-(function () { try { var t = localStorage.getItem('autoprod_hub_theme'); if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); } })();</script>
+(function () { try { var t = localStorage.getItem('aphub:theme'); if (t !== 'dark' && t !== 'light') t = localStorage.getItem('autoprod_hub_theme'); if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); } })();</script>
 </head>
 <body>
 <div id="app">
@@ -25,7 +25,7 @@
       <img src="icons/icon-192.png" alt="" width="32" height="32">
       <div>
         <h1>Autoprod Hub</h1>
-        <p class="tagline">All your businesses · one place · v0.7.0</p>
+        <p class="tagline">All your businesses · one place · v0.8.0</p>
       </div>
     </div>
     <div class="biz-switch">
@@ -35,13 +35,10 @@
     <div class="top-actions">
       <button type="button" class="icon-btn ux-topbtn" id="btn-cmd" aria-label="Command bar (Ctrl+K)" title="Command bar · Ctrl/⌘+K">⌕ <span class="ux-kbd-hint">Ctrl K</span></button>
       <button type="button" class="icon-btn ux-topbtn" id="btn-theme" aria-label="Switch to dark mode" aria-pressed="false" title="Light / dark (T)">◐</button>
-      <button type="button" class="icon-btn" id="btn-account" data-nav="account">Account</button>
+      <button type="button" class="icon-btn" id="btn-account" data-nav="account">Settings</button>
     </div>
   </header>
 
-  <div class="sample-banner" role="status">
-    Prototype · sample data is labelled EXAMPLE · Square CSV and social-export imports, leads, follow-ups, marketing drafts, boards and bookings are your real data, kept in this browser · nothing is live
-  </div>
 
   <div class="shell">
     <nav class="sidebar" aria-label="Main">
@@ -63,8 +60,8 @@
       <button type="button" class="nav-btn" data-nav="ai"><span class="nav-ico">✦</span> AI team</button>
       <button type="button" class="nav-btn" data-nav="integrations"><span class="nav-ico">⇪</span> Integrations</button>
       <div class="nav-spacer"></div>
-      <button type="button" class="nav-btn" data-nav="account"><span class="nav-ico">⚙</span> Account / plan</button>
-      <p class="nav-meta">Tenant demo · Autoprod Hub<br>Plan: <strong id="sidebar-plan">Pro (sample)</strong></p>
+      <button type="button" class="nav-btn" data-nav="account"><span class="nav-ico">⚙</span> Settings</button>
+      <p class="nav-meta">Autoprod Hub · v0.8.0<br>Data stays in this browser</p>
     </nav>
 
     <main class="content" id="main"><div class="ux-skel-wrap" aria-hidden="true" id="boot-skeleton"><div class="ux-skel h"></div><div class="ux-skel row"></div><div class="ux-skel tall"></div></div></main>
@@ -80,6 +77,7 @@
   </nav>
 </div>
 <script src="config.js"></script>
+<script src="storage.js"></script>
 <script src="toast.js"></script>
 <script src="square-import.js"></script>
 <script src="crm.js"></script>
@@ -95,6 +93,6 @@
 <script src="viz.js"></script>
 <script src="ux.js"></script>
 <script src="ux-command.js"></script>
-<script src="seed-demo.js"></script>
+<script src="backup.js"></script>
 </body>
 </html>
