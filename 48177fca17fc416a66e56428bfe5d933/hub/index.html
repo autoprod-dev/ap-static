@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="theme-color" content="#3b1fa8">
+<meta name="description" content="Autoprod Hub — run every business from one place. Prototype v0.7.0.">
+<title>Autoprod Hub</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+<link rel="preload" href="fonts/BricolageGrotesque-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="redesign.css">
+<script>/* theme before first paint: saved choice, else the system setting */
+(function () { try { var t = localStorage.getItem('autoprod_hub_theme'); if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', t); } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); } })();</script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" width="32" height="32">
+      <div>
+        <h1>Autoprod Hub</h1>
+        <p class="tagline">All your businesses · one place · v0.7.0</p>
+      </div>
+    </div>
+    <div class="biz-switch">
+      <label for="biz-select">Business</label>
+      <select id="biz-select" aria-label="Switch business"></select>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="icon-btn ux-topbtn" id="btn-cmd" aria-label="Command bar (Ctrl+K)" title="Command bar · Ctrl/⌘+K">⌕ <span class="ux-kbd-hint">Ctrl K</span></button>
+      <button type="button" class="icon-btn ux-topbtn" id="btn-theme" aria-label="Switch to dark mode" aria-pressed="false" title="Light / dark (T)">◐</button>
+      <button type="button" class="icon-btn" id="btn-account" data-nav="account">Account</button>
+    </div>
+  </header>
+
+  <div class="sample-banner" role="status">
+    Prototype · sample data is labelled EXAMPLE · Square CSV and social-export imports, leads, follow-ups, marketing drafts, boards and bookings are your real data, kept in this browser · nothing is live
+  </div>
+
+  <div class="shell">
+    <nav class="sidebar" aria-label="Main">
+      <button type="button" class="nav-btn on" data-nav="dashboard"><span class="nav-ico">▣</span> Dashboard</button>
+      <button type="button" class="nav-btn" data-nav="social"><span class="nav-ico">◈</span> Social</button>
+      <button type="button" class="nav-btn" data-nav="chat"><span class="nav-ico">◉</span> Team chat</button>
+      <button type="button" class="nav-btn" data-nav="calendar"><span class="nav-ico">▦</span> Calendar</button>
+      <button type="button" class="nav-btn" data-nav="boards"><span class="nav-ico">▥</span> Boards</button>
+      <button type="button" class="nav-btn" data-nav="mytasks"><span class="nav-ico">☑</span> My tasks</button>
+      <button type="button" class="nav-btn" data-nav="bookings"><span class="nav-ico">◷</span> Bookings</button>
+      <button type="button" class="nav-btn" data-nav="leads"><span class="nav-ico">◎</span> Leads</button>
+      <button type="button" class="nav-btn" data-nav="followups"><span class="nav-ico">✓</span> Follow-ups</button>
+      <button type="button" class="nav-btn" data-nav="customers"><span class="nav-ico">☺</span> Customers</button>
+      <button type="button" class="nav-btn" data-nav="marketing"><span class="nav-ico">✉</span> Marketing</button>
+      <button type="button" class="nav-btn" data-nav="reports"><span class="nav-ico">▤</span> Reports</button>
+      <button type="button" class="nav-btn" data-nav="products"><span class="nav-ico">▣</span> Products</button>
+      <button type="button" class="nav-btn" data-nav="sales"><span class="nav-ico">＄</span> Sales</button>
+      <button type="button" class="nav-btn" data-nav="website"><span class="nav-ico">⌘</span> Website</button>
+      <button type="button" class="nav-btn" data-nav="ai"><span class="nav-ico">✦</span> AI team</button>
+      <button type="button" class="nav-btn" data-nav="integrations"><span class="nav-ico">⇪</span> Integrations</button>
+      <div class="nav-spacer"></div>
+      <button type="button" class="nav-btn" data-nav="account"><span class="nav-ico">⚙</span> Account / plan</button>
+      <p class="nav-meta">Tenant demo · Autoprod Hub<br>Plan: <strong id="sidebar-plan">Pro (sample)</strong></p>
+    </nav>
+
+    <main class="content" id="main"><div class="ux-skel-wrap" aria-hidden="true" id="boot-skeleton"><div class="ux-skel h"></div><div class="ux-skel row"></div><div class="ux-skel tall"></div></div></main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Mobile">
+    <span class="bn-ind" aria-hidden="true"></span>
+    <button type="button" class="nav-btn on" data-nav="dashboard"><span class="nav-ico">▣</span> Home</button>
+    <button type="button" class="nav-btn" data-nav="leads"><span class="nav-ico">◎</span> Leads</button>
+    <button type="button" class="bn-add" id="bn-add" aria-label="Quick add: task, lead, follow-up or booking" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <button type="button" class="nav-btn" data-nav="mytasks"><span class="nav-ico">☑</span> Mine</button>
+    <button type="button" class="nav-btn bn-more" id="bn-more" aria-haspopup="dialog" aria-expanded="false"><span class="nav-ico ux-ico bn-more-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></span> More</button>
+  </nav>
+</div>
+<script src="config.js"></script>
+<script src="toast.js"></script>
+<script src="square-import.js"></script>
+<script src="crm.js"></script>
+<script src="date-ui.js"></script>
+<script src="work.js"></script>
+<script src="social-import.js"></script>
+<script src="app.js"></script>
+<script src="crm-ui.js"></script>
+<script src="work-ui.js"></script>
+<script src="work-bookings-ui.js"></script>
+<script src="work-events.js"></script>
+<script src="art.js"></script>
+<script src="viz.js"></script>
+<script src="ux.js"></script>
+<script src="ux-command.js"></script>
+<script src="seed-demo.js"></script>
+</body>
+</html>
