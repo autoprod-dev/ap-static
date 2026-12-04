@@ -25,7 +25,7 @@
         ['Lead time', 'Book 5+ days ahead'],
         ['Availability', 'Limited spots'],
         ['Shop', 'No walk-in shop yet'],
-        ['Pickup / delivery', 'Pick-up and delivery on pre-orders — Granville (map of location shown at checkout)'],
+        ['Pickup address', '38 Cowper Street, Granville Place, Granville NSW 2142 (pickup only — no walk-in shop)'],
       ],
       links: [
         { label: 'Order online (Square)', url: 'https://bypau.square.site', kind: 'order' },
@@ -51,7 +51,7 @@
         { platform: 'x', label: 'X', handle: '@WeightClassHQ', url: 'https://x.com/WeightClassHQ' },
         { platform: 'instagram', label: 'Instagram', handle: '@weightclasshq', url: 'https://www.instagram.com/weightclasshq/' },
         { platform: 'youtube', label: 'YouTube', handle: '@autoprodhq', url: 'https://www.youtube.com/@autoprodhq' },
-        { platform: 'facebook', label: 'Facebook Page', handle: '', url: '' },
+        { platform: 'facebook', label: 'Facebook Page', handle: '', url: 'https://www.facebook.com/profile.php?id=61597134660898' },
       ],
     },
     biz_autoprod: {
@@ -113,7 +113,7 @@
       { g: 1, name: 'Online pre-order only', values: { c_text: 'Orders are taken online at bypau.square.site (pre-orders only).' } },
       { g: 1, name: 'Book 5+ days ahead', values: { c_text: 'Booking lead time: at least 5 days before the pickup / delivery date.' } },
       { g: 1, name: 'Limited spots', values: { c_text: 'Limited number of orders per day — close a date when it is full.' } },
-      { g: 1, name: 'No walk-in shop', values: { c_text: 'No physical shop yet. Pick-up and delivery on pre-orders, Granville (map shown at checkout).' } },
+      { g: 1, name: 'No walk-in shop', values: { c_text: 'No walk-in shop. Pickup only at 38 Cowper Street, Granville Place, Granville NSW 2142.' } },
     ])],
     biz_autoprod: [board('bd_starter_programs', 'Programs', '#6d28d9', ['Programs'],
       PROGRAM_LIST.map((p) => ({ g: 1, name: p.name, values: { c_status: p.status === 'Live' ? 'lb_live' : p.status === 'Prototype' ? 'lb_proto' : 'lb_test',
@@ -127,7 +127,8 @@
 
   const BOOKING_TYPES = {
     biz_bypau: [{ id: 'bt_starter_bypau_pickup', name: 'Pre-order pickup (Granville)', duration: 15, buffer: 0, price: 0, color: '#b45309',
-      notes: 'Pre-orders only · book 5+ days ahead · limited spots', starter: true }],
+      location: '38 Cowper Street, Granville Place, Granville NSW 2142',
+      notes: 'Pickup only at 38 Cowper Street, Granville Place, Granville NSW 2142 · no walk-in shop · pre-orders only · book 5+ days ahead · limited spots', starter: true }],
   };
 
   const STARTER_STAGES = [
@@ -158,6 +159,66 @@
     return n > 0;
   }
 
+
+  /* v0.8.3: fill only empty / previous-default starter fields (WC Facebook Page URL, Bypau pickup address).
+     Never overwrites a value he already set. Known v0.8.2 defaults may be upgraded in place because they are ours, not his edits. */
+  const ADDRESS = '38 Cowper Street, Granville Place, Granville NSW 2142';
+  const OLD_PICKUP_FACT = 'Pick-up and delivery on pre-orders — Granville (map of location shown at checkout)';
+  const NEW_PICKUP_FACT = ADDRESS + ' (pickup only — no walk-in shop)';
+  const OLD_BT_NOTES = 'Pre-orders only · book 5+ days ahead · limited spots';
+  const NEW_BT_NOTES = 'Pickup only at ' + ADDRESS + ' · no walk-in shop · pre-orders only · book 5+ days ahead · limited spots';
+  const OLD_BOARD_TEXT = 'No physical shop yet. Pick-up and delivery on pre-orders, Granville (map shown at checkout).';
+  const NEW_BOARD_TEXT = 'No walk-in shop. Pickup only at ' + ADDRESS + '.';
+
+  function isEmpty(v) { return v == null || String(v).trim() === ''; }
+  function fillEmptySocialFields(prof) {
+    let n = 0;
+    Object.keys(PROFILE_DATA).forEach((biz) => {
+      const cur = prof[biz]; if (!cur || !Array.isArray(cur.socials) || !cur.socials.length) return;
+      const defs = (PROFILE_DATA[biz].socials || []);
+      cur.socials.forEach((s) => {
+        const d = defs.find((x) => x.platform === s.platform); if (!d) return;
+        ['url', 'handle', 'label'].forEach((k) => {
+          if (isEmpty(s[k]) && d[k]) { s[k] = d[k]; n++; }
+        });
+      });
+    });
+    return n;
+  }
+  function fillEmptyPickupFact(prof) {
+    const cur = prof.biz_bypau; if (!cur) return 0;
+    if (!Array.isArray(cur.facts)) cur.facts = [];
+    if (cur.facts.some((f) => String((f && f[1]) || '').indexOf('38 Cowper Street') !== -1)) return 0;
+    const row = cur.facts.find((f) => f && (f[0] === 'Pickup / delivery' || f[0] === 'Pickup address' || f[0] === 'Pickup'));
+    if (row) {
+      if (isEmpty(row[1]) || row[1] === OLD_PICKUP_FACT) { row[0] = 'Pickup address'; row[1] = NEW_PICKUP_FACT; return 1; }
+      return 0; // he edited this line — leave it
+    }
+    cur.facts.push(['Pickup address', NEW_PICKUP_FACT]);
+    return 1;
+  }
+  function fillEmptyWorkFields() {
+    const stores = HS.readStores(); let n = 0;
+    const w = stores.work && stores.work.biz_bypau; if (!w) return 0;
+    (w.bookingTypes || []).forEach((t) => {
+      if (t.id !== 'bt_starter_bypau_pickup' && String(t.name || '') !== 'Pre-order pickup (Granville)') return;
+      if (isEmpty(t.location)) { t.location = ADDRESS; n++; }
+      if (isEmpty(t.notes) || t.notes === OLD_BT_NOTES) { t.notes = NEW_BT_NOTES; n++; }
+    });
+    (w.boards || []).forEach((bd) => {
+      if (bd.id !== 'bd_starter_bypau_orders') return;
+      (bd.items || []).forEach((it) => {
+        if (it.name === 'No walk-in shop' && it.values && it.values.c_text === OLD_BOARD_TEXT) { it.values.c_text = NEW_BOARD_TEXT; n++; }
+      });
+    });
+    if (n) HS.writeStores(stores);
+    return n;
+  }
+  function upgradeStarterFields(prof) {
+    return fillEmptySocialFields(prof) + fillEmptyPickupFact(prof) + fillEmptyWorkFields();
+  }
+
+
   function apply() {
     const report = { boards: 0, bookingTypes: 0, stages: 0, profiles: 0, programs: 0 };
     const stores = HS.readStores();
@@ -186,6 +247,7 @@
       if (!prof[biz]) report.profiles++;
       prof[biz] = cur;
     });
+    report.upgrades = upgradeStarterFields(prof);
     HS.setJSON(PROFILES, prof);
     const progs = HS.getJSON(PROGRAMS, null);
     if (!Array.isArray(progs) || !progs.length) { HS.setJSON(PROGRAMS, JSON.parse(JSON.stringify(PROGRAM_LIST))); report.programs = PROGRAM_LIST.length; }
@@ -203,14 +265,59 @@
       const empty = !hasOwnRecords();
       if (empty) startup = apply();
       HS.setJSON(FLAG, { at: new Date().toISOString(), autoApplied: empty, report: startup });
+    } else {
+      const prof = HS.getJSON(PROFILES, {}) || {};
+      const n = upgradeStarterFields(prof);
+      if (n) HS.setJSON(PROFILES, prof);
     }
   }
 
   /* Display data: bundled defaults, with anything stored (and edited) on top. Display never depends on the
      seed having been applied, so a browser with his own records (no auto-seed) still shows profiles/programs. */
+  function mergeFacts(def, stored) {
+    const byKey = {};
+    (def || []).forEach((f) => { if (f && f[0]) byKey[f[0]] = f.slice(); });
+    (stored || []).forEach((f) => {
+      if (!f || !f[0]) return;
+      const val = f[1];
+      if (f[0] === 'Pickup / delivery' || f[0] === 'Pickup' || f[0] === 'Pickup address') {
+        if (isEmpty(val) || val === OLD_PICKUP_FACT) { byKey['Pickup address'] = ['Pickup address', NEW_PICKUP_FACT]; delete byKey['Pickup / delivery']; return; }
+        byKey[f[0]] = f.slice(); return; // his edit
+      }
+      if (!isEmpty(val)) byKey[f[0]] = f.slice();
+    });
+    const order = [];
+    (stored && stored.length ? stored : def || []).forEach((f) => {
+      const k = (f && f[0] === 'Pickup / delivery' && byKey['Pickup address'] && !byKey['Pickup / delivery']) ? 'Pickup address' : (f && f[0]);
+      if (k && byKey[k] && !order.includes(k)) order.push(k);
+    });
+    (def || []).forEach((f) => { if (f && f[0] && !order.includes(f[0])) order.push(f[0]); });
+    return order.map((k) => byKey[k]).filter(Boolean);
+  }
+  function mergeSocials(def, stored) {
+    const byPlat = {};
+    (def || []).forEach((s) => { byPlat[s.platform] = Object.assign({}, s); });
+    (stored || []).forEach((s) => {
+      const cur = byPlat[s.platform] ? Object.assign({}, byPlat[s.platform]) : {};
+      Object.keys(s).forEach((k) => { if (s[k] != null && String(s[k]).trim() !== '') cur[k] = s[k]; });
+      byPlat[s.platform] = cur;
+    });
+    const order = (stored && stored.length ? stored : def || []).map((s) => s.platform);
+    (def || []).forEach((s) => { if (!order.includes(s.platform)) order.push(s.platform); });
+    return order.map((p) => byPlat[p]).filter(Boolean);
+  }
   function profilesForDisplay() {
     const stored = HS.getJSON(PROFILES, {}) || {}; const out = {};
-    Object.keys(PROFILE_DATA).forEach((biz) => { out[biz] = Object.assign(JSON.parse(JSON.stringify(PROFILE_DATA[biz])), stored[biz] || {}); });
+    Object.keys(PROFILE_DATA).forEach((biz) => {
+      const base = JSON.parse(JSON.stringify(PROFILE_DATA[biz]));
+      const cur = stored[biz] || {};
+      Object.keys(cur).forEach((k) => {
+        if (k === 'socials') base.socials = mergeSocials(base.socials, cur.socials);
+        else if (k === 'facts') base.facts = mergeFacts(base.facts, cur.facts);
+        else if (cur[k] != null && !(Array.isArray(cur[k]) && !cur[k].length) && !(typeof cur[k] === 'string' && cur[k].trim() === '')) base[k] = cur[k];
+      });
+      out[biz] = base;
+    });
     Object.keys(stored).forEach((biz) => { if (!out[biz]) out[biz] = stored[biz]; });
     return out;
   }
