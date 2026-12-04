@@ -1,7 +1,7 @@
 /* Autoprod Hub — local prototype. Seed data is sample; Square CSV and social-export imports, and CRM / pipeline / follow-up / marketing-draft data, are real and kept in this browser. No live APIs. */
 (function () {
   'use strict';
-  const VERSION = '0.9.8';
+  const VERSION = '0.9.9';
 
   /** Demo tenant (multi-tenant SaaS shape). One account owns many businesses. */
   const TENANT = {

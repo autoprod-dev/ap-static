@@ -1,9 +1,12 @@
-/* Autoprod Hub v0.9.8 — WeightClass HQ business metrics (read-only).
+/* Autoprod Hub v0.9.9 — WeightClass HQ business metrics (read-only).
    Shows client records (not removed), linked-to-coach, coaches, sign-ups as people
    (raw row counts in small type), active subscriptions (status = active), revenue
    and recent activity ONLY from a server-side aggregate feed (wc-hub-feed).
    No WeightClass key is in this file.
-   Until that feed exists, the card says "Not connected yet" and shows no numbers.
+   Signed-out: owner sign-in required, dashes, no sample numbers.
+   Signed-in: the feed is called with the Bypau owner session. 401/403 ask the
+   owner to sign in again; 404 means the feed was not found. Never claims the
+   feed is undeployed just because the visitor is signed out.
    EXAMPLE figures appear only under ?dev=samples. Owner gate reuses the Bypau sign-in session
    (aphub:bypau-auth). */
 (function (root) {
@@ -32,7 +35,9 @@
 
   function samplesMode() { return !!(HS && HS.samples); }
 
-  const NOT_CONNECTED = 'Not connected yet: the WeightClass project does not allow anonymous reads, and no read-only aggregate feed (wc-hub-feed) has been deployed. No numbers are shown.';
+  const SIGNED_OUT = 'Owner only. Sign in on Bypau → Integrations to load live WeightClass figures. No numbers are shown until you sign in.';
+  const FEED_NOT_FOUND = 'The read-only WeightClass feed could not be found. No numbers are shown.';
+  const AUTH_FAILED = 'Could not load WeightClass metrics. Sign in again as the Hub owner. No numbers are shown.';
 
   /* Samples only. Never used in live mode. */
   const SAMPLE = {
@@ -53,6 +58,7 @@
 
   let feed = null; // { ok, metrics } from server, memory only — never written to disk
   let feedError = '';
+  let feedMissing = false; // HTTP 404 from the feed URL
 
   function tile(label, value, hint) {
     const shown = value == null || value === '' ? '—' : String(value);
@@ -87,7 +93,10 @@
     let status;
     if (example) status = '<span class="pill amber">EXAMPLE</span>';
     else if (connected) status = '<span class="pill green">Read-only feed</span>';
-    else status = '<span class="pill amber" id="wc-hub-state">Not connected yet</span>';
+    else if (!signed) status = '<span class="pill amber" id="wc-hub-state">Owner sign-in required</span>';
+    else if (feedError) status = '<span class="pill amber" id="wc-hub-state">Could not load</span>';
+    else if (feedMissing) status = '<span class="pill amber" id="wc-hub-state">Feed not found</span>';
+    else status = '<span class="pill amber" id="wc-hub-state">Waiting for feed</span>';
 
     const tiles = data ? [
       tile('Client records (not removed)', data.clientsNotRemoved),
@@ -109,16 +118,24 @@
 
     let ownerLine;
     if (!signed) {
-      ownerLine = '<p class="small muted" id="wc-hub-owner">Owner only. Sign in on Bypau → Integrations. Until the feed exists, signing in still will not load WeightClass numbers.</p>';
+      ownerLine = '<p class="small muted" id="wc-hub-owner">Owner only. Sign in on Bypau → Integrations to load live WeightClass figures.</p>';
     } else if (connected || example) {
       ownerLine = '<p class="small muted" id="wc-hub-owner">Signed in as the Hub owner. Figures are aggregate counts only — no names or emails.</p>';
     } else {
-      ownerLine = '<p class="small muted" id="wc-hub-owner">Signed in as the Hub owner. Metrics stay hidden until the read-only feed is connected.</p>';
+      ownerLine = '<p class="small muted" id="wc-hub-owner">Signed in as the Hub owner. Figures appear once the feed responds.</p>';
     }
 
-    const reason = example
-      ? '<p class="note" id="wc-hub-reason">EXAMPLE data for ?dev=samples only. Not live WeightClass HQ figures.</p>'
-      : (connected ? '' : `<p class="note" id="wc-hub-reason">${esc(NOT_CONNECTED)}</p>`);
+    let reason = '';
+    if (example) reason = '<p class="note" id="wc-hub-reason">EXAMPLE data for ?dev=samples only. Not live WeightClass HQ figures.</p>';
+    else if (connected) reason = '';
+    else if (!signed) reason = `<p class="note" id="wc-hub-reason">${esc(SIGNED_OUT)}</p>`;
+    else if (feedMissing && !feedError) reason = `<p class="note" id="wc-hub-reason">${esc(FEED_NOT_FOUND)}</p>`;
+
+    const emptyActivity = !signed
+      ? '<p class="small muted" id="wc-hub-activity-empty">Sign in as the Hub owner to load activity.</p>'
+      : (feedMissing
+          ? '<p class="small muted" id="wc-hub-activity-empty">The feed was not found — no activity loaded.</p>'
+          : '<p class="small muted" id="wc-hub-activity-empty">No activity loaded.</p>');
 
     return `<div class="card" id="wc-hub-metrics" data-biz="biz_wc">
       <h3 class="card-title">WeightClass HQ · business metrics ${status}</h3>
@@ -128,7 +145,7 @@
       ${feedError ? `<p class="note warn" id="wc-hub-error">${esc(feedError)}</p>` : ''}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px">${tiles}</div>
       <p class="small" style="margin-top:10px"><strong>Recent activity</strong> <span class="muted">(Sydney time)</span></p>
-      ${data ? activityList(data.activity) : '<p class="small muted" id="wc-hub-activity-empty">Not connected yet — no activity loaded.</p>'}
+      ${data ? activityList(data.activity) : emptyActivity}
     </div>`;
   }
 
@@ -185,7 +202,7 @@
   async function loadFeed() {
     if (samplesMode()) return;
     const url = CFG.url || '';
-    if (!url) { feedError = ''; return; }
+    if (!url) { feedError = ''; feedMissing = false; return; }
     const s = ownerSession();
     if (!s || !s.access_token) return;
     try {
@@ -203,17 +220,27 @@
       if (res.status === 404) {
         feed = null;
         feedError = '';
+        feedMissing = true;
+        return;
+      }
+      if (res.status === 401 || res.status === 403) {
+        feed = null;
+        feedMissing = false;
+        feedError = AUTH_FAILED;
         return;
       }
       if (!res.ok || !body || body.ok === false) {
         feed = null;
+        feedMissing = false;
         feedError = 'Could not load WeightClass metrics (' + (body && body.error ? body.error : 'HTTP ' + res.status) + '). No numbers are shown.';
         return;
       }
       feed = { ok: true, metrics: normalize(body.metrics || body) };
       feedError = '';
+      feedMissing = false;
     } catch (e) {
       feed = null;
+      feedMissing = false;
       feedError = 'Could not reach the WeightClass metrics feed. No numbers are shown.';
     }
   }
@@ -225,5 +252,5 @@
     if (el) el.remove();
     inject();
   }).catch(() => {});
-  root.HubWcMetrics = { connected: () => !!(feed && feed.ok), notConnectedReason: NOT_CONNECTED };
+  root.HubWcMetrics = { connected: () => !!(feed && feed.ok), signedOutReason: SIGNED_OUT };
 })(window);
