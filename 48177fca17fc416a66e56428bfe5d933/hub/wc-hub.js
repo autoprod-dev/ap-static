@@ -1,6 +1,8 @@
-/* Autoprod Hub v0.9.6 — WeightClass HQ business metrics (read-only).
-   Shows clients, coaches, new sign-ups, active subscriptions, revenue and recent activity
-   ONLY from a server-side aggregate feed (wc-hub-feed). No WeightClass key is in this file.
+/* Autoprod Hub v0.9.8 — WeightClass HQ business metrics (read-only).
+   Shows client records (not removed), linked-to-coach, coaches, sign-ups as people
+   (raw row counts in small type), active subscriptions (status = active), revenue
+   and recent activity ONLY from a server-side aggregate feed (wc-hub-feed).
+   No WeightClass key is in this file.
    Until that feed exists, the card says "Not connected yet" and shows no numbers.
    EXAMPLE figures appear only under ?dev=samples. Owner gate reuses the Bypau sign-in session
    (aphub:bypau-auth). */
@@ -34,7 +36,15 @@
 
   /* Samples only. Never used in live mode. */
   const SAMPLE = {
-    clients: 12, coaches: 2, signups7: 3, signups30: 8, activeSubscriptions: 1, revenueLabel: 'EXAMPLE',
+    clientsNotRemoved: 12,
+    linkedToAccount: 4,
+    coaches: 2,
+    signups7: 2,
+    signups7Raw: 3,
+    signups30: 5,
+    signups30Raw: 8,
+    activeSubscriptions: 1,
+    revenueLabel: 'EXAMPLE',
     activity: [
       { label: 'New client signed up', at: '2026-12-04T03:02:00Z' },
       { label: 'New signup', at: '2026-12-03T22:10:00Z' },
@@ -44,12 +54,21 @@
   let feed = null; // { ok, metrics } from server, memory only — never written to disk
   let feedError = '';
 
-  function tile(label, value) {
+  function tile(label, value, hint) {
     const shown = value == null || value === '' ? '—' : String(value);
+    const hintHtml = hint ? `<div class="small muted" data-wc-hint="${esc(label)}">${esc(hint)}</div>` : '';
     return `<div style="border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:10px 12px">
       <div class="small muted">${esc(label)}</div>
       <strong style="font-size:1.25rem" data-wc-metric="${esc(label)}">${esc(shown)}</strong>
+      ${hintHtml}
     </div>`;
+  }
+
+  function rawHint(n) {
+    if (n == null || n === '') return '';
+    const v = Number(n);
+    if (isNaN(v)) return '';
+    return v === 1 ? '1 raw row' : `${v} raw rows`;
   }
 
   function activityList(items) {
@@ -71,24 +90,31 @@
     else status = '<span class="pill amber" id="wc-hub-state">Not connected yet</span>';
 
     const tiles = data ? [
-      tile('Clients', data.clients),
+      tile('Client records (not removed)', data.clientsNotRemoved),
+      tile('Linked to a coach account', data.linkedToAccount),
       tile('Coaches', data.coaches),
-      tile('New sign-ups (7 days)', data.signups7),
-      tile('New sign-ups (30 days)', data.signups30),
+      tile('Sign-ups (7 days)', data.signups7, rawHint(data.signups7Raw)),
+      tile('Sign-ups (30 days)', data.signups30, rawHint(data.signups30Raw)),
       tile('Active subscriptions', data.activeSubscriptions),
       tile('Revenue', data.revenueLabel || (data.revenue == null ? null : data.revenue)),
     ].join('') : [
-      tile('Clients', null),
+      tile('Client records (not removed)', null),
+      tile('Linked to a coach account', null),
       tile('Coaches', null),
-      tile('New sign-ups (7 days)', null),
-      tile('New sign-ups (30 days)', null),
+      tile('Sign-ups (7 days)', null),
+      tile('Sign-ups (30 days)', null),
       tile('Active subscriptions', null),
       tile('Revenue', null),
     ].join('');
 
-    const ownerLine = signed
-      ? '<p class="small muted" id="wc-hub-owner">Signed in as the Hub owner. Metrics stay hidden until the read-only feed is connected.</p>'
-      : '<p class="small muted" id="wc-hub-owner">Owner only. Sign in on Bypau → Integrations. Until the feed exists, signing in still will not load WeightClass numbers.</p>';
+    let ownerLine;
+    if (!signed) {
+      ownerLine = '<p class="small muted" id="wc-hub-owner">Owner only. Sign in on Bypau → Integrations. Until the feed exists, signing in still will not load WeightClass numbers.</p>';
+    } else if (connected || example) {
+      ownerLine = '<p class="small muted" id="wc-hub-owner">Signed in as the Hub owner. Figures are aggregate counts only — no names or emails.</p>';
+    } else {
+      ownerLine = '<p class="small muted" id="wc-hub-owner">Signed in as the Hub owner. Metrics stay hidden until the read-only feed is connected.</p>';
+    }
 
     const reason = example
       ? '<p class="note" id="wc-hub-reason">EXAMPLE data for ?dev=samples only. Not live WeightClass HQ figures.</p>'
@@ -96,7 +122,7 @@
 
     return `<div class="card" id="wc-hub-metrics" data-biz="biz_wc">
       <h3 class="card-title">WeightClass HQ · business metrics ${status}</h3>
-      <p class="small muted">Read-only. Client and coach counts, sign-ups, subscriptions, revenue and recent activity. No names or emails.</p>
+      <p class="small muted">Read-only. Client records that have not been removed, how many are linked to a coach account, coaches, sign-ups as people (raw rows in small type), subscriptions with status active, revenue and recent activity. No names or emails.</p>
       ${ownerLine}
       ${reason}
       ${feedError ? `<p class="note warn" id="wc-hub-error">${esc(feedError)}</p>` : ''}
@@ -135,13 +161,22 @@
       label: String((it && (it.type || it.label)) || 'activity').replace(/_/g, ' '),
       at: it && (it.at || it.ts) || '',
     })) : [];
+    const people7 = metrics.signups_7d_people != null ? metrics.signups_7d_people : sumObj(metrics.signups_7d_people_by_role);
+    const people30 = metrics.signups_30d_people != null ? metrics.signups_30d_people : sumObj(metrics.signups_30d_people_by_role);
+    const linked = clients.linked_to_account_not_removed != null
+      ? clients.linked_to_account_not_removed
+      : clients.linked_to_account;
     return {
-      clients: clients.active != null ? clients.active : (clients.total != null ? clients.total : metrics.clients),
+      clientsNotRemoved: clients.active != null ? clients.active : clients.total,
       clientsTotal: clients.total,
+      linkedToAccount: linked,
+      linkedToAccountAll: clients.linked_to_account,
       coaches: metrics.coaches,
-      signups7: sumObj(metrics.signups_7d_by_role),
-      signups30: sumObj(metrics.signups_30d_by_role),
-      activeSubscriptions: metrics.active_paying_subscriptions,
+      signups7: people7,
+      signups7Raw: metrics.signups_7d_raw,
+      signups30: people30,
+      signups30Raw: metrics.signups_30d_raw,
+      activeSubscriptions: metrics.active_subscriptions != null ? metrics.active_subscriptions : metrics.active_paying_subscriptions,
       revenue: metrics.revenue,
       activity,
     };
