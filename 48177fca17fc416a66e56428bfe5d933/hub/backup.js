@@ -123,7 +123,7 @@
   }
   function exportData(scope) {
     const stores = collect(scope);
-    const payload = { format: FORMAT, appVersion: '0.8.0', exportedAt: new Date().toISOString(), scope: scope || 'all', scopeName: scope && scope !== 'all' ? bizName(scope) : 'All businesses', stores };
+    const payload = { format: FORMAT, appVersion: '0.8.1', exportedAt: new Date().toISOString(), scope: scope || 'all', scopeName: scope && scope !== 'all' ? bizName(scope) : 'All businesses', stores };
     const name = `autoprod-hub-backup-${scope && scope !== 'all' ? slug(bizName(scope)) + '-' : ''}${dmyFile()}.json`;
     download(name, JSON.stringify(payload, null, 2));
     markBackedUp();
@@ -268,6 +268,7 @@
       if (!ui.pending) return;
       await saveSnapshot('Before restore from ' + ui.pending.fileName);
       applyStores(ui.pending.stores, ui.pending.scope);
+      if (HS.mergeBypau) HS.mergeBypau();
       if (HS.live && HS.liveCleanup) HS.liveCleanup(); // a test-link-era backup must not bring EXAMPLE data back
       ui.done = 'Backup restored. Reloading…'; ui.pending = null;
       A.toast('Backup restored');
@@ -285,6 +286,7 @@
       const target = ui.pendingSnap;
       await saveSnapshot('Before restoring a snapshot');
       HS.writeStores(target.stores);
+      if (HS.mergeBypau) HS.mergeBypau();
       if (HS.live && HS.liveCleanup) HS.liveCleanup();
       ui.pendingSnap = null;
       A.toast('Snapshot restored');

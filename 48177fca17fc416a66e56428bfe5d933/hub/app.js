@@ -1,7 +1,7 @@
 /* Autoprod Hub — local prototype. Seed data is sample; Square CSV and social-export imports, and CRM / pipeline / follow-up / marketing-draft data, are real and kept in this browser. No live APIs. */
 (function () {
   'use strict';
-  const VERSION = '0.8.0';
+  const VERSION = '0.8.1';
 
   /** Demo tenant (multi-tenant SaaS shape). One account owns many businesses. */
   const TENANT = {
@@ -171,8 +171,8 @@
       website: { url: '(demo site)', status: 'Placeholder', note: 'Website panel will embed booking widgets and licence signup.' },
     },
     {
-      id: 'biz_cake',
-      name: 'A Cup of Cake by Pau',
+      id: 'biz_bypau',
+      name: 'Bypau',
       kind: 'Bakery',
       colour: '#b45309',
       stats: { revenue: 3120, orders: 86, leads: 14, bookings: 22, engagement: '5.6%' },
@@ -237,42 +237,22 @@
       ],
       website: { url: '(coming soon)', status: 'Not connected', note: 'Square Online / custom site embed will land here.' },
     },
-    {
-      id: 'biz_buynow',
-      name: 'Buynow',
-      kind: 'Retail · Square',
-      colour: '#7c3aed',
-      stats: { revenue: 0, orders: 0, leads: 0, bookings: 0, engagement: '—' },
-      social: {
-        x: { views: 0, engagement: '—', leads: 0 },
-        instagram: { views: 0, engagement: '—', leads: 0 },
-        facebook: { views: 0, engagement: '—', leads: 0 },
-        youtube: { views: 0, engagement: '—', leads: 0 },
-        reddit: { views: 0, engagement: '—', leads: 0 },
-      },
-      channels: [
-        { id: 'general', name: '# general' },
-        { id: 'bookings', name: '# bookings' },
-        { id: 'orders', name: '# orders' },
-      ],
-      messages: {
-        general: [
-          { who: 'You', when: 'Today', text: 'Import the Square exports (Integrations) to fill Customers, Products and Sales.', me: true },
-        ],
-        bookings: [],
-        orders: [],
-      },
-      bookings: [],
-      leads: { new: [], warm: [], won: [], lost: [] },
-      customers: [],
-      products: [],
-      website: { url: '(not connected)', status: 'Not connected', note: 'Square Online / custom site embed will land here.' },
-    },
   ];
 
   /* v0.8.0: live mode (default) has no EXAMPLE seed data; ?dev=samples restores the sample businesses for tests. */
   const HS = window.HubStore;
   const LIVE = !HS || HS.live;
+  if (HS && HS.samples) {
+    // samples mode (?dev=samples, regression tests): show the old sample businesses separately, as before v0.8.1
+    const cake = BUSINESSES.find((b) => b.id === 'biz_bypau');
+    if (cake) {
+      cake.id = 'biz_cake'; cake.name = 'A Cup of Cake by Pau';
+      // built-in sample lists were emptied for live; bring the originals back for samples mode
+      const orig = HS.cakeSample && HS.cakeSample();
+      if (orig) ['customers', 'products', 'leads', 'bookings', 'messages', 'stats', 'social'].forEach((k) => { if (orig[k] != null) cake[k] = JSON.parse(JSON.stringify(orig[k])); });
+    }
+    if (!BUSINESSES.some((b) => b.id === 'biz_buynow')) BUSINESSES.push(HS.buynowSample());
+  }
   if (HS) {
     const prepared = HS.prepareBusinesses(BUSINESSES).slice();
     BUSINESSES.length = 0;
