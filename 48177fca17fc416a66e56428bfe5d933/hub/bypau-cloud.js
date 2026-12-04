@@ -45,14 +45,164 @@
   }
   const cents = (v) => (v == null || v === '' ? null : Math.round(Number(v)) / 100);
 
-  function headers(extra) {
-    return Object.assign({ apikey: CFG.publishableKey, Authorization: 'Bearer ' + CFG.publishableKey }, extra || {});
+
+  /* ---------- Bypau Auth (email OTP code + optional password). Session in aphub:bypau-auth only. ---------- */
+  const AUTH_KEY = 'bypau-auth'; // stored as aphub:bypau-auth via HubStore
+  const HUB_REDIRECT = 'https://autoprod-dev.github.io/ap-static/48177fca17fc416a66e56428bfe5d933/hub/';
+
+  function authBase() { return CFG.url.replace(/\/$/, '') + '/auth/v1'; }
+  function readSession() { return HS.getJSON(AUTH_KEY, null); }
+  function writeSession(s) {
+    if (!s) { HS.removeRaw ? HS.removeRaw(AUTH_KEY) : localStorage.removeItem(HS.key ? HS.key(AUTH_KEY) : 'aphub:' + AUTH_KEY); return; }
+    HS.setJSON(AUTH_KEY, s);
   }
+  function sessionEmail() {
+    const s = readSession();
+    return (s && s.user && s.user.email) || '';
+  }
+  function accessToken() {
+    const s = readSession();
+    if (!s || !s.access_token) return '';
+    if (s.expires_at && Date.now() / 1000 > Number(s.expires_at) - 60) return s.access_token; // refresh attempted separately
+    return s.access_token;
+  }
+
+  async function authFetch(path, body, extraHeaders) {
+    const res = await fetch(authBase() + path, {
+      method: 'POST',
+      headers: Object.assign({ apikey: CFG.publishableKey, 'Content-Type': 'application/json' }, extraHeaders || {}),
+      body: JSON.stringify(body || {}),
+    });
+    let j = null;
+    try { j = await res.json(); } catch (e) { j = null; }
+    return { ok: res.ok, status: res.status, body: j };
+  }
+
+  function storeAuthResponse(j) {
+    if (!j || !j.access_token) return false;
+    writeSession({
+      access_token: j.access_token,
+      refresh_token: j.refresh_token || '',
+      expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)),
+      user: { id: (j.user && j.user.id) || '', email: (j.user && j.user.email) || '' },
+    });
+    return true;
+  }
+
+  async function refreshSession() {
+    const s = readSession();
+    if (!s || !s.refresh_token) return false;
+    const r = await authFetch('/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+    if (!r.ok) { writeSession(null); return false; }
+    return storeAuthResponse(r.body);
+  }
+
+  async function ensureFreshToken() {
+    const s = readSession();
+    if (!s || !s.access_token) return '';
+    if (s.expires_at && Date.now() / 1000 > Number(s.expires_at) - 60) {
+      const ok = await refreshSession();
+      if (!ok) return '';
+    }
+    const n = readSession();
+    return (n && n.access_token) || '';
+  }
+
+  function authErrorText(status, body) {
+    const code = (body && (body.error_code || body.error || body.code)) || '';
+    const msg = (body && (body.msg || body.error_description || body.message)) || '';
+    const bits = [];
+    if (status) bits.push('HTTP ' + status);
+    if (code) bits.push(String(code));
+    if (msg) bits.push(String(msg));
+    return bits.join(' · ') || 'Sign-in failed';
+  }
+
+  async function sendOtp(email) {
+    email = String(email || '').trim();
+    if (!email || email.indexOf('@') < 1) return { ok: false, error: 'Enter the invited email address.' };
+    const r = await authFetch('/otp', {
+      email,
+      create_user: false, // do not create accounts from the Hub; Gerard is invited in the dashboard
+      options: { email_redirect_to: HUB_REDIRECT, should_create_user: false },
+    });
+    if (!r.ok) return { ok: false, error: authErrorText(r.status, r.body) };
+    return { ok: true, message: 'If that email is invited, a sign-in code (and link) was sent. Enter the code below.' };
+  }
+
+  async function verifyOtp(email, token) {
+    email = String(email || '').trim();
+    token = String(token || '').trim();
+    if (!email || !token) return { ok: false, error: 'Enter the email and the code from the email.' };
+    let r = await authFetch('/verify', { type: 'email', email, token });
+    if (!r.ok) r = await authFetch('/verify', { type: 'magiclink', email, token });
+    if (!r.ok) return { ok: false, error: authErrorText(r.status, r.body) };
+    if (!storeAuthResponse(r.body)) return { ok: false, error: 'Sign-in did not return a session.' };
+    return { ok: true };
+  }
+
+  async function signInPassword(email, password) {
+    email = String(email || '').trim();
+    if (!email || !password) return { ok: false, error: 'Enter email and password.' };
+    const r = await authFetch('/token?grant_type=password', { email, password });
+    if (!r.ok) return { ok: false, error: authErrorText(r.status, r.body) };
+    if (!storeAuthResponse(r.body)) return { ok: false, error: 'Sign-in did not return a session.' };
+    return { ok: true };
+  }
+
+  async function signOut() {
+    const s = readSession();
+    writeSession(null); // clear this browser first so a slow/failed logout cannot leave the session
+    if (s && s.access_token) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 4000);
+        await fetch(authBase() + '/logout', {
+          method: 'POST',
+          headers: { apikey: CFG.publishableKey, Authorization: 'Bearer ' + s.access_token },
+          signal: ctrl.signal,
+        });
+        clearTimeout(timer);
+      } catch (e) { /* local sign-out already done */ }
+    }
+  }
+
+  /* Magic-link return: tokens in the URL hash. */
+  async function consumeRedirect() {
+    const hash = (location.hash || '').replace(/^#/, '');
+    if (!hash || hash.indexOf('access_token=') === -1) return;
+    const q = new URLSearchParams(hash);
+    const access = q.get('access_token');
+    if (!access) return;
+    writeSession({
+      access_token: access,
+      refresh_token: q.get('refresh_token') || '',
+      expires_at: q.get('expires_at') ? Number(q.get('expires_at')) : Math.floor(Date.now() / 1000) + Number(q.get('expires_in') || 3600),
+      user: { id: '', email: '' },
+    });
+    try {
+      const res = await fetch(authBase() + '/user', { headers: { apikey: CFG.publishableKey, Authorization: 'Bearer ' + access } });
+      if (res.ok) {
+        const u = await res.json();
+        const s = readSession() || {};
+        s.user = { id: u.id || '', email: u.email || '' };
+        writeSession(s);
+      }
+    } catch (e) { /* keep tokens */ }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+  }
+
+  function headers(extra, userJwt) {
+    const bearer = userJwt || CFG.publishableKey;
+    return Object.assign({ apikey: CFG.publishableKey, Authorization: 'Bearer ' + bearer }, extra || {});
+  }
+
 
   async function getTable(table) {
     const url = CFG.url.replace(/\/$/, '') + '/rest/v1/' + table + '?select=*';
     let res;
-    try { res = await fetch(url, { headers: headers({ Prefer: 'count=exact' }) }); }
+    const jwt = await ensureFreshToken();
+    try { res = await fetch(url, { headers: headers({ Prefer: 'count=exact' }, jwt) }); }
     catch (e) { return { table, ok: false, error: 'Network error — could not reach the Bypau project.', rows: [] }; }
     let body = null;
     try { body = await res.json(); } catch (e) { body = null; }
@@ -161,7 +311,10 @@
   function visibilityNote(counts, ok) {
     if (!ok) return '';
     const hidden = ['customers', 'orders', 'order_items', 'square_payments'].filter((t) => counts[t] === 0);
-    if (hidden.length === 4) return 'The project answered, but the public key can only read active products. Customers, orders, order items and payments are visible only to a signed-in owner, so 0 rows here can mean hidden by row-level security, not necessarily empty.';
+    if (hidden.length === 4) {
+      if (sessionEmail()) return 'Signed in, but 0 rows came back for customers, orders, order items and payments. Either those tables are empty, or this account is not on the Bypau owner allowlist yet.';
+      return 'Not signed in. The public key can only read active products. Customers, orders, order items and payments need Gerard’s signed-in session, so 0 rows here can mean hidden by row-level security, not necessarily empty.';
+    }
     return '';
   }
 
@@ -193,6 +346,34 @@
   }
 
   /* ---------- UI ---------- */
+
+  let authMsg = '';
+  let authEmailDraft = '';
+  function authBlock() {
+    const email = sessionEmail();
+    if (email) {
+      return `<div id="bc-auth" style="margin:8px 0">
+        <p class="small">Signed in as <strong id="bc-auth-email">${esc(email)}</strong></p>
+        <div class="row-btns"><button type="button" class="btn" id="bc-signout" data-bc="signout">Sign out</button></div>
+      </div>`;
+    }
+    return `<div id="bc-auth" style="margin:8px 0;display:grid;gap:8px">
+      <p class="small"><strong>Bypau sign-in</strong> <span class="muted">— email code, for the invited owner only</span></p>
+      <label class="small">Email<input id="bc-auth-email-in" type="email" autocomplete="username" value="${esc(authEmailDraft)}" style="display:block;width:100%;margin-top:4px"></label>
+      <div class="row-btns"><button type="button" class="btn" id="bc-send-code" data-bc="send-code">Send sign-in code</button></div>
+      <label class="small">Code from the email<input id="bc-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" style="display:block;width:100%;margin-top:4px"></label>
+      <div class="row-btns"><button type="button" class="btn primary" id="bc-verify" data-bc="verify">Sign in with code</button></div>
+      <details class="collapse"><summary>Use a password instead</summary>
+        <div class="body" style="display:grid;gap:8px">
+          <label class="small">Password<input id="bc-auth-password" type="password" autocomplete="current-password" style="display:block;width:100%;margin-top:4px"></label>
+          <div class="row-btns"><button type="button" class="btn" id="bc-password" data-bc="password">Sign in with password</button></div>
+          <p class="small muted">Password sign-in does not send an email. Magic-link / code emails use Supabase’s built-in sender, which is rate-limited on the Free plan (a few emails per hour).</p>
+        </div>
+      </details>
+      ${authMsg ? `<p class="note" id="bc-auth-msg" role="status">${esc(authMsg)}</p>` : ''}
+    </div>`;
+  }
+
   function card() {
     const m = meta();
     const r = m.lastResult || {};
@@ -203,6 +384,7 @@
       <h3 class="card-title">Bypau cloud · Supabase <span class="pill ${configured() ? 'green' : 'amber'}">${configured() ? 'Read sync' : 'Not configured'}</span></h3>
       <p class="small muted">Pulls Bypau customers, products, orders, order items and Square payments from the Bypau project into <strong>Bypau</strong> in this browser. WeightClass HQ and Autoprod stay on this device only. Nothing is sent to the project unless you turn on write-back and press Push.</p>
       <p class="small" id="bc-square-status"><strong>Square:</strong> connected server-side, sync pending server deploy</p>
+      ${authBlock()}
       <p class="small">Last synced: <strong id="bc-last">${esc(sydneyStamp(m.lastSyncAt))}</strong></p>
       <div class="table-wrap"><table class="data" id="bc-counts"><thead><tr><th>Table</th><th>Rows read</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${r.errors && r.errors.length ? `<p class="note warn" role="alert" id="bc-error">${esc(r.errors.join(' · '))}</p>` : ''}
@@ -230,6 +412,38 @@
 
   document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-bc]'); if (!t) return;
+    if (t.dataset.bc === 'send-code') {
+      const email = (document.getElementById('bc-auth-email-in') || {}).value || '';
+      authEmailDraft = email;
+      const r = await sendOtp(email);
+      authMsg = r.ok ? r.message : r.error;
+      A.render();
+      return;
+    }
+    if (t.dataset.bc === 'verify') {
+      const email = (document.getElementById('bc-auth-email-in') || {}).value || authEmailDraft;
+      const code = (document.getElementById('bc-auth-code') || {}).value || '';
+      authEmailDraft = email;
+      const r = await verifyOtp(email, code);
+      authMsg = r.ok ? '' : r.error;
+      A.render();
+      return;
+    }
+    if (t.dataset.bc === 'password') {
+      const email = (document.getElementById('bc-auth-email-in') || {}).value || authEmailDraft;
+      const password = (document.getElementById('bc-auth-password') || {}).value || '';
+      authEmailDraft = email;
+      const r = await signInPassword(email, password);
+      authMsg = r.ok ? '' : r.error;
+      A.render();
+      return;
+    }
+    if (t.dataset.bc === 'signout') {
+      await signOut();
+      authMsg = '';
+      A.render();
+      return;
+    }
     if (t.dataset.bc === 'sync') {
       t.disabled = true; t.textContent = 'Syncing…';
       const r = await syncNow();
@@ -250,6 +464,6 @@
   });
 
   if (root.HubHooks) root.HubHooks.add(inject);
-  inject();
+  consumeRedirect().then(() => { inject(); if (A.render && sessionEmail()) A.render(); }).catch(() => inject());
   root.HubBypauCloud = { syncNow, pushNew, meta, sydneyStamp, configured };
 })(window);
