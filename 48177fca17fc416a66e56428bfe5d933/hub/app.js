@@ -1126,7 +1126,7 @@
       <p class="small muted">Live connections are not set up. Until they are, use the file imports below — they work today and need no tokens or passwords.</p>
       <div class="table-wrap"><table class="data" id="live-links-table">
         <thead><tr><th>Business</th>${LIVE_LINKS.map((l) => `<th>${esc(l.name)}</th>`).join('')}</tr></thead>
-        <tbody>${BUSINESSES.map((b) => `<tr data-biz="${esc(b.id)}"><td><strong>${esc(b.name)}</strong></td>${LIVE_LINKS.map((l) => `<td><span class="pill amber">Not connected</span></td>`).join('')}</tr>`).join('')}</tbody>
+        <tbody>${BUSINESSES.map((b) => `<tr data-biz="${esc(b.id)}"><td><strong>${esc(b.name)}</strong></td>${LIVE_LINKS.map((l) => `<td data-label="${esc(l.name)}"><span class="pill amber">Not connected</span></td>`).join('')}</tr>`).join('')}</tbody>
       </table></div>
       <details class="collapse"><summary>What a live link would need</summary><div class="body"><ul class="small">${LIVE_LINKS.map((l) => `<li><strong>${esc(l.name)}</strong> — ${esc(l.needs)}</li>`).join('')}</ul></div></details>
     </div>`;

@@ -413,3 +413,14 @@ li.task:hover { box-shadow: var(--shadow-2); }
 .bkp-snaps li { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line, rgba(100, 116, 139, .18)); }
 .bkp-remind { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 #live-links .pill { white-space: nowrap; }
+
+/* v0.8.0: live-links table stacks per business on phones so every status is visible without sideways scrolling */
+@media (max-width: 640px) {
+  #live-links .table-wrap { overflow-x: visible; border: 0; box-shadow: none; background: transparent; }
+  #live-links-table, #live-links-table tbody, #live-links-table tr, #live-links-table td { display: block; width: 100%; }
+  #live-links-table thead { display: none; }
+  #live-links-table tr { border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; margin-bottom: 10px; background: var(--panel); }
+  #live-links-table td { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border: 0; text-align: left; }
+  #live-links-table td[data-label]::before { content: attr(data-label); font-size: 13px; color: var(--muted, #64748b); }
+  #live-links-table td:first-child { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 2px; }
+}
