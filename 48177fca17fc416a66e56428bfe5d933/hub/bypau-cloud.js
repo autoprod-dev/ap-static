@@ -127,7 +127,7 @@
       options: { email_redirect_to: HUB_REDIRECT, should_create_user: false },
     });
     if (!r.ok) return { ok: false, error: authErrorText(r.status, r.body) };
-    return { ok: true, message: 'If that email is invited, a sign-in code (and link) was sent. Enter the code below.' };
+    return { ok: true, message: 'If that email is invited, a sign-in email was sent. The message may contain a one-time code, or a link instead of a code. A link that opens this Hub also signs you in — you do not need to type a code.' };
   }
 
   async function verifyOtp(email, token) {
@@ -139,6 +139,46 @@
     if (!r.ok) return { ok: false, error: authErrorText(r.status, r.body) };
     if (!storeAuthResponse(r.body)) return { ok: false, error: 'Sign-in did not return a session.' };
     return { ok: true };
+  }
+
+  async function setPassword(password, confirm) {
+    password = String(password || '');
+    confirm = String(confirm || '');
+    if (password.length < 6) return { ok: false, error: 'Choose a password of at least 6 characters.' };
+    if (password !== confirm) return { ok: false, error: 'The two passwords do not match.' };
+    const jwt = await ensureFreshToken();
+    if (!jwt) return { ok: false, error: 'This sign-in link has expired. Ask for a new invite or use Forgot password.' };
+    let res;
+    try {
+      res = await fetch(authBase() + '/user', {
+        method: 'PUT',
+        headers: { apikey: CFG.publishableKey, Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+    } catch (e) { return { ok: false, error: 'Network error — could not save the password.' }; }
+    let j = null; try { j = await res.json(); } catch (e) { j = null; }
+    if (!res.ok) return { ok: false, error: authErrorText(res.status, j) };
+    const s = readSession() || {};
+    s.needPassword = false;
+    if (j && j.email) s.user = Object.assign({}, s.user || {}, { id: j.id || (s.user && s.user.id) || '', email: j.email });
+    writeSession(s);
+    return { ok: true, message: 'Password saved. You are signed in. Press Sync now to pull Bypau data into this browser.' };
+  }
+
+  async function recoverPassword(email) {
+    email = String(email || '').trim();
+    if (!email || email.indexOf('@') < 1) return { ok: false, error: 'Enter the invited email address to send a reset link.' };
+    let res;
+    try {
+      res = await fetch(authBase() + '/recover', {
+        method: 'POST',
+        headers: { apikey: CFG.publishableKey, 'Content-Type': 'application/json', 'redirect-to': HUB_REDIRECT },
+        body: JSON.stringify({ email, gotrue_meta_redirect_to: HUB_REDIRECT }),
+      });
+    } catch (e) { return { ok: false, error: 'Network error — could not send the reset email.' }; }
+    let j = null; try { j = await res.json(); } catch (e) { j = null; }
+    if (!res.ok) return { ok: false, error: authErrorText(res.status, j) };
+    return { ok: true, message: 'If that email is invited, a reset link was sent. Open the link in this Hub to set a new password. The email may also contain a code.' };
   }
 
   async function signInPassword(email, password) {
@@ -167,18 +207,23 @@
     }
   }
 
-  /* Magic-link return: tokens in the URL hash. */
+  /* Invite, recovery, or magic-link return: tokens in the URL hash (and sometimes the query). */
   async function consumeRedirect() {
-    const hash = (location.hash || '').replace(/^#/, '');
-    if (!hash || hash.indexOf('access_token=') === -1) return;
-    const q = new URLSearchParams(hash);
+    const fromHash = (location.hash || '').replace(/^#/, '');
+    const fromSearch = (location.search || '').replace(/^\?/, '');
+    const raw = fromHash.indexOf('access_token=') !== -1 ? fromHash : fromSearch;
+    if (!raw || raw.indexOf('access_token=') === -1) return;
+    const q = new URLSearchParams(raw);
     const access = q.get('access_token');
     if (!access) return;
+    const typ = (q.get('type') || '').toLowerCase();
+    const needPassword = typ === 'invite' || typ === 'recovery';
     writeSession({
       access_token: access,
       refresh_token: q.get('refresh_token') || '',
       expires_at: q.get('expires_at') ? Number(q.get('expires_at')) : Math.floor(Date.now() / 1000) + Number(q.get('expires_in') || 3600),
       user: { id: '', email: '' },
+      needPassword: needPassword,
     });
     try {
       const res = await fetch(authBase() + '/user', { headers: { apikey: CFG.publishableKey, Authorization: 'Bearer ' + access } });
@@ -189,7 +234,11 @@
         writeSession(s);
       }
     } catch (e) { /* keep tokens */ }
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
+    if (needPassword && A.state) {
+      A.state.view = 'integrations';
+      if (A.state.bizId !== undefined) A.state.bizId = 'biz_bypau';
+    }
   }
 
   function headers(extra, userJwt) {
@@ -350,26 +399,41 @@
   let authMsg = '';
   let authEmailDraft = '';
   function authBlock() {
+    const s = readSession();
     const email = sessionEmail();
+    if (s && s.access_token && s.needPassword) {
+      return `<div id="bc-auth" style="margin:8px 0;display:grid;gap:8px">
+        <p class="small"><strong id="bc-set-pw-title">Set your password</strong></p>
+        <p class="small muted" id="bc-set-pw-intro">This invite or reset link signed you in. Choose a password so you can sign in next time without the email.${email ? ' Account: <strong id="bc-auth-email">' + esc(email) + '</strong>.' : ''}</p>
+        <label class="small">New password<input id="bc-new-password" type="password" autocomplete="new-password" style="display:block;width:100%;margin-top:4px"></label>
+        <label class="small">Confirm password<input id="bc-new-password2" type="password" autocomplete="new-password" style="display:block;width:100%;margin-top:4px"></label>
+        <div class="row-btns"><button type="button" class="btn primary" id="bc-set-password" data-bc="set-password">Save password</button>
+          <button type="button" class="btn" id="bc-signout" data-bc="signout">Cancel</button></div>
+        ${authMsg ? `<p class="note" id="bc-auth-msg" role="status">${esc(authMsg)}</p>` : ''}
+      </div>`;
+    }
     if (email) {
       return `<div id="bc-auth" style="margin:8px 0">
         <p class="small">Signed in as <strong id="bc-auth-email">${esc(email)}</strong></p>
         <div class="row-btns"><button type="button" class="btn" id="bc-signout" data-bc="signout">Sign out</button></div>
+        ${authMsg ? `<p class="note" id="bc-auth-msg" role="status">${esc(authMsg)}</p>` : ''}
       </div>`;
     }
     return `<div id="bc-auth" style="margin:8px 0;display:grid;gap:8px">
-      <p class="small"><strong>Bypau sign-in</strong> <span class="muted">— email code, for the invited owner only</span></p>
+      <p class="small"><strong>Bypau sign-in</strong> <span class="muted">— for the invited owner only</span></p>
+      <p class="small muted">A sign-in email may include a one-time code, or a link instead of a code. Opening the link on this Hub signs you in — you do not need to type a code.</p>
       <label class="small">Email<input id="bc-auth-email-in" type="email" autocomplete="username" value="${esc(authEmailDraft)}" style="display:block;width:100%;margin-top:4px"></label>
-      <div class="row-btns"><button type="button" class="btn" id="bc-send-code" data-bc="send-code">Send sign-in code</button></div>
-      <label class="small">Code from the email<input id="bc-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" style="display:block;width:100%;margin-top:4px"></label>
+      <div class="row-btns"><button type="button" class="btn" id="bc-send-code" data-bc="send-code">Send sign-in email</button></div>
+      <label class="small">Code from the email (if there is one)<input id="bc-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" style="display:block;width:100%;margin-top:4px"></label>
       <div class="row-btns"><button type="button" class="btn primary" id="bc-verify" data-bc="verify">Sign in with code</button></div>
       <details class="collapse"><summary>Use a password instead</summary>
         <div class="body" style="display:grid;gap:8px">
           <label class="small">Password<input id="bc-auth-password" type="password" autocomplete="current-password" style="display:block;width:100%;margin-top:4px"></label>
           <div class="row-btns"><button type="button" class="btn" id="bc-password" data-bc="password">Sign in with password</button></div>
-          <p class="small muted">Password sign-in does not send an email. Magic-link / code emails use Supabase’s built-in sender, which is rate-limited on the Free plan (a few emails per hour).</p>
+          <p class="small muted">Password sign-in does not send an email. Sign-in and reset emails use Supabase’s built-in sender, which is rate-limited on the Free plan (a few emails per hour).</p>
         </div>
       </details>
+      <p class="small"><button type="button" class="btn ghost" id="bc-forgot" data-bc="forgot">Forgot password</button></p>
       ${authMsg ? `<p class="note" id="bc-auth-msg" role="status">${esc(authMsg)}</p>` : ''}
     </div>`;
   }
@@ -383,7 +447,7 @@
     return `<div class="card" id="bypau-cloud">
       <h3 class="card-title">Bypau cloud · Supabase <span class="pill ${configured() ? 'green' : 'amber'}">${configured() ? 'Read sync' : 'Not configured'}</span></h3>
       <p class="small muted">Pulls Bypau customers, products, orders, order items and Square payments from the Bypau project into <strong>Bypau</strong> in this browser. WeightClass HQ and Autoprod stay on this device only. Nothing is sent to the project unless you turn on write-back and press Push.</p>
-      <p class="small" id="bc-square-status"><strong>Square:</strong> connected server-side, sync pending server deploy</p>
+      <p class="small" id="bc-square-status"><strong>Square:</strong> connected server-side. Sign in, then press Sync now to pull the latest rows into this browser.</p>
       ${authBlock()}
       <p class="small">Last synced: <strong id="bc-last">${esc(sydneyStamp(m.lastSyncAt))}</strong></p>
       <div class="table-wrap"><table class="data" id="bc-counts"><thead><tr><th>Table</th><th>Rows read</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -412,6 +476,20 @@
 
   document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-bc]'); if (!t) return;
+    if (t.dataset.bc === 'set-password') {
+      const r = await setPassword((document.getElementById('bc-new-password') || {}).value || '', (document.getElementById('bc-new-password2') || {}).value || '');
+      authMsg = r.ok ? r.message : r.error;
+      A.render();
+      return;
+    }
+    if (t.dataset.bc === 'forgot') {
+      const email = (document.getElementById('bc-auth-email-in') || {}).value || authEmailDraft;
+      authEmailDraft = email;
+      const r = await recoverPassword(email);
+      authMsg = r.ok ? r.message : r.error;
+      A.render();
+      return;
+    }
     if (t.dataset.bc === 'send-code') {
       const email = (document.getElementById('bc-auth-email-in') || {}).value || '';
       authEmailDraft = email;
@@ -464,6 +542,10 @@
   });
 
   if (root.HubHooks) root.HubHooks.add(inject);
-  consumeRedirect().then(() => { inject(); if (A.render && sessionEmail()) A.render(); }).catch(() => inject());
+  consumeRedirect().then(() => {
+    const s = readSession();
+    if (A.render && s && s.access_token) A.render();
+    else inject();
+  }).catch(() => inject());
   root.HubBypauCloud = { syncNow, pushNew, meta, sydneyStamp, configured };
 })(window);
