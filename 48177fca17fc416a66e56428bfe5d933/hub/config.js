@@ -2,6 +2,13 @@
    Same Supabase project as WeightClass HQ; Hub data is schema `hub` only.
    Stripe stays disconnected until product sign-off — leave configured false. */
 window.AUTOPROD_HUB_CONFIG = {
+  // Bypau-only read sync (separate Bypau Supabase project). Publishable key is client-side by design.
+  // General cloud sign-in stays off. Stripe stays off.
+  bypauCloud: {
+    url: 'https://whngcnyxlmjlyzotpdne.supabase.co',
+    publishableKey: 'sb_publishable_rJ9M2i5tk1S0cgWa-NZd0Q_WptWWzTt',
+    businessId: 'biz_bypau',
+  },
   supabaseUrl: '', // same project URL as WC HQ when wiring
   supabaseAnonKey: '',
   billingUrl: '', // e.g. .../functions/v1/hub-billing (not WC billing)
