@@ -266,3 +266,4 @@
 :root[data-theme="dark"] .v1-act-txt .v1-ube { color: #2a0a2e; }
 .v1-growth #growth-root .gr-person:not(.open) .gr-actions, .v1-growth #growth-root .gr-person:not(.open) .gr-draft { display: none; }
 .v1 button, .v1 a { -webkit-tap-highlight-color: transparent; }
+.v1-tabbar .v1-nav:not(.on):hover, .v1-tabbar .v1-nav:focus:not(:focus-visible) { background: transparent; }
