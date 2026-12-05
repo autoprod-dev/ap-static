@@ -251,6 +251,8 @@
     const el = document.getElementById('wc-hub-metrics');
     if (el) el.remove();
     inject();
+    if (root.HubV1 && root.HubV1.onWc) root.HubV1.onWc();
   }).catch(() => {});
-  root.HubWcMetrics = { connected: () => !!(feed && feed.ok), signedOutReason: SIGNED_OUT };
+  /* v1.0: card + metrics are exported so the Pulse and business screens can show them (read-only, memory only). */
+  root.HubWcMetrics = { connected: () => !!(feed && feed.ok), signedOutReason: SIGNED_OUT, card, metrics: () => (feed && feed.ok ? feed.metrics : null) };
 })(window);

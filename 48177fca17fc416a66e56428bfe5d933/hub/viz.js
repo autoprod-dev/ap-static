@@ -186,8 +186,8 @@
   function heroDate() { const t = C.sydneyToday(); return DOWS[W.isoDow(t) - 1] + ' ' + C.fmtDate(t); }
 
   /* ---------- bottom nav: sliding indicator, More + quick-add sheets ---------- */
-  const SHEET_NAV = ['social', 'calendar', 'boards', 'bookings', 'followups', 'customers', 'marketing', 'reports', 'products', 'sales', 'chat', 'website', 'ai', 'integrations', 'account'];
-  const LABEL = { social: 'Social', calendar: 'Calendar', boards: 'Boards', bookings: 'Bookings', followups: 'Follow-ups', customers: 'Customers', marketing: 'Marketing', reports: 'Reports', products: 'Products', sales: 'Sales', chat: 'Team chat', website: 'Website', ai: 'AI team', integrations: 'Integrations', account: 'Settings' };
+  const SHEET_NAV = ['social', 'calendar', 'boards', 'bookings', 'followups', 'customers', 'marketing', 'reports', 'products', 'sales', 'payments', 'chat', 'website', 'ai', 'integrations', 'account'];
+  const LABEL = { social: 'Social', calendar: 'Calendar', boards: 'Boards', bookings: 'Bookings', followups: 'Follow-ups', customers: 'Customers', marketing: 'Marketing', reports: 'Reports', products: 'Products', sales: 'Sales', payments: 'Payments', chat: 'Team chat', website: 'Website', ai: 'AI team', integrations: 'Integrations', account: 'Settings' };
   function buildSheets() {
     if ($('#more-sheet')) return;
     const mk = (id, label, inner) => { const d = document.createElement('div'); d.className = 'sheet'; d.id = id; d.hidden = true; d.innerHTML = `<div class="sheet-bg" data-sheet-close></div><div class="sheet-panel" role="dialog" aria-modal="true" aria-label="${label}"><div class="sheet-grab" aria-hidden="true"></div><div class="sheet-head"><h2>${label}</h2><button type="button" class="sheet-x" data-sheet-close aria-label="Close">✕</button></div>${inner}</div>`; document.body.appendChild(d); };

@@ -424,3 +424,17 @@ li.task:hover { box-shadow: var(--shadow-2); }
   #live-links-table td[data-label]::before { content: attr(data-label); font-size: 13px; color: var(--muted, #64748b); }
   #live-links-table td:first-child { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 2px; }
 }
+
+/* integrations phase: payments tables stack per row on phones (no sideways scrolling) */
+@media (max-width: 640px) {
+  #main .table-wrap:has(> table[id^=pay-]) { overflow-x: visible; border: 0; box-shadow: none; background: transparent; }
+  #main table[id^=pay-], #main table[id^=pay-] tbody, #main table[id^=pay-] tr, #main table[id^=pay-] td { display: block; width: 100%; }
+  #main table[id^=pay-] thead { display: none; }
+  #main table[id^=pay-] tr { border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; margin-bottom: 10px; background: var(--panel); }
+  #main table[id^=pay-] td { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; border: 0; text-align: left; }
+  #main table[id^=pay-] td[data-label]::before { content: attr(data-label); font-size: 13px; color: var(--muted, #64748b); }
+  #main table[id^=pay-] td:empty { display: none; }
+  #pay-card-slot > div { grid-template-columns: 1fr 1fr !important; }
+  #pay-card-slot > div > label:first-child { grid-column: 1 / -1; }
+}
+#live-connections .pill.green { background: #dcfce7; color: #166534; }

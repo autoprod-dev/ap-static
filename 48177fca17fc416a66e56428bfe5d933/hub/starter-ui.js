@@ -114,6 +114,7 @@
     }
   });
 
+  root.HubStarterUI = { profileCard, orderCard, websiteStatusCard, programsPanel };
   if (root.HubHooks) root.HubHooks.add(inject);
   inject();
   try {
