@@ -1,4 +1,4 @@
-/* Autoprod Hub v1.0.0 — "Calm" shell by Piper.
+/* Autoprod Hub v1.0.1 — "Calm" shell by Piper.
    Five areas instead of eighteen screens: Today · Orders · People · Plan · Insights (+ Settings behind the gear).
    Re-uses every existing module and data store (aphub:* keys, same formats), so v1.0 and v0.10 can read each
    other's data and rollback is safe. New screens: Today (all businesses), Orders pipeline (Bypau, one-tap stage
@@ -7,7 +7,7 @@
   'use strict';
   const A = root.HubApp, HS = root.HubStore, C = root.HubCRM, W = root.HubWork, G = root.HubGrowth;
   if (!A || !HS || !C || !W) return;
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
   const esc = A.esc;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
