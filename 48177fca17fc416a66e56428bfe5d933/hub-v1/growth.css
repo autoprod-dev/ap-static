@@ -1,0 +1,42 @@
+/* Autoprod Hub — Bypau Growth (ube-cake upsell). Scoped to #growth-root and the Growth nav button. */
+#growth-root .gr-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; margin: 6px 0 12px; border-bottom: 1px solid var(--line); -webkit-overflow-scrolling: touch; }
+#growth-root .gr-tab { flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 7px 13px; font-weight: 650; font-size: 14px; cursor: pointer; }
+#growth-root .gr-tab.on { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+#growth-root .gr-ube { border-left: 4px solid #7c3aed; }
+#growth-root .gr-angle { background: #f5f3ff; border: 1px solid #ddd6fe; color: #4c1d95; border-radius: 10px; padding: 8px 12px; font-size: 13px; margin: 0 0 12px; }
+[data-theme=dark] #growth-root .gr-angle { background: #2e1065; border-color: #5b21b6; color: #ede9fe; }
+#growth-root .gr-flag { display: inline-block; background: var(--bad-bg, #fee2e2); color: var(--bad, #b91c1c); border-radius: 8px; padding: 3px 8px; font-size: 12px; font-weight: 650; margin: 3px 4px 0 0; }
+#growth-root .gr-ok { display: inline-block; background: var(--ok-bg, #dcfce7); color: var(--ok, #15803d); border-radius: 8px; padding: 3px 8px; font-size: 12px; font-weight: 650; margin: 3px 4px 0 0; }
+#growth-root .gr-approval { display: inline-block; background: var(--warn-bg, #fef3c7); color: var(--warn, #92400e); border: 1px solid var(--warn-line, #fcd34d); border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
+#growth-root .gr-tag { display: inline-block; background: #ede9fe; color: #5b21b6; border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 700; margin-right: 4px; }
+#growth-root .gr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+#growth-root .gr-draft { white-space: pre-wrap; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 8px 0; }
+#growth-root .gr-person { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: var(--panel); }
+#growth-root .gr-person h4 { margin: 0 0 4px; font-size: 15px; }
+#growth-root .gr-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#growth-root .gr-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+#growth-root .gr-lane { background: var(--surface-2); border: 1px solid var(--line); border-top: 4px solid var(--lc, #7c3aed); border-radius: var(--r, 12px); padding: 8px; min-height: 120px; }
+#growth-root .gr-lane h3 { margin: 0 0 8px; font-size: 14px; display: flex; justify-content: space-between; }
+#growth-root .gr-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; }
+#growth-root .gr-card.ube { border-color: #a78bfa; box-shadow: inset 3px 0 0 #7c3aed; }
+#growth-root .gr-card select { margin-top: 6px; width: 100%; }
+#growth-root .gr-load { display: grid; grid-template-columns: 120px 1fr 90px; gap: 6px; align-items: center; font-size: 13px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+#growth-root .gr-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--surface-3, #eee); }
+#growth-root .gr-bar .l { background: #7c3aed; }
+#growth-root .gr-bar .m { background: #c4b5fd; }
+#growth-root .gr-empty { border: 1px dashed var(--line); border-radius: 14px; padding: 18px; text-align: center; background: var(--panel); }
+#growth-root .gr-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
+#growth-root .gr-muted { color: var(--muted); font-size: 13px; }
+#growth-root table.data td.num, #growth-root table.data th.num { text-align: right; }
+@media (max-width: 640px) {
+  #growth-root .gr-load { grid-template-columns: 96px 1fr 70px; }
+}
+#growth-root h4.sub-h { margin: 12px 0 6px; font-size: 14px; }
+@media (max-width: 640px) {
+  #growth-root table.gr-stack, #growth-root table.gr-stack tbody, #growth-root table.gr-stack tr, #growth-root table.gr-stack td { display: block; width: 100%; }
+  #growth-root .table-wrap:has(> table.gr-stack) { overflow-x: visible; }
+  #growth-root table.gr-stack thead { display: none; }
+  #growth-root table.gr-stack tr { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 8px; background: var(--panel); }
+  #growth-root table.gr-stack td { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; border: 0; text-align: left; }
+  #growth-root table.gr-stack td[data-label]::before { content: attr(data-label); font-size: 13px; color: var(--muted); }
+}
