@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f4a4f">
+<title>Meta World · Autoprod</title>
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <img src="assets/autoprod.png" alt="" class="brand">
+  <div class="title"><strong>Meta World</strong><span id="ver" class="muted">v0.1.0</span></div>
+  <span id="live-pill" class="pill amber">Checking…</span>
+  <button id="btn-queue" class="ghost" aria-label="Queued requests">Queue <b id="q-count">0</b></button>
+  <button id="btn-test" class="ghost" title="Play a pretend event to see the town move">▶ Test</button>
+</header>
+<div id="signin-note" class="banner" hidden></div>
+<main class="layout">
+  <section class="world-wrap">
+    <div id="world" class="world" aria-label="Town of your businesses"></div>
+  </section>
+  <aside class="side">
+    <div id="panel" class="panel">
+      <p class="muted small">Tap a building to see how that business is going. Type a request below and the right bot walks to its desk and waits for your OK.</p>
+    </div>
+    <div class="feed-card"><div class="small strong">Town feed <span class="muted">(Sydney time)</span></div><ul id="feed" class="feed"></ul></div>
+  </aside>
+</main>
+<form id="chat" class="chat" autocomplete="off">
+  <input id="chat-in" placeholder="Ask your team… e.g. “Draft a WC HQ post about trials”" aria-label="Command">
+  <button type="submit">Send</button>
+</form>
+<div id="card" class="sheet" hidden></div>
+<div id="queue" class="sheet" hidden></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
