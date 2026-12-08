@@ -125,6 +125,17 @@
       "accent": "#fb7185"
     },
     {
+      "id": "pamilya-hub",
+      "name": "Pamilya Hub",
+      "status": "Live",
+      "category": "Family & Health",
+      "url": "https://pamilya-hub.autoprod-help.workers.dev/?notrack=1",
+      "iconSrc": "assets/pamilya-hub-icon.png",
+      "icon": "🏠",
+      "accent": "#124a50",
+      "description": "Family wall calendar, chores, meals and lists for the iPad. Calendars for each person, Google calendar sync, chores and stars, meals and shopping, lists, a photo slideshow, weather and countdowns."
+    },
+    {
       "id": "prepline-signups",
       "name": "Prepline sign-ups",
       "description": "Private sheet of who has signed up to try Prepline.",
