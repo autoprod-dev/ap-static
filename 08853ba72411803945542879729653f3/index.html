@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!--! Fluid Run by Autoprod. © 2026 Autoprod. All rights reserved. Not for resale or redistribution. -->
+<!--! WDS by Autoprod. © 2026 Autoprod. All rights reserved. Not for resale or redistribution. -->
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
@@ -7,19 +7,19 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#4c1d95">
+<meta name="theme-color" content="#0b2463">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Fluid Run">
-<meta name="description" content="Offline helper for a daily fluid run. Data stays on this phone.">
-<title>Fluid Run</title>
+<meta name="apple-mobile-web-app-title" content="WDS">
+<meta name="description" content="WDS – ward delivery and stock for the Baxter team.">
+<title>WDS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{
   --bg:#f3f6f8; --card:#fff; --ink:#12202a; --muted:#5b6b75; --line:#e2e8eb;
-  --teal:#0f766e; --teal-d:#0b5c56; --teal-s:#e6f4f2; --amber:#d97706; --amber-s:#fff7ed;
+  --teal:#1a3fae; --teal-d:#0b2463; --teal-s:#eef3ff; --amber:#d97706; --amber-s:#fff7ed;
   --red:#dc2626; --red-s:#fef2f2; --ok:#15803d; --ok-s:#ecfdf3; --chip:#eef3f5;
   --nav-h:64px; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
   --shadow:0 1px 2px rgba(18,32,42,.06), 0 4px 12px rgba(18,32,42,.04);
@@ -36,7 +36,7 @@ button{appearance:none;-webkit-appearance:none}
 .appbar{position:sticky;top:0;z-index:40;background:var(--teal);color:#fff;
   padding:calc(10px + var(--safe-t)) 14px 12px;display:flex;align-items:center;gap:10px}
 .appbar h1{margin:0;font-size:1.15rem;letter-spacing:-.02em;flex:1}
-.appbar .sub{margin:0;color:#d1eeea;font-size:.78rem;font-weight:600}
+.appbar .sub{margin:0;color:#dbe7ff;font-size:.78rem;font-weight:600}
 .appbar .back{min-width:44px;min-height:44px;border:0;background:transparent;color:#fff;border-radius:10px;font-size:1.2rem}
 .appbar .back:active{background:rgba(255,255,255,.15)}
 #banners{padding:0 12px}
@@ -99,7 +99,7 @@ a.btn:visited{color:var(--ink)}
 .fluid-search-wrap .search-clear:active{background:#eef3f5}
 .fluid-search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .fluid-nomatch{margin:8px 0 4px;color:var(--muted);font-weight:800;text-align:center}
-.wardtabs{display:flex;gap:3px;margin:0 0 10px;background:#e6eeef;border-radius:12px;padding:3px}
+.wardtabs{display:flex;gap:3px;margin:0 0 10px;background:#e3e9f5;border-radius:12px;padding:3px}
 .wardtabs button{flex:1;min-height:44px;border:0;background:transparent;font-weight:800;border-radius:10px;cursor:pointer;color:var(--muted)}
 .wardtabs button.on{background:#fff;color:var(--teal-d);box-shadow:var(--shadow)}
 .wardjumps{position:sticky;top:var(--bar-h,96px);z-index:30;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;
@@ -145,7 +145,7 @@ a.btn:visited{color:var(--ink)}
 .line .code{font-weight:800;font-variant-numeric:tabular-nums}
 .stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
 .stepper button{width:44px;height:44px;border:0;background:#f3f6f8;font-size:1.2rem;font-weight:700;cursor:pointer}
-.stepper button:active{background:#e6eeef}
+.stepper button:active{background:#e3e9f5}
 .stepper .q{min-width:42px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
 .trolley{margin-bottom:12px}
 .trolley h2{display:flex;align-items:center;gap:8px}
@@ -169,7 +169,7 @@ a.btn:visited{color:var(--ink)}
 .stockrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .stockrow:last-child{border-bottom:0}
 .rank{display:flex;align-items:center;gap:8px;margin:6px 0}
-.bar{flex:1;height:8px;background:#e6eeef;border-radius:99px;overflow:hidden}
+.bar{flex:1;height:8px;background:#e3e9f5;border-radius:99px;overflow:hidden}
 .bar>span{display:block;height:100%;background:var(--teal);border-radius:99px}
 .search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;padding:0 12px;background:#fff;margin-bottom:10px}
 .field{display:flex;flex-direction:column;gap:4px;margin:8px 0}
@@ -221,6 +221,7 @@ a.btn:visited{color:var(--ink)}
 .ql-ward.low{opacity:.92}
 .ql-ward.off{opacity:.55}
 .ql-skip{margin-left:auto}
+.ql-skipped-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .line.suggested .code{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sug-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
 .moved{display:block;font-size:.7rem;color:var(--muted);font-weight:650;font-style:italic}
@@ -230,15 +231,15 @@ a.btn:visited{color:var(--ink)}
 .chip.earlier{background:#f3e6c8;color:#8a6d3b}
 .tr-group{margin:8px 0 6px;padding:6px 8px 2px;border-radius:12px}
 .tr-group.need{border:1px solid #f3c77a;background:#fffaf0}
-.tr-group.got{border:1px solid #bfe3d4;background:#f1faf6;margin-top:12px}
+.tr-group.got{border:1px solid #c9d9ff;background:#f1faf6;margin-top:12px}
 .tr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;min-height:28px}
 .tr-head h3{margin:0;display:flex;align-items:center;gap:6px;font-size:.74rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
 .tr-group.need .tr-head h3{color:#9a5b05}
-.tr-group.got .tr-head h3{color:#0f766e}
+.tr-group.got .tr-head h3{color:#1a3fae}
 .tr-head .btn{min-height:34px;padding:0 10px;font-size:.72rem;font-weight:800}
 .tr-empty{margin:0 0 8px;font-size:.84rem}
 .chip.fromday{background:#f3e6c8;color:#8a6d3b;font-weight:800;font-size:.64rem;padding:1px 7px;margin-left:4px;vertical-align:middle}
-.tr-group.got .tickrow.done{opacity:.85;background:#fff;border-color:#bfe3d4}
+.tr-group.got .tickrow.done{opacity:.85;background:#fff;border-color:#c9d9ff}
 details.sec-fold{margin:0 0 12px}
 details.sec-fold>summary{cursor:pointer;list-style:none}
 details.sec-fold>summary::-webkit-details-marker{display:none}
@@ -285,7 +286,7 @@ dialog::backdrop{background:rgba(18,32,42,.4)}
 .hidden{display:none !important}
 .site-tag{font-size:.7rem;color:var(--teal);font-weight:700}
 .sitetog{flex:1 0 100%;display:flex;gap:3px;margin-top:8px;background:rgba(0,0,0,.18);border-radius:11px;padding:3px}
-.sitetog button{flex:1;min-height:40px;border:0;background:transparent;color:#d1eeea;font-weight:750;border-radius:9px;cursor:pointer;font-size:.9rem}
+.sitetog button{flex:1;min-height:40px;border:0;background:transparent;color:#dbe7ff;font-weight:750;border-radius:9px;cursor:pointer;font-size:.9rem}
 .sitetog button.on{background:#fff;color:var(--teal-d)}
 .unitpair{display:flex;align-items:center;gap:6px;flex:none}
 .unitbtn{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:11px;background:#fff;font-weight:800;font-size:.72rem;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);cursor:pointer;padding:0 8px}
@@ -297,15 +298,15 @@ dialog::backdrop{background:rgba(18,32,42,.4)}
 .appbar{flex-wrap:wrap}
 /* ===== v1.2.0 game theme ===== */
 :root{
-  --bg:#eef2f8; --line:#dfe6ee; --teal:#0d9488; --teal-d:#0f5f59; --teal-s:#dcfaf5;
-  --vio:#7c3aed; --vio-s:#f1eaff; --gold:#f59e0b; --gold-s:#fff6dd; --pink:#ec4899;
-  --grad:linear-gradient(135deg,#0d9488 0%,#0e7490 45%,#6d28d9 100%);
+  --bg:#eef2f8; --line:#dfe6ee; --teal:#2457d6; --teal-d:#0b2463; --teal-s:#eef3ff;
+  --vio:#2457d6; --vio-s:#eef3ff; --gold:#f59e0b; --gold-s:#fff6dd; --pink:#ec4899;
+  --grad:linear-gradient(135deg,#2457d6 0%,#1a3fae 45%,#2f6df0 100%);
   --grad-gold:linear-gradient(135deg,#fbbf24,#f97316);
-  --grad-ok:linear-gradient(135deg,#16a34a,#0d9488);
+  --grad-ok:linear-gradient(135deg,#16a34a,#2457d6);
   --shadow:0 1px 2px rgba(18,32,42,.06),0 6px 18px rgba(30,41,80,.07);
 }
 body{background:radial-gradient(1200px 400px at 50% -120px,#dbe9ff 0%,rgba(219,233,255,0) 70%),var(--bg)}
-.appbar{background:var(--grad);box-shadow:0 6px 20px rgba(76,29,149,.25)}
+.appbar{background:var(--grad);box-shadow:0 6px 20px rgba(11,36,99,.25)}
 .appbar h1{font-weight:850;font-size:1.25rem}
 .appbar .sub{color:#e0f2fe}
 .appbar .gchip{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.18);color:#fff;font-weight:800;font-size:.85rem;border:0}
@@ -324,7 +325,7 @@ body{background:radial-gradient(1200px 400px at 50% -120px,#dbe9ff 0%,rgba(219,2
 .wardwrap .usual{padding:2px 12px 10px}
 .sitetog{background:rgba(0,0,0,.22)}
 .sitetog button{color:#e0f2fe}
-.sitetog button.on{background:#fff;color:#4c1d95;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.sitetog button.on{background:#fff;color:#0b2463;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .card{border-radius:18px}
 .btn{border-radius:13px}
 .btn.primary,a.btn.primary,a.btn.primary:visited{background:var(--grad);border:0}
@@ -332,7 +333,7 @@ body{background:radial-gradient(1200px 400px at 50% -120px,#dbe9ff 0%,rgba(219,2
 .btn.big{min-height:56px;font-size:1.05rem;font-weight:800}
 /* hero */
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:14px;border-radius:22px;margin-bottom:12px;
-  background:linear-gradient(135deg,#1e1b4b 0%,#312e81 45%,#0f766e 100%);color:#fff;box-shadow:0 10px 28px rgba(49,46,129,.28)}
+  background:linear-gradient(135deg,#1e1b4b 0%,#0b2463 45%,#1a3fae 100%);color:#fff;box-shadow:0 10px 28px rgba(49,46,129,.28)}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(251,191,36,.35),rgba(251,191,36,0) 70%)}
 .ring{position:relative;width:96px;height:96px;flex:none}
 .ring svg{width:96px;height:96px;transform:rotate(-90deg)}
@@ -340,7 +341,7 @@ body{background:radial-gradient(1200px 400px at 50% -120px,#dbe9ff 0%,rgba(219,2
 .ring .rt b{font-size:1.45rem;font-weight:900;font-variant-numeric:tabular-nums}
 .ring .rt span{font-size:.68rem;font-weight:700;color:#c7d2fe;text-transform:uppercase;letter-spacing:.06em}
 .ring circle.fg{transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
-.hero .hs{font-size:.8rem;color:#e0e7ff;font-weight:600}
+.hero .hs{font-size:.8rem;color:#dce7ff;font-weight:600}
 .nextup{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:10px 14px;margin-bottom:12px;border:0;border-radius:18px;
   background:var(--grad-gold);color:#3b1d00;font-weight:850;font-size:1.05rem;text-align:left;cursor:pointer;box-shadow:0 8px 20px rgba(245,158,11,.3)}
 .nextup .grow small{display:block;font-weight:700;font-size:.75rem;opacity:.8}
@@ -360,23 +361,23 @@ body{background:radial-gradient(1200px 400px at 50% -120px,#dbe9ff 0%,rgba(219,2
 .codes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;min-width:0}
 .codebtn{min-width:0;width:100%;max-width:100%;overflow:hidden;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 0 rgba(18,32,42,.04);transition:transform .12s}
 .codebtn:active{transform:scale(.94)}
-.codebtn.hot{box-shadow:inset 0 0 0 2px var(--vio);background:linear-gradient(180deg,#faf5ff,#fff)}
-.codebtn.on{background:linear-gradient(135deg,#ccfbf1,#e0e7ff);border-color:var(--teal);color:#134e4a}
+.codebtn.hot{box-shadow:inset 0 0 0 2px var(--vio);background:linear-gradient(180deg,#f5f8ff,#fff)}
+.codebtn.on{background:linear-gradient(135deg,#ccfbf1,#dce7ff);border-color:var(--teal);color:#134e4a}
 .line.pulse{animation:pulse .5s ease}
 .stepper button{background:#eef2f7}
-.unitbtn.on{background:var(--vio-s);border-color:var(--vio);color:#5b21b6}
+.unitbtn.on{background:var(--vio-s);border-color:var(--vio);color:#1a3fae}
 .tick{border-color:var(--vio)}
 .tickrow.done .tick{background:var(--grad-ok);border-color:#16a34a}
 .bar>span{background:var(--grad)}
 nav.tabbar{background:rgba(255,255,255,.96);backdrop-filter:blur(8px)}
-nav.tabbar a.on{color:#5b21b6;background:var(--vio-s)}
-@keyframes pulse{0%{background:#ede9fe}100%{background:transparent}}
+nav.tabbar a.on{color:#1a3fae;background:var(--vio-s)}
+@keyframes pulse{0%{background:#e8f0ff}100%{background:transparent}}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
 /* ===== v1.2.0 stocktake ===== */
 .scanbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;border:0;border-radius:18px;margin:4px 0 12px;
-  background:linear-gradient(135deg,#0f172a,#312e81);color:#fff;font-weight:900;font-size:1.1rem;cursor:pointer;box-shadow:0 8px 20px rgba(49,46,129,.25)}
+  background:linear-gradient(135deg,#0f172a,#0b2463);color:#fff;font-weight:900;font-size:1.1rem;cursor:pointer;box-shadow:0 8px 20px rgba(49,46,129,.25)}
 .scanbtn span{font-size:1.4rem}
 #scandlg{padding:14px}
 .scanhead{display:flex;align-items:center;justify-content:space-between}
@@ -605,7 +606,7 @@ h3{margin:10px 0 6px}
 .sx-searchwrap{position:relative}
 .sx-searchwrap .search{margin:0;padding-right:44px;min-height:48px;font-size:1rem}
 .sx-searchwrap .search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;font-size:1.4rem;color:var(--muted);cursor:pointer}
-.sx-tabs{display:flex;gap:3px;margin:8px 0 0;background:#e6eeef;border-radius:12px;padding:3px}
+.sx-tabs{display:flex;gap:3px;margin:8px 0 0;background:#e3e9f5;border-radius:12px;padding:3px}
 .sx-tabs button{flex:1;min-height:44px;border:0;background:transparent;font-weight:800;font-size:.9rem;border-radius:10px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:5px}
 .sx-tabs button.on{background:#fff;color:var(--teal-d);box-shadow:var(--shadow)}
 .sx-dot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--amber);color:#fff;font-size:.7rem}
@@ -632,7 +633,7 @@ h3{margin:10px 0 6px}
 .qcells{display:flex;gap:6px;flex:none;align-items:flex-end}
 .qc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
 .qc-l{font-size:.58rem;text-transform:uppercase;letter-spacing:.04em;font-weight:800;color:var(--muted);line-height:1}
-.qc.on .qc-l{color:var(--teal-d, #0f766e)}
+.qc.on .qc-l{color:var(--teal-d, #1a3fae)}
 .qc .unitbtn.off{width:100%;min-width:0;color:#9aa6b2;background:#f6f8fa;font-size:1.1rem;letter-spacing:0}
 .qc-na{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;box-sizing:border-box;min-height:44px;border:1px dashed var(--line);border-radius:11px;color:#9aa6b2;font-size:1.1rem}
 .qc > .stock-in{width:100%;min-height:44px;box-sizing:border-box}
@@ -690,6 +691,239 @@ h3{margin:10px 0 6px}
 .sx-empty,.sx-nomatch{padding:14px 0;text-align:center;font-weight:700}
 .stock-page.sx .stockrow,.stock-page.sx .par-row{min-height:52px}
 .stock-page.sx .stock-in{width:72px;min-height:44px;font-size:1rem}
+/* ===== v2.0.0 WDS design system: deep royal blue on crisp white =====
+   Primary #1a3fae (AA on white 8.6:1), deep #0b2463, tints #eef3ff/#dce7ff, one alert accent #c2410c. */
+:root{
+  --p:#1a3fae; --p-d:#0b2463; --p-m:#2457d6; --p-l:#3b82f6; --p-s:#eef3ff; --p-s2:#dce7ff;
+  --accent:#c2410c; --accent-s:#fff1e8;
+  --bg:#f4f7fd; --card:#fff; --ink:#0d1b36; --muted:#4f5d78; --line:#e3e9f5; --chip:#eef3ff;
+  --teal:var(--p); --teal-d:var(--p-d); --teal-s:var(--p-s); --vio:var(--p-m); --vio-s:var(--p-s); --pink:var(--p-l);
+  --amber:#b45309; --amber-s:#fff7ed; --ok:#15803d; --ok-s:#ecfdf3; --red:#c81e1e; --red-s:#fef2f2;
+  --grad:linear-gradient(140deg,#0b2463 0%,#1a3fae 55%,#2f6df0 100%);
+  --grad-ok:linear-gradient(135deg,#1a3fae,#2457d6);
+  --r:16px; --r-s:12px;
+  --shadow:0 1px 2px rgba(13,27,54,.05),0 8px 24px rgba(26,63,174,.07);
+  --shadow-h:0 2px 4px rgba(13,27,54,.06),0 14px 32px rgba(26,63,174,.13);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --font:"Inter","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+html,body{font-family:var(--font);font-feature-settings:"cv11","ss01";letter-spacing:-.005em}
+body{background:radial-gradient(900px 340px at 50% -140px,#dce7ff 0%,rgba(220,231,255,0) 72%),var(--bg)}
+.appbar{background:var(--grad);box-shadow:0 10px 30px rgba(11,36,99,.28);border-radius:0 0 22px 22px;padding-bottom:14px}
+.appbar h1{font-weight:800;letter-spacing:-.025em}
+.appbar .sub{color:#dbe7ff}
+.card{border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow);padding:14px;transition:box-shadow .25s var(--ease),transform .25s var(--ease)}
+h2{font-weight:750;letter-spacing:-.015em;color:var(--ink)}
+.btn{border-radius:12px;font-weight:700;transition:transform .12s var(--ease),box-shadow .2s var(--ease),background .2s;touch-action:manipulation}
+.btn:active{transform:scale(.96)}
+.btn.primary,a.btn.primary,a.btn.primary:visited{background:linear-gradient(180deg,#2457d6,#1a3fae);border-color:#1a3fae;box-shadow:0 4px 14px rgba(26,63,174,.28)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:.88rem}
+.btn.ghost.danger,.linkbtn.danger{color:var(--red)}
+.btn.busy{opacity:.7;pointer-events:none;position:relative}
+.btn.busy::after{content:"";width:14px;height:14px;margin-left:8px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+input,select,textarea{border-radius:12px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid rgba(47,109,240,.45);outline-offset:2px}
+nav.tabbar{background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(13,27,54,.06)}
+nav.tabbar a{color:#5b6884;font-weight:700;font-size:.68rem;transition:color .2s}
+nav.tabbar a.on{color:var(--p)}
+nav.tabbar a.on svg{transform:translateY(-2px);filter:drop-shadow(0 4px 6px rgba(26,63,174,.25))}
+nav.tabbar a svg{transition:transform .25s var(--ease)}
+.sitetog{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap!important;max-width:100%;-webkit-overflow-scrolling:touch}
+.sitetog::-webkit-scrollbar{display:none}
+.sitetog button{white-space:nowrap;flex:0 0 auto}
+.toast{border-radius:14px;background:#0d1b36;color:#fff;box-shadow:0 12px 30px rgba(13,27,54,.3);animation:toastIn .35s var(--ease)}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1}}
+dialog{border-radius:20px;border:0;box-shadow:0 30px 80px rgba(11,36,99,.35)}
+dialog.in{animation:sheetIn .3s var(--ease)}
+@keyframes sheetIn{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+dialog::backdrop{background:rgba(11,36,99,.35);backdrop-filter:blur(3px)}
+main#view > *{animation:rise .35s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.progress span,.bar span{background:var(--grad-ok)!important;transition:width .6s var(--ease)}
+
+/* bell */
+.appbar .bell{position:relative;display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;margin-right:4px}
+.appbar .bell svg{width:22px;height:22px}
+.appbar .bell b{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:.68rem;line-height:18px;text-align:center;box-shadow:0 0 0 2px #1a3fae;animation:pop .4s var(--ease)}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+/* gate */
+body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{display:none}
+#gate{position:fixed;inset:0;z-index:90;overflow:auto;display:grid;place-items:center;padding:24px 16px calc(24px + var(--safe-b));
+  background:radial-gradient(700px 420px at 20% -10%,#3b82f6 0%,rgba(59,130,246,0) 60%),linear-gradient(160deg,#0b2463 0%,#1a3fae 60%,#2457d6 100%)}
+.gate-card{width:100%;max-width:400px;background:#fff;border-radius:24px;padding:28px 22px 22px;box-shadow:0 30px 80px rgba(3,12,40,.45);animation:rise .5s var(--ease)}
+.gate-mark{width:72px;height:72px;border-radius:20px;margin:0 auto 14px;display:grid;place-items:center;background:var(--grad);box-shadow:0 12px 26px rgba(26,63,174,.4)}
+.gate-mark span{color:#fff;font-weight:900;font-size:1.25rem;letter-spacing:.02em}
+.gate-card h1{text-align:center;margin:0 0 6px;font-size:1.6rem;letter-spacing:-.03em;color:var(--p-d)}
+.gate-sub{text-align:center;color:var(--muted);margin:0 0 18px;font-size:.95rem}
+.gf{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;font-size:.82rem;font-weight:700;color:var(--muted)}
+.gf input,.gf select,.gf textarea,.compose textarea,.search{min-height:48px;padding:10px 14px;border:1.5px solid var(--line);background:#f8faff;font-size:1rem;color:var(--ink);width:100%;transition:border-color .2s,background .2s}
+.gf input:focus,.gf select:focus,.compose textarea:focus,.search:focus{border-color:var(--p-m);background:#fff;outline:none;box-shadow:0 0 0 4px rgba(47,109,240,.15)}
+.gate-btn{width:100%;min-height:52px;font-size:1.02rem;margin-top:4px}
+.gate-link{width:100%;margin-top:8px}
+.gate-err{color:var(--red);font-weight:700;font-size:.88rem;min-height:1.2em;margin:0 0 6px}
+.gate-hint{color:var(--muted);font-size:.8rem;margin:-4px 0 8px}
+.gate-foot{text-align:center;color:var(--muted);font-size:.78rem;margin:18px 0 0}
+
+/* team pages */
+.tpage .sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.tpage .sec-h h2{margin:0;display:flex;align-items:center;gap:8px}
+.linkbtn{border:0;background:none;color:var(--p);font-weight:750;font-size:.88rem;cursor:pointer;padding:6px 2px;text-decoration:none;min-height:32px}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:99px;background:var(--p-s);color:var(--p);font-size:.72rem;font-weight:800;letter-spacing:.01em}
+.pill.new{background:var(--accent);color:#fff}
+.pill.warn{background:var(--accent-s);color:var(--accent)}
+.small{font-size:.8rem}.center{text-align:center}
+.whero{padding:6px 4px 12px}
+.hero-k{margin:0;color:var(--muted);font-weight:650}
+.hero-n{margin:0;font-size:1.9rem;letter-spacing:-.035em;font-weight:850;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-s{margin:2px 0 0;color:var(--muted);font-size:.88rem;font-weight:650}
+.ann-board{border:0;background:linear-gradient(180deg,#fff, #f7faff);box-shadow:var(--shadow-h);position:relative;overflow:hidden}
+.ann-board::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--grad)}
+.ann{padding:12px;border-radius:14px;background:#fff;border:1px solid var(--line);margin:0 0 8px;transition:transform .2s var(--ease)}
+.ann.unread{border-color:#bcd0ff;background:linear-gradient(90deg,#eef3ff,#fff 70%);box-shadow:inset 4px 0 0 var(--p-m)}
+.ann.pinned{border-color:#f3c9a8}
+.ann-h{display:flex;align-items:center;gap:6px}
+.ann-h b{flex:1;font-size:1rem}
+.ann p{margin:6px 0 0;font-size:.93rem;line-height:1.45}
+.ann-f{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;color:var(--muted);font-size:.78rem}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.qtile{position:relative;display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:var(--r);background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);text-decoration:none;color:var(--ink);transition:transform .15s var(--ease),box-shadow .2s}
+.qtile:active,.stile:active,.htile:active,.chan:active,.nrow:active{transform:scale(.97)}
+.qtile .qi{font-size:1.4rem;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--p-s);margin-bottom:6px}
+.qtile b{font-size:.98rem}.qtile small{color:var(--muted);font-size:.8rem}
+.dot{position:absolute;top:10px;right:10px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--accent);color:#fff;font-style:normal;font-weight:800;font-size:.74rem;display:grid;place-items:center}
+.chan .dot{position:static}
+.sup-card{background:linear-gradient(160deg,#0b2463,#1a3fae);color:#fff;border:0}
+.sup-card h2{color:#fff}.sup-card .pill{background:rgba(255,255,255,.18);color:#fff}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;text-decoration:none;font-size:.72rem;font-weight:750;text-align:center;line-height:1.15;transition:background .2s,transform .15s}
+.tp-menu .stile{background:var(--p-s);color:var(--p-d)}
+.stile span{font-size:1.35rem}
+.stile:hover{background:rgba(255,255,255,.18)}
+.hstrip{display:flex;flex-direction:column;gap:8px}
+.htile{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);text-decoration:none;color:var(--ink);background:#fff;position:relative;transition:transform .15s}
+.htile small{display:block;font-size:.8rem;color:var(--muted)}
+.htile.st-behind{border-color:#f3c9a8;background:linear-gradient(90deg,var(--accent-s),#fff 60%)}
+.htile.st-done{border-color:#bfe8cc}
+.lowdot{font-style:normal;background:var(--accent-s);color:var(--accent);font-weight:800;border-radius:10px;padding:2px 8px;font-size:.78rem}
+.ring{--s:44px;position:relative;width:var(--s);height:var(--s);flex:0 0 var(--s);display:inline-grid;place-items:center}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:4.5}
+.ring .rt{stroke:var(--p-s2)}
+.ring .rv{stroke:url(#wdsg);stroke:var(--p-m);stroke-linecap:round;transition:stroke-dashoffset .9s var(--ease)}
+.ring.full .rv{stroke:var(--ok)}
+.ring i{font-style:normal;font-size:.7rem;font-weight:800;color:var(--p-d)}
+.statboard .sb-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px}
+.sb{border-radius:12px;padding:10px 4px;text-align:center;font-size:.72rem;font-weight:700;color:var(--muted);background:var(--p-s)}
+.sb b{display:block;font-size:1.4rem;color:var(--ink)}
+.sb.done{background:#e9f8ef}.sb.behind{background:var(--accent-s)}.sb.behind b{color:var(--accent)}
+.hcard h2{font-size:.98rem;margin:0}
+.hcard.st-behind{box-shadow:inset 4px 0 0 var(--accent),var(--shadow)}
+.hcard.st-done{box-shadow:inset 4px 0 0 var(--ok),var(--shadow)}
+.hmeta{display:flex;flex-direction:column;gap:4px;margin:10px 0 0;font-size:.86rem;color:var(--ink)}
+.lowtxt{color:var(--accent);font-weight:700}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.shift{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:default}
+.shift[role=button]{cursor:pointer}
+.shift:first-of-type{border-top:0}
+.shift .sd{width:46px;height:46px;border-radius:12px;background:var(--p-s);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;color:var(--p-d)}
+.shift .sd b{font-size:.66rem;text-transform:uppercase;letter-spacing:.04em}.shift .sd span{font-size:1.1rem;font-weight:850}
+.shift small{display:block;color:var(--muted);font-size:.82rem}
+.chev{color:var(--muted);font-size:1.3rem}
+.leave-band{margin:6px 0;padding:8px 10px;border-radius:10px;background:#fff7e6;color:#7a4a00;font-weight:700;font-size:.85rem}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.rday{padding:10px 0;border-top:1px solid var(--line)}
+.rday.today{background:linear-gradient(90deg,var(--p-s),transparent);margin:0 -14px;padding:10px 14px}
+.rdh{display:flex;justify-content:space-between;align-items:center}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.prow:first-child{border-top:0}
+.prow small{display:block;color:var(--muted);font-size:.8rem}
+.pin-in{display:flex;align-items:center;gap:2px;border:1.5px solid var(--line);border-radius:12px;padding:0 8px;background:#f8faff}
+.pin-in input{width:84px;min-height:42px;border:0;background:transparent;text-align:right;font-weight:800;font-size:1rem}
+.pin-in input.saved{color:var(--ok)}
+.pval{font-weight:800}.pval.none{color:var(--muted);font-weight:600}
+.search{margin-top:6px}
+.seg{display:flex;gap:4px;background:var(--p-s);padding:4px;border-radius:12px;overflow-x:auto}
+.seg button{flex:1 0 auto;border:0;background:transparent;min-height:38px;padding:0 10px;border-radius:9px;font-weight:750;color:var(--p-d);font-size:.84rem}
+.seg button.on{background:#fff;box-shadow:0 2px 8px rgba(26,63,174,.15);color:var(--p)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:var(--shadow)}
+.kpi small{color:var(--muted);font-weight:700;font-size:.74rem}.kpi b{display:block;font-size:1.2rem}
+.kpi.big{grid-column:1/-1;background:var(--grad);color:#fff;border:0}
+.kpi.big small{color:#dbe7ff}.kpi.big b{font-size:1.9rem;letter-spacing:-.03em}
+.bar-row{display:grid;grid-template-columns:92px 1fr auto;align-items:center;gap:8px;padding:6px 0;font-size:.86rem}
+.bar-row .bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.bar-row .bt{height:10px;border-radius:6px;background:var(--p-s);overflow:hidden}
+.bar-row .bt i{display:block;height:100%;border-radius:6px;background:var(--grad-ok);animation:grow .8s var(--ease)}
+@keyframes grow{from{width:0!important}}
+.lv{padding:10px 0;border-top:1px solid var(--line)}
+.lv:first-of-type{border-top:0}
+.lv small{display:block;font-size:.82rem}
+.lv .pill.st{text-transform:capitalize}
+.lv.st-approved .pill.st{background:#e9f8ef;color:var(--ok)}
+.lv.st-pending .pill.st{background:var(--accent-s);color:var(--accent)}
+.lv.st-declined .pill.st,.lv.st-cancelled .pill.st{background:#f1f3f8;color:var(--muted)}
+.attn{box-shadow:inset 4px 0 0 var(--accent),var(--shadow)}
+.av{--h:220;display:inline-grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:hsl(var(--h) 80% 93%);color:hsl(var(--h) 70% 28%);font-weight:850;font-size:.82rem}
+.av.team{background:var(--p-s);font-size:1.1rem}
+.chan{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);transition:transform .15s}
+.chan:first-child{border-top:0}
+.chan small{display:block;color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.people{display:flex;flex-wrap:wrap;gap:12px}
+.person{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--ink);font-size:.8rem;font-weight:700;width:64px}
+.person .av{width:48px;height:48px}
+.chatwrap{display:flex;flex-direction:column;min-height:calc(100vh - 220px)}
+.msgs{flex:1;display:flex;flex-direction:column;gap:6px;padding:4px 0 12px}
+.msg{max-width:82%;align-self:flex-start;background:#fff;border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:8px 12px;box-shadow:0 1px 2px rgba(13,27,54,.05);animation:rise .25s var(--ease)}
+.msg.mine{align-self:flex-end;background:linear-gradient(180deg,#2457d6,#1a3fae);color:#fff;border:0;border-radius:18px 18px 6px 18px}
+.msg small{font-weight:800;color:var(--p);font-size:.74rem}
+.msg p{margin:0;white-space:pre-wrap;word-break:break-word}
+.msg time{display:block;text-align:right;font-size:.66rem;opacity:.7;margin-top:2px}
+.cday{align-self:center;font-size:.72rem;font-weight:800;color:var(--muted);background:var(--p-s);padding:3px 10px;border-radius:99px;margin:6px 0}
+.chatbar{position:sticky;bottom:calc(var(--nav-h) + var(--safe-b) + 6px);display:flex;gap:8px;align-items:flex-end;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);padding:8px;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow-h)}
+.chatbar textarea{flex:1;border:0;background:transparent;resize:none;min-height:40px;max-height:140px;padding:9px 6px;font-size:1rem}
+.chatbar textarea:focus{outline:none}
+.chatbar .send{width:44px;min-width:44px;padding:0;border-radius:50%}
+.act{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:.9rem}
+.act:first-of-type{border-top:0}
+.act small{display:block;color:var(--muted);font-size:.8rem}
+.act time{color:var(--muted);font-size:.74rem;white-space:nowrap}
+.adot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:0 0 10px;background:var(--p-m)}
+.adot.a-leave{background:#d97706}.adot.a-prices{background:#2457d6}.adot.a-low{background:var(--accent)}.adot.a-round{background:var(--ok)}
+.urow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.urow small{display:block;color:var(--muted);font-size:.8rem}
+.urow.off{opacity:.55}
+.nrow{display:flex;gap:10px;align-items:flex-start;padding:12px 6px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);border-radius:10px;transition:transform .15s}
+.nrow.unread{background:var(--p-s)}
+.nrow small{display:block;color:var(--muted);font-size:.84rem}
+.nrow time{color:var(--muted);font-size:.74rem;white-space:nowrap}
+.ni,.qi{font-size:1.2rem}
+.push-card{border-color:#bcd0ff;background:linear-gradient(90deg,#eef3ff,#fff)}
+.note{padding:10px 0;border-top:1px solid var(--line)}
+.note p{margin:4px 0 0}
+.compose{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+.compose textarea{resize:vertical}
+.empty-state{text-align:center;padding:24px 16px}
+.es-ico{font-size:2.2rem}
+.chk{display:flex;align-items:center;gap:10px;font-weight:650;margin:6px 0}
+.chk input{width:22px;height:22px;accent-color:var(--p)}
+.chk.big{padding:8px;border-radius:12px;border:1px solid var(--line)}
+.picklist{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.credbox{display:grid;gap:8px;background:var(--p-s);border-radius:14px;padding:12px;margin:8px 0}
+.credbox small{display:block;color:var(--muted);font-size:.74rem;font-weight:700}
+.credbox b{font-size:1.05rem;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+.sheet h2{margin-top:0}
+.stockval{white-space:nowrap}.stockval b{color:var(--accent);font-size:1.05rem}
+/* skeleton loaders */
+.skel-wrap{display:flex;flex-direction:column;gap:10px;padding:6px 0}
+.skel{height:16px;border-radius:8px;background:linear-gradient(90deg,#e8eefb 25%,#f5f8ff 50%,#e8eefb 75%);background-size:300% 100%;animation:shimmer 1.3s infinite linear}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+@media (max-width:360px){ .sgrid{grid-template-columns:repeat(3,1fr)} .kpis{grid-template-columns:1fr 1fr} }
+
 </style>
 </head>
 <body>
@@ -699,6 +933,8 @@ h3{margin:10px 0 6px}
 <main id="view" tabindex="-1"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <nav class="tabbar" aria-label="Main">
+  <a href="#home" data-nav="home" id="nav-home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Home</a>
   <a href="#round" data-nav="round" id="nav-round">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Round</a>
   <a href="#trolleys" data-nav="trolleys" id="nav-trolleys">
@@ -712,18 +948,18 @@ h3{margin:10px 0 6px}
 </nav>
 <dialog id="dlg"></dialog>
 <dialog id="scandlg" aria-label="Barcode scanner"></dialog>
-<noscript><p style="padding:20px">Fluid Run needs JavaScript turned on.</p></noscript>
+<noscript><p style="padding:20px">WDS needs JavaScript turned on.</p></noscript>
 <script>
 (function(){
 "use strict";
-/* Fluid Run — one file (markup, CSS, this script). No build step.
+/* WDS — one file (markup, CSS, this script). No build step.
    Do not rename storage: ward-run-v1, ward-run-game-v1, ward-run-barcodes-v1.
    Do not rename shared tables (ward_run_*). ?e2e=1 pins the day and blocks sync.
    ?view=sales (or ?mode=view-only) opens Sales data in a read-only manager view.
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "1.12.1";
+const VERSION = "2.0.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -981,6 +1217,978 @@ const CH_SEED = ["7113","1324","1064","7123","2544","1323","2584","7606","6024",
 const CH_TICKS = ["Strap","Slush"];
 
 let S = null;
+/* ===== v2.0.0 WDS team layer =====
+   Logins, roles (admin / supervisor / member), hospitals and assignments, rosters, leave, team chat,
+   announcements, notifications (in-app + web push), handover notes, low-stock alerts, activity log,
+   today status board and the sales report. Server: public.fr_* functions (Supabase, private schema
+   "fluidrun"); every call carries this phone's session token. ?e2e=1 without team=1 keeps the old
+   offline-only behaviour for the legacy tests. */
+const APP_NAME = "WDS";
+const TEAM_STORE = "wds-team-v1";
+const TEAM_VAPID = "BGrZBp6dvCai2o5EzhQVitRGF3UrWxw4NywkP6GEs7K4-Cf4pRpq7juCGyjUJgcJ4RuVM7dYesdBundrW93DC30";
+const ROLE_LABEL = {admin:"Admin", supervisor:"Supervisor", member:"Team member"};
+let T = loadTeam();
+let TC = {};            /* page data cache: key -> {data, at} */
+let teamBooted = false;
+let teamPull = null;     /* one pull per sync */
+let teamPullFullDone = false;
+let teamApplyingPrices = false;
+let teamPricesTimer = 0;
+let teamPollTimer = 0;
+let chatTimer = 0;
+let teamGateMode = null;
+
+function loadTeam(){
+  try{ const t = JSON.parse(localStorage.getItem(TEAM_STORE)||"null"); if (t && typeof t==="object") return t; }catch(e){}
+  return {token:null, user:null, sites:null, hospitals:[], unread:0, seenNotif:0};
+}
+function saveTeam(){ try{ localStorage.setItem(TEAM_STORE, JSON.stringify(T)); }catch(e){} }
+function teamOn(){ return !(e2eMode() && !/[?&]team=1(?:&|$)/.test(location.search)); }
+function teamUser(){ return (T && T.user) || null; }
+function teamRole(){ const u = teamUser(); return u ? u.role : null; }
+function teamLead(){ const r = teamRole(); return r==="admin" || r==="supervisor"; }
+function teamAdmin(){ return teamRole()==="admin"; }
+function teamReady(){ return !!(T.token && T.user && !T.user.must_change); }
+function teamSites(){ return (teamOn() && T.token && Array.isArray(T.sites)) ? T.sites : null; }
+function teamFirst(name){ return String(name||"").trim().split(/\s+/)[0] || ""; }
+
+async function rpc(fn, args){
+  const res = await fetch(SHARE_URL + "/rest/v1/rpc/" + fn, {
+    method:"POST",
+    headers:{apikey:SHARE_ANON, Authorization:"Bearer "+SHARE_ANON, "Content-Type":"application/json", Accept:"application/json"},
+    body: JSON.stringify(Object.assign({p_token:T.token||""}, args||{}))
+  });
+  const text = await res.text();
+  let data = null; try{ data = text ? JSON.parse(text) : null; }catch(e){ data = text; }
+  if (!res.ok){
+    const msg = String((data && data.message) || text || res.status);
+    if (/FR_AUTH/.test(msg)){ teamSignedOut("Please sign in again."); }
+    else if (/FR_PWCHANGE/.test(msg)){ if (T.user){ T.user.must_change = true; saveTeam(); } showGate("change"); }
+    const err = new Error(msg.replace(/^FR_[A-Z]+:\s*/, "")); err.code = (msg.match(/^FR_[A-Z]+/)||[""])[0]; throw err;
+  }
+  return data;
+}
+function rpcLogin(username, password){
+  return fetch(SHARE_URL + "/rest/v1/rpc/fr_login", {method:"POST",
+    headers:{apikey:SHARE_ANON, Authorization:"Bearer "+SHARE_ANON, "Content-Type":"application/json"},
+    body: JSON.stringify({p_username:username, p_password:password, p_device:(navigator.userAgent||"").slice(0,120)})}).then(r => r.json());
+}
+
+/* ---- shared records now go through the signed-in functions (replaces the open REST tables) ---- */
+async function teamSyncPull(){
+  if (!teamPull){
+    const since = teamPullFullDone && T.lastPullAt && T.lastPullSites===JSON.stringify(T.sites||[]) ? T.lastPullAt : null;
+    teamPull = rpc("fr_sync_pull", {p_since: since}).then(res => {
+      T.pendingPullAt = res.at; T.pendingPullSites = JSON.stringify(res.sites||[]);
+      if (Array.isArray(res.sites) && JSON.stringify(res.sites)!==JSON.stringify(T.sites||[])){ T.sites = res.sites; saveTeam(); ensureTeamSites(); }
+      teamApplyServerPrices(res.prices);
+      return res;
+    });
+  }
+  return teamPull;
+}
+function teamSyncDone(){
+  if (T.pendingPullAt){ T.lastPullAt = T.pendingPullAt; T.lastPullSites = T.pendingPullSites; teamPullFullDone = true; saveTeam(); }
+  teamPull = null;
+  teamAfterSync();
+}
+function teamApplyServerPrices(p){
+  if (!p){
+    if (teamLead() && Object.keys(PRICES.byKey||{}).length) teamPushPrices(true);
+    return;
+  }
+  if (PRICES.teamAt===p.updated_at) return;
+  teamApplyingPrices = true;
+  try{
+    PRICES.byKey = p.by_key || {};
+    PRICES.listId = p.list_id || PRICES.listId;
+    PRICES.source = "team";
+    PRICES.teamAt = p.updated_at;
+    PRICES.updatedAt = new Date().toISOString();
+    try{ localStorage.setItem(PRICE_STORE_KEY, JSON.stringify(PRICES)); }catch(e){}
+  } finally { teamApplyingPrices = false; }
+  renderSoon();
+}
+function teamPushPrices(silent){
+  if (!teamOn() || !teamReady() || !teamLead() || teamApplyingPrices) return;
+  clearTimeout(teamPricesTimer);
+  teamPricesTimer = setTimeout(async () => {
+    try{
+      const r = await rpc("fr_prices_save", {p_by_key: PRICES.byKey||{}, p_list_id: PRICES.listId||null});
+      PRICES.teamAt = r.updated_at;
+      try{ localStorage.setItem(PRICE_STORE_KEY, JSON.stringify(PRICES)); }catch(e){}
+      if (r.changed && !silent) toast("Prices saved for the whole team");
+    }catch(e){ toast("Prices not saved: " + e.message); }
+  }, 600);
+}
+function teamPriceGuard(){
+  if (!teamOn() || !T.token || teamLead()) return true;
+  toast("Prices are set by your supervisor in Fluids & Prices");
+  return false;
+}
+
+/* ---- hospitals as sites on this phone ---- */
+function ensureTeamSites(){
+  if (!S || !Array.isArray(T.hospitals)) return;
+  let changed = false;
+  T.hospitals.forEach(h => {
+    (h.sites||[]).forEach(sid => {
+      if (sid===SITE_PRABIN) return;
+      let site = S.sites.find(s => s.id===sid);
+      if (!site){
+        site = {id:sid, name:h.short, hospital:h.id};
+        S.sites.push(site); changed = true;
+      }
+      if (sid!==SITE_POW && sid!==SITE_CH && site.name!==h.short){ site.name = h.short; changed = true; }
+      if (sid!==SITE_POW && sid!==SITE_CH && !S.codes.some(c => c.siteId===sid)){
+        S.codes.filter(c => c.siteId===SITE_POW && !c.tickOnly && c.code).forEach(c => {
+          S.codes.push({id:"c-"+sid.replace(/^s-/,"")+"-"+slug(c.code), code:c.code, name:c.name, note:c.note||"", kcl:!!c.kcl, tickOnly:false, unit:c.unit||"box", par:0, stock:0, siteId:sid, seed:0});
+        });
+        changed = true;
+      }
+    });
+  });
+  const order = {}; (T.hospitals||[]).forEach((h,i) => (h.sites||[]).forEach(s => { order[s] = i; }));
+  S.sites.sort((a,b) => (order[a.id]==null?99:order[a.id]) - (order[b.id]==null?99:order[b.id]));
+  if (changed) save();
+}
+function teamHospitalOfSite(sid){ return (T.hospitals||[]).find(h => (h.sites||[]).includes(sid)) || null; }
+
+/* ---- after each sync: today status and low-stock alerts ---- */
+let teamStatusSent = {}, teamLowSent = {};
+function teamAfterSync(){
+  if (!teamReady()) return;
+  const sites = teamSites() || [];
+  const z = zonedNow();
+  (S.sites||[]).forEach(s => {
+    if (!sites.includes(s.id) || s.id===SITE_PRABIN) return;
+    const p = siteProgress(s.id, z.iso);
+    const key = z.iso + "|" + p.done + "/" + p.total;
+    if (p.total && teamStatusSent[s.id]!==key){
+      teamStatusSent[s.id] = key;
+      rpc("fr_status_push", {p_site:s.id, p_day:z.iso, p_total:p.total, p_done:p.done}).catch(()=>{ delete teamStatusSent[s.id]; });
+    }
+    let items = [];
+    try{
+      items = usedStockCodes(s.id).filter(c => isHalfParOrLess(s.id, c)).map(c => ({code: displayCode(c)||c.code||c.name, name:c.name||"", on_hand: onHandBoxCount(s.id, c.id), par: parBoxes(c)}));
+    }catch(e){ return; }
+    const hasPar = stockCodes(s.id).some(c => parBoxes(c));
+    if (!hasPar) return;
+    const lk = JSON.stringify(items.map(i => i.code+":"+i.on_hand));
+    if (teamLowSent[s.id]!==lk){
+      teamLowSent[s.id] = lk;
+      rpc("fr_stock_alerts_push", {p_site:s.id, p_items:items}).catch(()=>{ delete teamLowSent[s.id]; });
+    }
+  });
+}
+
+/* ---- gate: sign in and first-login password ---- */
+function showGate(mode){
+  teamGateMode = mode;
+  document.body.classList.add("gated");
+  let g = document.getElementById("gate");
+  if (!g){ g = document.createElement("div"); g.id = "gate"; document.body.appendChild(g); }
+  const u = teamUser();
+  const logo = `<div class="gate-mark" aria-hidden="true"><span>WDS</span></div>`;
+  if (mode==="change"){
+    g.innerHTML = `<div class="gate-card">${logo}
+      <h1>Set your password</h1>
+      <p class="gate-sub">Welcome${u ? ", " + esc(teamFirst(u.display_name)) : ""}. This is your first sign-in, so choose a new password only you know.</p>
+      <form id="gate-change" autocomplete="on" novalidate>
+        <input type="text" name="username" autocomplete="username" value="${esc(u?u.username:"")}" hidden>
+        <label class="gf"><span>Temporary password</span><input id="g-old" type="password" autocomplete="current-password" required></label>
+        <label class="gf"><span>New password</span><input id="g-new" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label class="gf"><span>Repeat new password</span><input id="g-new2" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="gate-hint">At least 8 characters.</p>
+        <p class="gate-err" id="g-err" role="alert"></p>
+        <button class="btn primary gate-btn" type="submit" id="g-save">Save and continue</button>
+        <button class="btn ghost gate-link" type="button" data-tact="signout">Sign out</button>
+      </form></div>`;
+    g.querySelector("#gate-change").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const o = g.querySelector("#g-old").value, n = g.querySelector("#g-new").value, n2 = g.querySelector("#g-new2").value;
+      const err = g.querySelector("#g-err");
+      if (n.length<8){ err.textContent = "Use at least 8 characters."; return; }
+      if (n!==n2){ err.textContent = "The new passwords don’t match."; return; }
+      const b = g.querySelector("#g-save"); b.disabled = true; b.classList.add("busy");
+      try{
+        const user = await rpc("fr_change_password", {p_old:o, p_new:n});
+        T.user = user; saveTeam();
+        toast("Password saved");
+        await teamEnter();
+      }catch(e){ err.textContent = e.message; b.disabled = false; b.classList.remove("busy"); }
+    };
+    setTimeout(() => { const f = g.querySelector("#g-old"); if (f) f.focus(); }, 50);
+  } else {
+    g.innerHTML = `<div class="gate-card">${logo}
+      <h1>WDS</h1>
+      <p class="gate-sub">Ward delivery and stock for the team. Sign in with the username your supervisor gave you.</p>
+      <form id="gate-login" autocomplete="on" novalidate>
+        <label class="gf"><span>Username</span><input id="g-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label class="gf"><span>Password</span><input id="g-pw" name="password" type="password" autocomplete="current-password" required></label>
+        <p class="gate-err" id="g-err" role="alert">${esc(T.signedOutMsg||"")}</p>
+        <button class="btn primary gate-btn" type="submit" id="g-go">Sign in</button>
+      </form>
+      <p class="gate-foot">Forgot your password? Ask Ryan to reset it.<br>© 2026 Autoprod</p></div>`;
+    g.querySelector("#gate-login").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const un = g.querySelector("#g-user").value.trim().toLowerCase(), pw = g.querySelector("#g-pw").value;
+      const err = g.querySelector("#g-err");
+      if (!un || !pw){ err.textContent = "Enter your username and password."; return; }
+      const b = g.querySelector("#g-go"); b.disabled = true; b.classList.add("busy"); err.textContent = "";
+      try{
+        const r = await rpcLogin(un, pw);
+        if (!r || r.error || !r.token){ throw new Error(String((r && (r.error || r.message)) || "Could not sign in").replace(/^FR_[A-Z]+:\s*/, "")); }
+        const prevUser = T.lastUserId;
+        T = {token:r.token, user:r.user, sites:null, hospitals:[], unread:0, seenNotif:0, lastUserId:r.user.id};
+        delete T.signedOutMsg;
+        saveTeam();
+        if (prevUser && prevUser!==r.user.id) teamResetLocal();
+        if (r.user.must_change){ showGate("change"); return; }
+        await teamEnter();
+      }catch(e){ err.textContent = /fetch/i.test(e.message) ? "No connection. Check your signal and try again." : e.message; b.disabled = false; b.classList.remove("busy"); }
+    };
+    setTimeout(() => { const f = g.querySelector("#g-user"); if (f) f.focus(); }, 50);
+  }
+}
+function hideGate(){
+  teamGateMode = null;
+  document.body.classList.remove("gated");
+  const g = document.getElementById("gate"); if (g) g.remove();
+}
+function teamResetLocal(){
+  /* A different person signed in on this phone: start from a clean local copy; their records come from the server. */
+  try{ localStorage.removeItem(STORE); }catch(e){}
+  S = defaultState(); save();
+  teamPullFullDone = false;
+}
+function teamSignedOut(msg){
+  if (!T.token && teamGateMode) return;
+  const last = T.lastUserId;
+  T = {token:null, user:null, sites:null, hospitals:[], unread:0, seenNotif:0, lastUserId:last, signedOutMsg:msg||""};
+  saveTeam(); TC = {};
+  showGate("login");
+}
+async function teamRefreshMe(){
+  const me = await rpc("fr_me");
+  T.user = me.user; T.sites = me.sites; T.hospitals = me.hospitals; T.unread = me.unread;
+  saveTeam();
+  ensureTeamSites();
+  return me;
+}
+async function teamEnter(){
+  try{ await teamRefreshMe(); }catch(e){ if (e.code) return; }
+  hideGate();
+  if (!teamBooted){ teamBooted = true; bootApp(); }
+  else { if (!location.hash || location.hash==="#round") location.hash = "#home"; render(); shareKick(); }
+  teamStartPolling();
+}
+async function teamSignOut(){
+  try{ await shareSync(); }catch(e){}
+  try{ await rpc("fr_logout"); }catch(e){}
+  teamSignedOut("");
+}
+
+/* ---- notifications ---- */
+function teamStartPolling(){
+  clearInterval(teamPollTimer);
+  teamPollNotif();
+  teamPollTimer = setInterval(() => { if (document.visibilityState==="visible") teamPollNotif(); }, 30000);
+}
+async function teamPollNotif(){
+  if (!teamReady()) return;
+  try{
+    const r = await rpc("fr_notifications");
+    TC.notif = {data:r, at:Date.now()};
+    const newest = (r.items||[]).filter(n => !n.read && n.id > (T.seenNotif||0));
+    if (newest.length && T.seenNotif){
+      const n = newest[0];
+      toast("🔔 " + n.title + (newest.length>1 ? " (+" + (newest.length-1) + " more)" : ""));
+      if (n.kind==="assignment") teamRefreshMe().then(() => { teamPullFullDone = false; shareKick(); render(); }).catch(()=>{});
+      if (n.kind==="announcement") delete TC.ann;
+    }
+    const maxId = Math.max(0, ...(r.items||[]).map(n => n.id));
+    if (maxId > (T.seenNotif||0)) T.seenNotif = maxId;
+    T.unread = r.unread; saveTeam();
+    teamPaintBell();
+    if (route.page==="home" || (route.page==="team" && route.sub==="notifications")) renderSoon();
+  }catch(e){}
+}
+function teamBellHtml(){
+  if (!teamOn() || !teamReady()) return "";
+  const n = T.unread||0;
+  return `<a class="bell" href="#team/notifications" id="tbell" aria-label="Notifications${n?", "+n+" unread":""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>${n?`<b>${n>99?"99+":n}</b>`:""}</a>`;
+}
+function teamPaintBell(){
+  const b = document.getElementById("tbell");
+  if (b) b.outerHTML = teamBellHtml();
+  if ("setAppBadge" in navigator){ try{ (T.unread ? navigator.setAppBadge(T.unread) : navigator.clearAppBadge()).catch(()=>{}); }catch(e){} }
+}
+function pushSupported(){ return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+function urlB64(s){ const p = "=".repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); }
+async function teamPushState(){
+  if (!pushSupported()) return "unsupported";
+  if (Notification.permission==="denied") return "denied";
+  try{
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && await reg.pushManager.getSubscription();
+    return sub ? "on" : "off";
+  }catch(e){ return "off"; }
+}
+async function teamEnablePush(){
+  if (!pushSupported()){ toast(/iphone|ipad/i.test(navigator.userAgent) ? "On iPhone, add WDS to your Home Screen first, then turn on notifications" : "This browser can’t show notifications"); return; }
+  try{
+    const perm = await Notification.requestPermission();
+    if (perm!=="granted"){ toast("Notifications are blocked in this browser’s settings"); return; }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlB64(TEAM_VAPID)});
+    await rpc("fr_push_subscribe", {p_sub: sub.toJSON(), p_on:true});
+    T.pushOn = true; saveTeam();
+    await rpc("fr_push_test");
+    toast("Notifications on. A test alert is on its way.");
+  }catch(e){ toast("Could not turn on notifications: " + e.message); }
+  renderStay();
+}
+async function teamDisablePush(){
+  try{
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (sub){ await rpc("fr_push_subscribe", {p_sub: sub.toJSON(), p_on:false}); await sub.unsubscribe(); }
+  }catch(e){}
+  T.pushOn = false; saveTeam(); toast("Notifications off on this phone"); renderStay();
+}
+
+/* ---- data cache for team pages ---- */
+function tget(key, fn, args, maxAge){
+  const c = TC[key];
+  const fresh = c && (Date.now() - c.at) < (maxAge==null ? 20000 : maxAge);
+  if (!fresh && !(c && c.loading)){
+    TC[key] = Object.assign({}, c||{}, {loading:true, at:(c&&c.at)||0});
+    rpc(fn, args).then(d => { TC[key] = {data:d, at:Date.now()}; if (route.page==="home"||route.page==="team") renderSoon(); })
+      .catch(e => { TC[key] = Object.assign({}, TC[key], {loading:false, error:e.message, at:Date.now()}); if (route.page==="home"||route.page==="team") renderSoon(); });
+  }
+  return c && c.data!==undefined ? c.data : undefined;
+}
+function tdrop(){ for (let i=0;i<arguments.length;i++) delete TC[arguments[i]]; }
+function skel(n){ return `<div class="skel-wrap" aria-busy="true" aria-label="Loading">${Array.from({length:n||3}, (_,i) => `<div class="skel" style="width:${[92,74,84,66][i%4]}%"></div>`).join("")}</div>`; }
+function terr(key){ const c = TC[key]; return c && c.error ? `<p class="muted">Couldn’t load: ${esc(c.error)}. <button class="linkbtn" data-tact="retry" data-key="${esc(key)}">Try again</button></p>` : ""; }
+
+/* ---- dates ---- */
+function isoAdd(iso, n){ const d = new Date(iso+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function tMonday(iso){ const d = new Date(iso+"T12:00:00Z"); const w = (d.getUTCDay()+6)%7; return isoAdd(iso, -w); }
+function tDmy(iso, opt){ if (!iso) return ""; const d = new Date(String(iso).slice(0,10)+"T12:00:00Z"); return d.toLocaleDateString("en-AU", Object.assign({weekday:"short", day:"numeric", month:"short", timeZone:"UTC"}, opt||{})); }
+function rangeTxt(a, b){ return a===b ? tDmy(a) : tDmy(a) + " – " + tDmy(b, b.slice(0,4)!==a.slice(0,4) ? {year:"numeric"} : null); }
+function ago(ts){
+  if (!ts) return "";
+  const s = Math.round((Date.now() - new Date(ts).getTime())/1000);
+  if (s<60) return "just now"; if (s<3600) return Math.floor(s/60) + " min ago"; if (s<86400) return Math.floor(s/3600) + " h ago";
+  return new Date(ts).toLocaleDateString("en-AU", {day:"numeric", month:"short", timeZone:TZ});
+}
+function hhmm(ts){ return new Date(ts).toLocaleTimeString("en-AU", {hour:"numeric", minute:"2-digit", timeZone:TZ}); }
+function aud(n){ return "$" + Number(n||0).toLocaleString("en-AU", {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function initials(n){ return String(n||"?").split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join(""); }
+function avatar(n){ let h = 0; String(n||"").split("").forEach(c => { h = (h*31 + c.charCodeAt(0)) % 360; }); return `<span class="av" style="--h:${200 + h%40}" aria-hidden="true">${esc(initials(n))}</span>`; }
+function ring(done, total, size){
+  const pct = total ? Math.round(done/total*100) : 0, r = 16, c = 2*Math.PI*r;
+  return `<span class="ring${total && done>=total?" full":""}" style="--s:${size||44}px" role="img" aria-label="${done} of ${total} done"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" class="rt"/><circle cx="20" cy="20" r="${r}" class="rv" style="stroke-dasharray:${c};stroke-dashoffset:${c - c*pct/100}"/></svg><i>${total ? pct + "%" : "–"}</i></span>`;
+}
+
+/* ---- routes ---- */
+function teamParse(parts){
+  return {page:"team", sub:parts[1]||"menu", arg:parts.slice(2).map(decodeURIComponent).join("/")||null, wardId:null, day:null, week:null};
+}
+const TEAM_TITLES = {menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
+  leave:"Leave", chat:"Team chat", activity:"Activity log", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock"};
+function teamTitle(){
+  if (route.page==="home") return APP_NAME;
+  if (route.sub==="leave" && teamLead()) return "Leave requests";
+  if (route.sub==="roster" && !teamLead()) return "My roster";
+  if (route.sub==="chat" && route.arg){ return chatName(route.arg); }
+  if (route.sub==="hospital"){ const h = (T.hospitals||[]).find(x => x.id===route.arg); return h ? h.short : "Hospital"; }
+  return TEAM_TITLES[route.sub] || APP_NAME;
+}
+function teamSub(z){
+  const u = teamUser();
+  if (route.page==="home") return shortDate(z.iso) + (u ? " · " + u.display_name : "");
+  return shortDate(z.iso);
+}
+function renderTeam(z){
+  if (!teamReady()) return skel(4);
+  const s = route.page==="home" ? "home" : route.sub;
+  const leadOnly = {menu:1, activity:1, users:1};
+  if (leadOnly[s] && !teamLead()) return `<div class="card"><h2>Supervisor only</h2><p class="muted">This page is for Ryan and the admin.</p><a class="btn primary" href="#home">Go Home</a></div>`;
+  const fns = {home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
+    chat:tChat, activity:tActivity, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements};
+  const f = fns[s] || tHome;
+  return `<div class="tpage tp-${esc(s)}">` + f(z) + `</div>` + (s==="chat" && route.arg ? "" : brandFoot());
+}
+function noHospitalCard(){
+  return `<div class="card empty-state"><div class="es-ico">🏥</div><h2>No hospital yet</h2><p class="muted">Ryan will assign your hospital. It shows here as soon as he does, and you’ll get a notification.</p></div>`;
+}
+
+/* ---- Home ---- */
+function tHome(z){
+  const u = teamUser();
+  const ann = tget("ann", "fr_announcements");
+  const hosp = tget("hosp", "fr_hospitals", {p_day:z.iso});
+  const ros = tget("ros-home", "fr_roster", {p_from:z.iso, p_to:isoAdd(z.iso, 13)});
+  const alerts = tget("alerts", "fr_stock_alerts");
+  const chats = tget("chans", "fr_chat_channels");
+  const hr = Number(new Date().toLocaleString("en-AU", {hour:"numeric", hour12:false, timeZone:TZ}));
+  const greet = hr<12 ? "Good morning" : hr<17 ? "Good afternoon" : "Good evening";
+  const unreadChat = (chats||[]).reduce((a,c) => a + (Number(c.unread)||0), 0);
+  const newAnn = (ann||[]).filter(a => !a.read);
+  /* announcement board */
+  const annHtml = ann===undefined ? skel(2) : !ann.length ? `<p class="muted">No announcements yet.</p>` :
+    ann.slice(0, 3).map(a => annCard(a)).join("") + (ann.length>3 ? `<a class="linkbtn" href="#team/announcements">See all ${ann.length}</a>` : "");
+  const board = `<section class="card ann-board" id="ann-board" aria-labelledby="ann-h">
+    <div class="sec-h"><h2 id="ann-h">📣 Announcements ${newAnn.length?`<span class="pill new">${newAnn.length} new</span>`:""}</h2>
+    ${teamLead()?`<button class="btn sm primary" data-tact="ann-new">+ Post</button>`:""}</div>${annHtml}</section>`;
+  /* my hospitals today */
+  const mine = (hosp||[]).filter(h => teamLead() || (h.people||[]).some(p => p.id===u.id));
+  const hospHtml = hosp===undefined ? skel(2) : !mine.length ? noHospitalCard() :
+    `<section class="card"><div class="sec-h"><h2>${teamLead()?"Today across hospitals":"My hospitals today"}</h2>${teamLead()?`<a class="linkbtn" href="#team/hospitals">Status board ›</a>`:""}</div>
+     <div class="hstrip">${mine.map(h => hospTile(h, z)).join("")}</div></section>`;
+  /* roster */
+  const mineShifts = ros===undefined ? null : (ros.shifts||[]).filter(s => s.user_id===u.id).slice(0, 4);
+  const myLeave = ros===undefined ? [] : (ros.leave||[]).filter(l => l.user_id===u.id);
+  const rosHtml = `<section class="card"><div class="sec-h"><h2>My next shifts</h2><a class="linkbtn" href="#team/roster">Roster ›</a></div>
+    ${myLeave.map(l => `<div class="leave-band">🌴 On leave ${esc(rangeTxt(l.start, l.end))}</div>`).join("")}
+    ${mineShifts===null ? skel(2) : !mineShifts.length ? `<p class="muted">No shifts on the roster for the next two weeks.</p>` :
+      mineShifts.map(s => shiftRow(s, false)).join("")}</section>`;
+  const lowN = (alerts||[]).length;
+  const tiles = [
+    ["#round", "🧭", "Round", "Today’s wards"],
+    ["#team/chat", "💬", "Team chat", unreadChat ? unreadChat + " unread" : "Message the team", unreadChat],
+    ["#team/leave", "🌴", teamLead() ? "Leave requests" : "Leave", teamLead() ? "Approve or decline" : "Request time off"],
+    ["#team/alerts", "📦", "Low stock", lowN ? lowN + " to top up" : "All good", lowN],
+  ];
+  const quick = `<section class="qgrid">${tiles.map(t => `<a class="qtile" href="${t[0]}"><span class="qi" aria-hidden="true">${t[1]}</span><b>${esc(t[2])}</b><small>${esc(t[3])}</small>${t[4]?`<em class="dot">${t[4]}</em>`:""}</a>`).join("")}</section>`;
+  const sup = teamLead() ? `<section class="card sup-card"><div class="sec-h"><h2>Supervisor</h2><span class="pill">${esc(ROLE_LABEL[u.role])}</span></div>${supGrid()}</section>` : "";
+  const pushCard = (pushSupported() && Notification.permission==="default" && !T.pushOn) ? `<section class="card push-card"><div class="row"><span class="qi">🔔</span><div class="grow"><b>Turn on notifications</b><div class="muted">Get announcements, roster changes, leave decisions and chat on this phone.</div></div><button class="btn primary sm" data-tact="push-on">Turn on</button></div></section>` : "";
+  return `<section class="whero"><p class="hero-k">${esc(greet)},</p><h2 class="hero-n">${esc(teamFirst(u.display_name))}</h2><p class="hero-s">${esc(ROLE_LABEL[u.role])}${mine.length && !teamLead() ? " · " + esc(mine.map(h => h.short).join(", ")) : ""}</p></section>`
+    + board + pushCard + quick + sup + hospHtml + rosHtml;
+}
+function annCard(a){
+  return `<article class="ann${a.read?"":" unread"}${a.pinned?" pinned":""}" data-ann="${esc(a.id)}">
+    <div class="ann-h">${a.pinned?`<span class="pin" title="Pinned">📌</span>`:""}<b>${esc(a.title)}</b>${a.read?"":`<span class="pill new">New</span>`}</div>
+    ${a.body?`<p>${esc(a.body).replace(/\n/g,"<br>")}</p>`:""}
+    <div class="ann-f"><span>${esc(a.by||"")} · ${esc(ago(a.at))}</span>
+    ${teamLead()?`<span><button class="linkbtn" data-tact="ann-pin" data-id="${esc(a.id)}" data-pin="${a.pinned?"0":"1"}">${a.pinned?"Unpin":"Pin"}</button> <button class="linkbtn danger" data-tact="ann-del" data-id="${esc(a.id)}">Remove</button></span>`:""}</div></article>`;
+}
+function supGrid(){
+  const items = [["#team/hospitals","🏥","Hospitals"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
+    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"]];
+  return `<div class="sgrid">${items.map(i => `<a class="stile" href="${i[0]}"><span aria-hidden="true">${i[1]}</span>${esc(i[2])}</a>`).join("")}</div>`;
+}
+function hospState(h, z){
+  const t = h.today||{}; const total = Number(t.total)||0, done = Number(t.done)||0;
+  const hr = Number(new Date().toLocaleString("en-AU", {hour:"numeric", hour12:false, timeZone:TZ}));
+  if (total && done>=total) return ["done","Done"];
+  if (!total) return ["idle", "Not started"];
+  if (hr>=12) return ["behind","Behind"];
+  return ["going","In progress"];
+}
+function hospTile(h, z){
+  const t = h.today||{}; const st = hospState(h, z);
+  return `<a class="htile st-${st[0]}" href="#team/hospital/${encodeURIComponent(h.id)}">${ring(Number(t.done)||0, Number(t.total)||0, 46)}
+    <div class="grow"><b>${esc(h.short)}</b><small>${esc(st[1])}${t.total?" · "+t.done+"/"+t.total+" wards":""}</small>
+    <small class="muted">${(h.people||[]).length ? esc(h.people.map(p => teamFirst(p.name)).join(", ")) : "Unassigned"}</small></div>
+    ${h.low?`<em class="lowdot" title="Low stock">${h.low}</em>`:""}</a>`;
+}
+function shiftRow(s, lead){
+  return `<div class="shift"${lead?` data-tact="shift-edit" data-id="${esc(s.id)}" role="button" tabindex="0"`:""}><div class="sd"><b>${esc(tDmy(s.day,{weekday:"short"}))}</b><span>${esc(String(new Date(s.day+"T12:00:00Z").getUTCDate()))}</span></div>
+    <div class="grow"><b>${esc(lead ? s.name : (s.hospital||"Shift"))}</b><small>${s.start?esc(s.start)+"–"+esc(s.end||""):"Time to be confirmed"}${lead && s.hospital?" · "+esc(s.hospital):""}${s.note?" · "+esc(s.note):""}</small></div>${lead?`<span class="chev">›</span>`:""}</div>`;
+}
+
+function tAnnouncements(){
+  const ann = tget("ann", "fr_announcements");
+  if (ann===undefined) return `<section class="card">${skel(4)}</section>`;
+  return `<section class="card ann-board"><div class="sec-h"><h2>📣 All announcements</h2>${teamLead()?`<button class="btn sm primary" data-tact="ann-new">+ Post</button>`:""}</div>${ann.length ? ann.map(annCard).join("") : `<p class="muted">No announcements yet.</p>`}</section>`;
+}
+/* ---- Supervisor menu ---- */
+function tMenu(){ return `<section class="card">${supGrid()}</section>`; }
+
+/* ---- Hospitals + status board ---- */
+function tHospitals(z){
+  const hosp = tget("hosp", "fr_hospitals", {p_day:z.iso});
+  if (hosp===undefined) return skel(6) + terr("hosp");
+  const counts = {done:0, going:0, behind:0, idle:0};
+  hosp.forEach(h => counts[hospState(h, z)[0]]++);
+  const board = `<section class="card statboard"><h2>Today · ${esc(shortDate(z.iso))}</h2><div class="sb-row">
+    <div class="sb done"><b>${counts.done}</b>Done</div><div class="sb going"><b>${counts.going}</b>In progress</div><div class="sb behind"><b>${counts.behind}</b>Behind</div><div class="sb idle"><b>${counts.idle}</b>Not started</div></div>
+    <p class="muted">Status updates when the phone at each hospital syncs. Behind means wards are still open after midday.</p></section>`;
+  return board + hosp.map(h => {
+    const st = hospState(h, z), t = h.today||{};
+    return `<section class="card hcard st-${st[0]}"><div class="row">${ring(Number(t.done)||0, Number(t.total)||0, 52)}
+      <div class="grow"><h2>${esc(h.name)}</h2><div class="muted">${esc(st[1])}${t.total?" · "+t.done+" of "+t.total+" wards":""}${t.at?" · "+esc(ago(t.at)):""}</div></div></div>
+      <div class="hmeta"><span>👤 ${(h.people||[]).length ? esc(h.people.map(p => p.name).join(", ")) : "<i>Unassigned</i>"}</span>
+      ${(h.on_today||[]).length?`<span>🗓️ On today: ${esc(h.on_today.join(", "))}</span>`:""}
+      ${h.low?`<span class="lowtxt">📦 ${h.low} low-stock item${h.low>1?"s":""}</span>`:""}
+      ${h.handover?`<span>📝 ${esc(h.handover.by||"")}: “${esc(String(h.handover.body).slice(0,90))}”</span>`:""}</div>
+      <div class="btnrow">${teamLead()?`<button class="btn sm primary" data-tact="assign" data-id="${esc(h.id)}">Assign</button>`:""}
+      <a class="btn sm" href="#team/hospital/${encodeURIComponent(h.id)}">Handover notes</a>
+      <button class="btn sm ghost" data-tact="open-site" data-id="${esc((h.sites||[])[0]||"")}">Open round</button></div></section>`;
+  }).join("");
+}
+function tHospital(z){
+  const id = route.arg;
+  const hosp = tget("hosp", "fr_hospitals", {p_day:z.iso});
+  const h = (hosp||[]).find(x => x.id===id) || (T.hospitals||[]).find(x => x.id===id);
+  if (!h) return hosp===undefined ? skel(4) : `<div class="card"><p>Hospital not found or not assigned to you.</p></div>`;
+  const notes = tget("ho:"+id, "fr_handovers", {p_hospital:id});
+  return `<section class="card"><h2>${esc(h.name)}</h2><p class="muted">👤 ${(h.people||[]).length ? esc(h.people.map(p => p.name).join(", ")) : "Unassigned"}</p>
+    <div class="btnrow"><button class="btn sm primary" data-tact="open-site" data-id="${esc((h.sites||[])[0]||"")}">Open round</button>${teamLead()?`<button class="btn sm" data-tact="assign" data-id="${esc(h.id)}">Assign</button>`:""}</div></section>
+    <section class="card"><h2>📝 Shift handover notes</h2>
+    <form class="compose" data-tform="handover" data-id="${esc(id)}"><textarea id="ho-body" rows="3" maxlength="2000" placeholder="What does the next person need to know? e.g. 4 West needs a recount, POW storeroom key with security." required></textarea>
+    <button class="btn primary" type="submit">Add note</button></form>
+    ${notes===undefined ? skel(3) : !notes.length ? `<p class="muted">No handover notes yet.</p>` : notes.map(n => `<div class="note"><div class="row">${avatar(n.by)}<div class="grow"><b>${esc(n.by||"")}</b><small class="muted"> · ${esc(ago(n.at))}</small><p>${esc(n.body).replace(/\n/g,"<br>")}</p></div></div></div>`).join("")}
+    ${terr("ho:"+id)}</section>`;
+}
+
+/* ---- Rosters ---- */
+let rosterWeek = null;
+function tRoster(z){
+  if (!rosterWeek) rosterWeek = tMonday(z.iso);
+  const to = isoAdd(rosterWeek, 6);
+  const key = "ros:" + rosterWeek;
+  const d = tget(key, "fr_roster", {p_from:rosterWeek, p_to:to});
+  const lead = teamLead();
+  const nav = `<div class="weeknav"><button class="btn sm" data-tact="week" data-n="-7" aria-label="Previous week">‹</button><b>${esc(rangeTxt(rosterWeek, to))}</b><button class="btn sm" data-tact="week" data-n="7" aria-label="Next week">›</button></div>`;
+  if (d===undefined) return `<section class="card">${nav}${skel(5)}</section>` + terr(key);
+  const days = Array.from({length:7}, (_,i) => isoAdd(rosterWeek, i));
+  const body = days.map(day => {
+    const sh = (d.shifts||[]).filter(s => s.day===day);
+    const lv = (d.leave||[]).filter(l => l.start<=day && l.end>=day);
+    return `<div class="rday${day===z.iso?" today":""}"><div class="rdh"><b>${esc(tDmy(day))}</b>${lead?`<button class="linkbtn" data-tact="shift-new" data-day="${day}">+ Shift</button>`:""}</div>
+      ${sh.map(s => shiftRow(s, lead)).join("")}
+      ${lv.map(l => `<div class="leave-band">🌴 ${esc(l.name)} on leave</div>`).join("")}
+      ${!sh.length && !lv.length ? `<p class="muted small">${lead?"No shifts":"Not rostered"}</p>` : ""}</div>`;
+  }).join("");
+  return `<section class="card">${nav}${lead?`<p class="muted">Tap a shift to change it. Each person is notified when their shifts change.</p>`:`<p class="muted">Your shifts and approved leave. Ryan updates the roster.</p>`}${body}</section>`;
+}
+
+/* ---- Fluids & Prices ---- */
+let tpQuery = "";
+function tPrices(){
+  const cat = priceCatalogue();
+  const lead = teamLead();
+  const q = tpQuery.trim().toLowerCase();
+  const rows = cat.filter(g => !q || (g.codes.join(" ")+" "+(g.name||"")+" "+g.key).toLowerCase().includes(q))
+    .sort((a,b) => (b.price||0)-(a.price||0) || String(a.key).localeCompare(String(b.key), undefined, {numeric:true}));
+  const n = cat.filter(g => g.price!=null).length;
+  return `<section class="card"><h2>Fluids & Prices</h2><p class="muted">${n} of ${cat.length} fluids priced · per box (carton) · ${PRICES.source==="team"?"team list":"this phone"}${PRICES.teamAt?" · updated "+esc(ago(PRICES.teamAt)):""}.
+    ${lead ? "Changes save for the whole team. Deliveries already made keep the price they were delivered at." : "Set by your supervisor."}</p>
+    <input class="search" type="search" placeholder="Search code or name" value="${esc(tpQuery)}" data-tinput="tpq" aria-label="Search fluids"></section>
+    <section class="card plist">${rows.map(g => `<div class="prow"><div class="grow"><b>${esc(g.codes.join(" / "))}</b><small>${esc(g.name||"")}${g.packs.length?" · "+esc(g.packs.join("/"))+" per box":""} · ${esc(g.sites.join(" & "))}</small></div>
+      ${lead ? `<label class="pin-in"><span>$</span><input inputmode="decimal" value="${g.price!=null?esc(Number(g.price).toFixed(2)):""}" placeholder="—" data-tprice="${esc(g.key)}" aria-label="Price per box for ${esc(g.codes[0])}"></label>`
+             : `<span class="pval${g.price==null?" none":""}">${g.price!=null?aud(g.price):"no price"}</span>`}</div>`).join("") || `<p class="muted">No match.</p>`}</section>`;
+}
+
+/* ---- Sales report ---- */
+let tSalesRange = "week", salesFrom = null, salesTo = null;
+function salesDates(z){
+  if (tSalesRange==="today") return [z.iso, z.iso];
+  if (tSalesRange==="week") return [tMonday(z.iso), z.iso];
+  if (tSalesRange==="lastweek"){ const m = isoAdd(tMonday(z.iso), -7); return [m, isoAdd(m, 6)]; }
+  if (tSalesRange==="month") return [z.iso.slice(0,8)+"01", z.iso];
+  return [salesFrom||z.iso, salesTo||z.iso];
+}
+function tSales(z){
+  const [a, b] = salesDates(z);
+  const key = "sales:" + a + ":" + b;
+  const d = tget(key, "fr_sales", {p_from:a, p_to:b}, 60000);
+  const tabs = [["today","Today"],["week","This week"],["lastweek","Last week"],["month","This month"],["custom","Custom"]];
+  const head = `<section class="card"><div class="seg" role="tablist">${tabs.map(t => `<button role="tab" aria-selected="${tSalesRange===t[0]}" class="${tSalesRange===t[0]?"on":""}" data-tact="sales-range" data-r="${t[0]}">${t[1]}</button>`).join("")}</div>
+    ${tSalesRange==="custom"?`<div class="row" style="margin-top:8px"><label class="gf grow"><span>From</span><input type="date" value="${a}" data-tinput="sfrom"></label><label class="gf grow"><span>To</span><input type="date" value="${b}" data-tinput="sto"></label></div>`:""}
+    <p class="muted">${esc(rangeTxt(a, b))} · delivered lines × the price per box when delivered.</p></section>`;
+  if (d===undefined) return head + `<section class="card">${skel(5)}</section>` + terr(key);
+  const max = (arr) => Math.max(1, ...arr.map(x => Number(x.total)||0));
+  const bars = (arr, label) => { const m = max(arr); return arr.map(x => `<div class="bar-row"><span class="bl">${esc(label(x))}</span><span class="bt"><i style="width:${Math.round((Number(x.total)||0)/m*100)}%"></i></span><b>${aud(x.total)}</b></div>`).join(""); };
+  const kpis = `<section class="kpis"><div class="kpi big"><small>Sales value</small><b>${aud(d.total)}</b></div><div class="kpi"><small>Lines</small><b>${d.lines}</b></div><div class="kpi"><small>Boxes</small><b>${Number(d.boxes)||0}</b></div><div class="kpi"><small>Each</small><b>${Number(d.each)||0}</b></div></section>`;
+  const note = (d.unvalued || d.current_price_lines) ? `<p class="muted">${d.unvalued?d.unvalued+" line"+(d.unvalued>1?"s have":" has")+" no price. ":""}${d.current_price_lines?d.current_price_lines+" older line"+(d.current_price_lines>1?"s use":" uses")+" today’s price (delivered before prices were locked).":""}</p>` : "";
+  return head + kpis + `<section class="card"><h2>By hospital</h2>${(d.by_hospital||[]).length?bars(d.by_hospital, x => x.name||x.id):`<p class="muted">No deliveries in this range.</p>`}${note}</section>
+    <section class="card"><h2>By team member</h2>${bars(d.by_member||[], x => x.name)}</section>
+    <section class="card"><h2>By day</h2>${bars(d.by_day||[], x => tDmy(x.day))}</section>
+    <section class="card"><h2>Top fluids</h2>${(d.by_item||[]).slice(0,15).map(x => `<div class="prow"><div class="grow"><b>${esc(x.code||"")}</b><small>${esc(x.name||"")}</small></div><span class="muted small">${x.boxes?esc(x.boxes)+" bx":""}${x.each?" "+esc(x.each)+" ea":""}</span><b>${x.total!=null?aud(x.total):"—"}</b></div>`).join("")}
+    <div class="btnrow"><button class="btn sm" data-tact="sales-csv" data-key="${esc(key)}">Copy as CSV</button></div></section>`;
+}
+
+/* ---- Leave ---- */
+function tLeave(z){
+  const d = tget("leave", "fr_leave");
+  const lead = teamLead();
+  const form = `<section class="card"><h2>${lead?"Record or request leave":"Request leave"}</h2>
+    <form class="leave-form" data-tform="leave">
+      ${lead?`<label class="gf"><span>Who</span><select id="lv-who"><option value="me">Me (${esc(teamUser().display_name)})</option>${(tget("users","fr_users")||[]).filter(x => x.id!==teamUser().id && x.active!==false).map(x => `<option value="${esc(x.id)}">${esc(x.display_name)}</option>`).join("")}<option value="name">Someone without an account…</option></select></label>
+      <label class="gf" id="lv-name-wrap" hidden><span>Full name</span><input id="lv-name" placeholder="e.g. Prabin Subedi"></label>`:""}
+      <div class="row"><label class="gf grow"><span>First day</span><input type="date" id="lv-start" required min="${z.iso}"></label><label class="gf grow"><span>Last day</span><input type="date" id="lv-end" required min="${z.iso}"></label></div>
+      <label class="gf"><span>Type</span><select id="lv-kind"><option>Annual</option><option>Personal / sick</option><option>Unpaid</option><option>Other</option></select></label>
+      <label class="gf"><span>Note (optional)</span><input id="lv-note" maxlength="500" placeholder="Anything Ryan should know"></label>
+      <button class="btn primary" type="submit">${lead?"Save":"Send to Ryan"}</button></form></section>`;
+  if (d===undefined) return form + `<section class="card">${skel(4)}</section>` + terr("leave");
+  const pend = d.filter(l => l.status==="pending");
+  const later = d.filter(l => l.status==="approved" && l.end>=z.iso);
+  const past = d.filter(l => !(l.status==="pending") && !(l.status==="approved" && l.end>=z.iso));
+  const card = (l) => `<div class="lv st-${esc(l.status)}"><div class="row">${avatar(l.name)}<div class="grow"><b>${esc(lead?l.name:rangeTxt(l.start,l.end))}</b>
+    <small>${lead?esc(rangeTxt(l.start,l.end))+" · ":""}${esc(l.kind)}${l.note?" · "+esc(l.note):""}${lead && !l.linked?" · <i>no account yet</i>":""}</small>
+    <small class="muted">${l.status==="pending"?"Waiting for approval":esc(l.status[0].toUpperCase()+l.status.slice(1))+(l.decided_by?" by "+esc(l.decided_by):"")}${l.source && /group/i.test(l.source)?" · from the WDS leave group":""}${l.decision_note?" · “"+esc(l.decision_note)+"”":""}</small></div>
+    <span class="pill st">${esc(l.status)}</span></div>
+    ${l.status==="pending" && lead ? `<div class="btnrow"><button class="btn sm ok" data-tact="leave-ok" data-id="${esc(l.id)}">Approve</button><button class="btn sm" data-tact="leave-no" data-id="${esc(l.id)}">Decline</button></div>` : ""}
+    ${l.status==="pending" && l.user_id===teamUser().id ? `<div class="btnrow"><button class="btn sm ghost" data-tact="leave-cancel" data-id="${esc(l.id)}">Cancel request</button></div>` : ""}</div>`;
+  return (lead && pend.length ? `<section class="card attn"><h2>Waiting for you <span class="pill new">${pend.length}</span></h2>${pend.map(card).join("")}</section>` : "")
+    + form
+    + (!lead && pend.length ? `<section class="card"><h2>Waiting for approval</h2>${pend.map(card).join("")}</section>` : "")
+    + `<section class="card"><h2>Upcoming approved leave</h2>${later.length?later.map(card).join(""):`<p class="muted">None.</p>`}</section>`
+    + (past.length ? `<details class="card"><summary><b>Past and declined (${past.length})</b></summary>${past.map(card).join("")}</details>` : "");
+}
+
+/* ---- Chat ---- */
+let chatMsgs = {}, chatDraft = {};
+function chatName(ch){
+  if (ch==="team") return "Team chat";
+  const ids = ch.split(":").slice(1);
+  const other = ids.find(x => x!==(teamUser()||{}).id);
+  const users = (TC.users && TC.users.data) || [];
+  const o = users.find(x => x.id===other);
+  return o ? o.display_name : "Direct message";
+}
+function dmChannel(otherId){ const me = teamUser().id; return "dm:" + [me, otherId].sort().join(":"); }
+function tChat(z){
+  const users = tget("users", "fr_users", null, 120000) || [];
+  if (!route.arg){
+    clearInterval(chatTimer); chatTimer = 0;
+    const chans = tget("chans", "fr_chat_channels", null, 8000);
+    if (chans===undefined) return `<section class="card">${skel(4)}</section>`;
+    const list = chans.map(c => `<a class="chan" href="#team/chat/${encodeURIComponent(c.channel)}">${c.channel==="team"?`<span class="av team" aria-hidden="true">👥</span>`:avatar(chatName(c.channel))}
+      <div class="grow"><b>${esc(chatName(c.channel))}</b><small>${esc(c.last||"No messages yet")}</small></div>${Number(c.unread)?`<em class="dot">${c.unread}</em>`:`<small class="muted">${c.last_at?esc(ago(c.last_at)):""}</small>`}</a>`).join("");
+    const others = users.filter(x => x.id!==teamUser().id);
+    return `<section class="card chans">${list}</section><section class="card"><h2>Message someone</h2><div class="people">${others.map(x => `<a class="person" href="#team/chat/${encodeURIComponent(dmChannel(x.id))}">${avatar(x.display_name)}<span>${esc(teamFirst(x.display_name))}</span></a>`).join("") || `<p class="muted">No one else yet.</p>`}</div></section>`;
+  }
+  const ch = route.arg;
+  if (!chatMsgs[ch]){ chatMsgs[ch] = {items:[], loaded:false}; chatLoad(ch); }
+  if (!chatTimer) chatTimer = setInterval(() => { if (route.page==="team" && route.sub==="chat" && route.arg && document.visibilityState==="visible") chatLoad(route.arg); else { clearInterval(chatTimer); chatTimer = 0; } }, 5000);
+  const m = chatMsgs[ch];
+  const me = teamUser().id;
+  let lastDay = "";
+  const body = !m.loaded ? skel(5) : !m.items.length ? `<p class="muted center">Say hello 👋</p>` : m.items.map(x => {
+    const day = new Date(x.at).toLocaleDateString("en-AU", {weekday:"short", day:"numeric", month:"short", timeZone:TZ});
+    const sep = day!==lastDay ? `<div class="cday">${esc(day)}</div>` : ""; lastDay = day;
+    return sep + `<div class="msg${x.user_id===me?" mine":""}">${x.user_id===me?"":`<small>${esc(teamFirst(x.name))}</small>`}<p>${esc(x.body).replace(/\n/g,"<br>")}</p><time>${esc(hhmm(x.at))}</time></div>`;
+  }).join("");
+  return `<section class="chatwrap"><div class="msgs" id="msgs">${body}</div>
+    <form class="chatbar" data-tform="chat" data-ch="${esc(ch)}"><textarea id="chat-in" rows="1" maxlength="2000" placeholder="Message" aria-label="Message">${esc(chatDraft[ch]||"")}</textarea><button class="btn primary send" type="submit" aria-label="Send">➤</button></form></section>`;
+}
+async function chatLoad(ch){
+  const m = chatMsgs[ch] || (chatMsgs[ch] = {items:[], loaded:false});
+  const after = m.items.length ? m.items[m.items.length-1].id : 0;
+  try{
+    const r = await rpc("fr_chat_list", {p_channel:ch, p_after:after});
+    const had = m.items.length;
+    if (r.length) m.items = m.items.concat(r.filter(x => !m.items.some(y => y.id===x.id)));
+    const first = !m.loaded; m.loaded = true;
+    if ((first || m.items.length!==had) && route.page==="team" && route.sub==="chat" && route.arg===ch){ chatPaint(); }
+    if (r.length) tdrop("chans");
+  }catch(e){ m.loaded = true; }
+}
+function chatPaint(){
+  const box = document.getElementById("msgs");
+  const ta = document.getElementById("chat-in");
+  const draft = ta ? ta.value : "";
+  const focused = document.activeElement===ta;
+  if (ta && route.arg) chatDraft[route.arg] = draft;
+  render({keepScroll:true});
+  const nb = document.getElementById("msgs");
+  if (nb) window.scrollTo(0, document.body.scrollHeight);
+  const nt = document.getElementById("chat-in");
+  if (nt && focused){ nt.focus(); nt.setSelectionRange(nt.value.length, nt.value.length); }
+}
+
+/* ---- Activity ---- */
+const ACT_LABEL = {login:"signed in", password_changed:"set a new password", user_created:"added a team member", user_updated:"updated a team member", password_reset:"reset a password",
+  assigned:"changed who handles", roster_added:"added a shift", roster_changed:"changed a shift", roster_removed:"removed a shift", leave_requested:"requested leave",
+  leave_approved:"approved leave", leave_declined:"declined leave", leave_cancelled:"cancelled leave", leave_recorded:"recorded leave", announcement_posted:"posted an announcement",
+  announcement_removed:"removed an announcement", prices_changed:"changed prices", round_complete:"finished the round", low_stock:"flagged low stock", handover_note:"added a handover note"};
+function actDetail(a){
+  const d = a.detail||{};
+  if (a.action==="prices_changed") return (d.changes||[]).slice(0,4).map(c => c.key+": "+(c.from!=null?aud(c.from):"none")+" → "+(c.to!=null?aud(c.to):"none")).join(", ");
+  if (a.action==="assigned") return (d.people||[]).join(", ") || "nobody";
+  if (a.action==="low_stock") return (d.items||[]).map(i => i.code).join(", ");
+  if (d.user || d.who) return (d.user||d.who) + (d.start ? " · " + rangeTxt(d.start, d.end||d.start) : d.day ? " · " + tDmy(d.day) : "") + (d.role ? " · " + (ROLE_LABEL[d.role]||d.role) : "");
+  if (d.title) return "“" + d.title + "”";
+  if (d.text) return "“" + d.text + "”";
+  if (d.day) return tDmy(d.day) + (d.wards ? " · " + d.wards + " wards" : "");
+  return "";
+}
+function tActivity(){
+  const d = tget("act", "fr_activity", null, 15000);
+  if (d===undefined) return `<section class="card">${skel(8)}</section>` + terr("act");
+  return `<section class="card"><p class="muted">Who changed what, newest first. Only Ryan and the admin can see this.</p>${d.filter(a => a.action!=="login").map(a => `<div class="act"><span class="adot a-${esc(a.action.split("_")[0])}"></span><div class="grow"><b>${esc(a.who||"System")}</b> ${esc(ACT_LABEL[a.action]||a.action.replace(/_/g," "))}${a.hospital?" · <b>"+esc(a.hospital)+"</b>":""}
+    <small>${esc(actDetail(a))}</small></div><time>${esc(ago(a.at))}</time></div>`).join("") || `<p class="muted">Nothing yet.</p>`}</section>`;
+}
+
+/* ---- Team members ---- */
+function tUsers(){
+  const d = tget("users", "fr_users");
+  if (d===undefined) return `<section class="card">${skel(5)}</section>` + terr("users");
+  const hn = (id) => ((T.hospitals||[]).find(h => h.id===id)||{}).short || id;
+  return `<section class="card"><div class="sec-h"><h2>Team (${d.filter(x => x.active).length})</h2><button class="btn sm primary" data-tact="user-new">+ Add member</button></div>
+    <p class="muted">New members sign in with a temporary password and must choose their own the first time.</p>
+    ${d.map(x => `<div class="urow${x.active?"":" off"}">${avatar(x.display_name)}<div class="grow"><b>${esc(x.display_name)}</b> <span class="pill">${esc(ROLE_LABEL[x.role]||x.role)}</span>${x.active?"":` <span class="pill">Off</span>`}
+      <small>@${esc(x.username)} · ${(x.hospitals||[]).length?esc(x.hospitals.map(hn).join(", ")):"no hospital"} · ${x.must_change?"hasn’t signed in yet":"last in "+esc(ago(x.last_login))}</small></div>
+      <button class="btn sm ghost" data-tact="user-edit" data-id="${esc(x.id)}" aria-label="Manage ${esc(x.display_name)}">Manage</button></div>`).join("")}</section>`;
+}
+
+/* ---- Notifications, account, alerts ---- */
+function tNotifications(){
+  const d = (TC.notif && TC.notif.data) || tget("notif", "fr_notifications", null, 0);
+  const ps = TC.pushState;
+  teamPushState().then(s => { if (s!==TC.pushState){ TC.pushState = s; renderSoon(); } });
+  const pushRow = `<section class="card"><div class="row"><span class="qi">🔔</span><div class="grow"><b>Phone notifications</b><div class="muted">${ps==="on"?"On for this phone.":ps==="denied"?"Blocked in this browser’s settings. Allow notifications for this site, then come back.":ps==="unsupported"?(/iphone|ipad/i.test(navigator.userAgent)?"On iPhone: Share › Add to Home Screen, open WDS from there, then turn on.":"Not available in this browser."):"Off. Turn on to get alerts when the app is closed."}</div></div>
+    ${ps==="on"?`<button class="btn sm" data-tact="push-test">Test</button><button class="btn sm ghost" data-tact="push-off">Turn off</button>`:ps==="off"?`<button class="btn sm primary" data-tact="push-on">Turn on</button>`:""}</div></section>`;
+  if (!d) return pushRow + `<section class="card">${skel(5)}</section>`;
+  const items = d.items||[];
+  const ico = {announcement:"📣", roster:"🗓️", leave:"🌴", chat:"💬", assignment:"🏥", stock:"📦", handover:"📝", test:"🔔"};
+  return pushRow + `<section class="card"><div class="sec-h"><h2>Recent</h2>${d.unread?`<button class="linkbtn" data-tact="notif-all">Mark all read</button>`:""}</div>
+    ${items.length ? items.map(n => `<a class="nrow${n.read?"":" unread"}" href="${esc(n.link||"#home")}" data-tact="notif-open" data-id="${n.id}"><span class="ni" aria-hidden="true">${ico[n.kind]||"🔔"}</span><div class="grow"><b>${esc(n.title)}</b><small>${esc(n.body||"")}</small></div><time>${esc(ago(n.at))}</time></a>`).join("") : `<p class="muted">You’re all caught up.</p>`}</section>`;
+}
+function tAccount(){
+  const u = teamUser();
+  return `<section class="card"><div class="row">${avatar(u.display_name)}<div class="grow"><h2>${esc(u.display_name)}</h2><div class="muted">@${esc(u.username)} · ${esc(ROLE_LABEL[u.role])}</div></div></div>
+    <div class="btnrow"><button class="btn" data-tact="pw-change">Change password</button><a class="btn" href="#team/notifications">Notifications</a><button class="btn ghost danger" data-tact="signout">Sign out</button></div></section>`;
+}
+function tAlerts(){
+  const d = tget("alerts", "fr_stock_alerts", null, 15000);
+  if (d===undefined) return `<section class="card">${skel(4)}</section>`;
+  const by = {}; d.forEach(a => { (by[a.hospital||a.site_id] = by[a.hospital||a.site_id] || []).push(a); });
+  return `<section class="card"><p class="muted">Fluids at half par or less, from the latest stock on each hospital’s phone. The hospital’s team and Ryan are notified when an item drops low.</p></section>`
+    + (Object.keys(by).length ? Object.keys(by).map(h => `<section class="card"><h2>${esc(h)} <span class="pill warn">${by[h].length}</span></h2>${by[h].map(a => `<div class="prow"><div class="grow"><b>${esc(a.code)}</b><small>${esc(a.name||"")} · low since ${esc(ago(a.since))}</small></div><span class="stockval"><b>${esc(a.on_hand)}</b>/${esc(a.par)} bx</span></div>`).join("")}
+      <div class="btnrow"><button class="btn sm" data-tact="open-order" data-site="${esc(by[h][0].site_id)}">Open order</button></div></section>`).join("") : `<section class="card empty-state"><div class="es-ico">✅</div><h2>No low stock</h2></section>`);
+}
+
+/* ---- sheet dialog ---- */
+function sheet(title, html, onSubmit, okLabel){
+  const dlg = document.getElementById("dlg");
+  dlg.innerHTML = `<form class="sheet" method="dialog"><h2 id="dlgTitle">${esc(title)}</h2>${html}<p class="gate-err" id="sh-err" role="alert"></p>
+    <div class="btnrow"><button class="btn" type="button" data-dlg="cancel">Cancel</button>${onSubmit?`<button class="btn primary" type="submit">${esc(okLabel||"Save")}</button>`:""}</div></form>`;
+  const close = () => { dlg.close(); dlg.innerHTML = ""; };
+  dlg.querySelector("[data-dlg=cancel]").onclick = close;
+  const f = dlg.querySelector("form");
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!onSubmit) return close();
+    const btn = f.querySelector("[type=submit]"); btn.disabled = true; btn.classList.add("busy");
+    try{ const keep = await onSubmit(dlg); if (keep!==true) close(); }
+    catch(e){ f.querySelector("#sh-err").textContent = e.message; }
+    btn.disabled = false; btn.classList.remove("busy");
+  };
+  dlg.showModal();
+  dlg.classList.remove("in"); void dlg.offsetWidth; dlg.classList.add("in");
+  const first = dlg.querySelector("input:not([type=hidden]),textarea,select"); if (first) setTimeout(() => first.focus(), 30);
+  return dlg;
+}
+function tempPassword(){
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const b = new Uint32Array(10); crypto.getRandomValues(b);
+  return "Wds-" + Array.from(b, x => a[x % a.length]).join("");
+}
+function showTempPw(name, username, pw){
+  sheet("Login for " + name, `<p>Give these to ${esc(teamFirst(name))} in person or by private message. They’ll choose their own password when they first sign in.</p>
+    <div class="credbox"><div><small>Username</small><b>${esc(username)}</b></div><div><small>Temporary password</small><b>${esc(pw)}</b></div><div><small>App</small><b>${esc(location.origin + location.pathname)}</b></div></div>
+    <button class="btn" type="button" id="cp-cred">Copy</button>`, null);
+  document.getElementById("cp-cred").onclick = () => { navigator.clipboard && navigator.clipboard.writeText("WDS login\nApp: " + location.origin + location.pathname + "\nUsername: " + username + "\nTemporary password: " + pw).then(() => toast("Copied")); };
+}
+
+async function needUsers(){
+  if (TC.users && TC.users.data && (Date.now()-TC.users.at)<60000) return TC.users.data;
+  const d = await rpc("fr_users"); TC.users = {data:d, at:Date.now()}; return d;
+}
+async function needHosp(){
+  if (TC.hosp && TC.hosp.data) return TC.hosp.data;
+  const d = await rpc("fr_hospitals", {p_day:zonedNow().iso}); TC.hosp = {data:d, at:Date.now()}; return d;
+}
+/* ---- actions ---- */
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-tact]");
+  if (!b) return;
+  const a = b.dataset.tact;
+  const z = zonedNow();
+  if (a!=="notif-open") ev.preventDefault();
+  if (a==="signout") return teamSignOut();
+  if (a==="retry"){ tdrop(b.dataset.key); return render({keepScroll:true}); }
+  if (a==="push-on") return teamEnablePush();
+  if (a==="push-off") return teamDisablePush();
+  if (a==="push-test"){ rpc("fr_push_test").then(() => toast("Test sent")).catch(e => toast(e.message)); return; }
+  if (a==="notif-all"){ rpc("fr_notifications_read", {p_ids:null}).then(() => { T.unread = 0; saveTeam(); tdrop("notif"); TC.notif = null; teamPollNotif(); }); return; }
+  if (a==="notif-open"){ rpc("fr_notifications_read", {p_ids:[Number(b.dataset.id)]}).then(teamPollNotif).catch(()=>{}); return; }
+  if (a==="open-site"){ if (b.dataset.id && visibleSites().some(s => s.id===b.dataset.id)){ S.settings.currentSiteId = b.dataset.id; save(); } location.hash = "#round"; return; }
+  if (a==="open-order"){ if (visibleSites().some(s => s.id===b.dataset.site)){ S.settings.currentSiteId = b.dataset.site; save(); } location.hash = "#order"; return; }
+  if (a==="week"){ rosterWeek = isoAdd(rosterWeek, Number(b.dataset.n)); return render(); }
+  if (a==="sales-range"){ tSalesRange = b.dataset.r; return render({keepScroll:true}); }
+  if (a==="sales-csv"){
+    const d = TC[b.dataset.key] && TC[b.dataset.key].data; if (!d) return;
+    const rows = [["Section","Name","Value AUD","Lines"]].concat((d.by_hospital||[]).map(x => ["Hospital", x.name, x.total, x.lines]), (d.by_member||[]).map(x => ["Member", x.name, x.total, x.lines]), (d.by_day||[]).map(x => ["Day", x.day, x.total, x.lines]), [["Total","",d.total,d.lines]]);
+    const csv = rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g,'""') + '"' : v).join(",")).join("\n");
+    navigator.clipboard && navigator.clipboard.writeText(csv).then(() => toast("Copied — paste into Excel"));
+    return;
+  }
+  if (a==="ann-new"){
+    return sheet("New announcement", `<label class="gf"><span>Title</span><input id="an-t" maxlength="120" required placeholder="e.g. Stocktake Friday 8am"></label>
+      <label class="gf"><span>Details</span><textarea id="an-b" rows="4" maxlength="4000" placeholder="What the team needs to know"></textarea></label>
+      <label class="chk"><input type="checkbox" id="an-p"> Pin to the top</label><p class="muted">Everyone gets a notification.</p>`, async (dlg) => {
+      const t = dlg.querySelector("#an-t").value.trim(); if (!t) throw new Error("Add a title");
+      await rpc("fr_announce", {p:{title:t, body:dlg.querySelector("#an-b").value, pinned:dlg.querySelector("#an-p").checked}});
+      tdrop("ann"); toast("Announcement posted"); render({keepScroll:true});
+    }, "Post");
+  }
+  if (a==="ann-pin"){ rpc("fr_announce", {p:{id:b.dataset.id, pinned:b.dataset.pin==="1"}}).then(() => { tdrop("ann"); render({keepScroll:true}); }); return; }
+  if (a==="ann-del"){ if (!confirm("Remove this announcement for everyone?")) return; rpc("fr_announce", {p:{id:b.dataset.id, delete:true}}).then(() => { tdrop("ann"); toast("Removed"); render({keepScroll:true}); }); return; }
+  if (a==="assign"){
+    let users, hosp;
+    try{ users = await needUsers(); hosp = (await needHosp()).find(h => h.id===b.dataset.id); }catch(e){ return toast(e.message); }
+    if (!hosp) return;
+    const on = new Set((hosp.people||[]).map(p => p.id));
+    return sheet("Who handles " + hosp.short + "?", `<div class="picklist">${users.filter(x => x.active!==false).map(x => `<label class="chk big"><input type="checkbox" value="${esc(x.id)}"${on.has(x.id)?" checked":""}> ${avatar(x.display_name)} ${esc(x.display_name)} <small class="muted">${esc(ROLE_LABEL[x.role]||"")}</small></label>`).join("")}</div><p class="muted">People you add are notified and see this hospital straight away.</p>`, async (dlg) => {
+      const ids = [...dlg.querySelectorAll(".picklist input:checked")].map(i => i.value);
+      const r = await rpc("fr_assign", {p_hospital:hosp.id, p_users:ids});
+      TC.hosp = {data:r, at:Date.now()}; tdrop("users");
+      await teamRefreshMe(); toast("Saved"); render({keepScroll:true});
+    });
+  }
+  if (a==="shift-new" || a==="shift-edit"){
+    const cur = a==="shift-edit" ? ((TC["ros:"+rosterWeek]||{}).data||{shifts:[]}).shifts.find(s => s.id===b.dataset.id) : {day:b.dataset.day, start:"08:00", end:"14:00"};
+    if (!cur) return;
+    let users; try{ users = await needUsers(); }catch(e){ return toast(e.message); }
+    const hosps = T.hospitals||[];
+    return sheet(a==="shift-new" ? "Add shift" : "Change shift", `<label class="gf"><span>Person</span><select id="sh-u">${users.filter(x => x.active!==false).map(x => `<option value="${esc(x.id)}"${cur.user_id===x.id?" selected":""}>${esc(x.display_name)}</option>`).join("")}</select></label>
+      <label class="gf"><span>Day</span><input type="date" id="sh-d" value="${esc(cur.day)}" required></label>
+      <div class="row"><label class="gf grow"><span>Start</span><input type="time" id="sh-s" value="${esc(cur.start||"")}"></label><label class="gf grow"><span>End</span><input type="time" id="sh-e" value="${esc(cur.end||"")}"></label></div>
+      <label class="gf"><span>Hospital</span><select id="sh-h"><option value="">—</option>${hosps.map(h => `<option value="${esc(h.id)}"${cur.hospital_id===h.id?" selected":""}>${esc(h.short)}</option>`).join("")}</select></label>
+      <label class="gf"><span>Note</span><input id="sh-n" value="${esc(cur.note||"")}" maxlength="200"></label>
+      ${a==="shift-edit"?`<button type="button" class="btn ghost danger" id="sh-del">Remove shift</button>`:""}`, async (dlg) => {
+      await rpc("fr_roster_save", {p:{id:cur.id||null, user_id:dlg.querySelector("#sh-u").value, day:dlg.querySelector("#sh-d").value, start:dlg.querySelector("#sh-s").value, end:dlg.querySelector("#sh-e").value, hospital_id:dlg.querySelector("#sh-h").value, note:dlg.querySelector("#sh-n").value}});
+      Object.keys(TC).filter(k => /^ros/.test(k)).forEach(k => delete TC[k]); toast("Roster saved · they’ll be notified"); render({keepScroll:true});
+    });
+  }
+  if (a==="leave-ok" || a==="leave-no"){
+    const ok = a==="leave-ok";
+    return sheet(ok ? "Approve leave" : "Decline leave", `<label class="gf"><span>Note to them (optional)</span><input id="ld-n" maxlength="300"></label>`, async (dlg) => {
+      await rpc("fr_leave_decide", {p_id:b.dataset.id, p_status: ok ? "approved" : "declined", p_note: dlg.querySelector("#ld-n").value || null});
+      tdrop("leave"); Object.keys(TC).filter(k => /^ros/.test(k)).forEach(k => delete TC[k]); toast(ok ? "Approved · they’ve been notified" : "Declined · they’ve been notified"); render({keepScroll:true});
+    }, ok ? "Approve" : "Decline");
+  }
+  if (a==="leave-cancel"){ rpc("fr_leave_decide", {p_id:b.dataset.id, p_status:"cancelled"}).then(() => { tdrop("leave"); toast("Request cancelled"); render({keepScroll:true}); }).catch(e => toast(e.message)); return; }
+  if (a==="user-new"){
+    const pw = tempPassword();
+    return sheet("Add team member", `<label class="gf"><span>Full name</span><input id="un-n" required placeholder="e.g. Prabin Subedi" autocomplete="off"></label>
+      <label class="gf"><span>Username</span><input id="un-u" required autocapitalize="none" spellcheck="false" placeholder="e.g. prabin" autocomplete="off"></label>
+      ${teamAdmin()?`<label class="gf"><span>Role</span><select id="un-r"><option value="member">Team member</option><option value="supervisor">Supervisor</option><option value="admin">Admin</option></select></label>`:""}
+      <label class="gf"><span>Hospital</span><select id="un-h"><option value="">Assign later</option>${(T.hospitals||[]).map(h => `<option value="${esc(h.id)}">${esc(h.short)}</option>`).join("")}</select></label>
+      <p class="muted">A temporary password is made for them. Leave saved under their name links automatically.</p>`, async (dlg) => {
+      const name = dlg.querySelector("#un-n").value.trim(), un = dlg.querySelector("#un-u").value.trim().toLowerCase();
+      const role = teamAdmin() ? dlg.querySelector("#un-r").value : "member";
+      const u = await rpc("fr_user_save", {p:{display_name:name, username:un, role, temp_password:pw}});
+      const h = dlg.querySelector("#un-h").value;
+      if (h){ const cur = (((await needHosp()).find(x => x.id===h))||{people:[]}).people.map(p => p.id); await rpc("fr_assign", {p_hospital:h, p_users:cur.concat([u.id])}); }
+      tdrop("users", "hosp", "leave"); await teamRefreshMe().catch(()=>{});
+      setTimeout(() => showTempPw(name, un, pw), 50);
+    }, "Create login");
+  }
+  if (a==="user-edit"){
+    let users; try{ users = await needUsers(); }catch(e){ return toast(e.message); }
+    const x = users.find(u => u.id===b.dataset.id); if (!x) return;
+    const self = x.id===teamUser().id;
+    const canEdit = teamAdmin() || x.role==="member";
+    if (!canEdit) return toast("Only the admin can change a supervisor or admin");
+    const dlg = sheet(x.display_name, `<label class="gf"><span>Name</span><input id="ue-n" value="${esc(x.display_name)}"></label>
+      ${teamAdmin() && !self ? `<label class="gf"><span>Role</span><select id="ue-r">${["member","supervisor","admin"].map(r => `<option value="${r}"${x.role===r?" selected":""}>${ROLE_LABEL[r]}</option>`).join("")}</select></label>` : ""}
+      <div class="btnrow"><button type="button" class="btn" id="ue-pw">Reset password</button>${self?"":`<button type="button" class="btn ghost danger" id="ue-off">${x.active?"Switch off login":"Switch login back on"}</button>`}</div>`, async (dlg) => {
+      const p = {id:x.id, display_name:dlg.querySelector("#ue-n").value};
+      const r = dlg.querySelector("#ue-r"); if (r) p.role = r.value;
+      await rpc("fr_user_save", {p}); tdrop("users"); toast("Saved"); render({keepScroll:true});
+    });
+    dlg.querySelector("#ue-pw").onclick = async () => {
+      const pw = tempPassword();
+      try{ await rpc("fr_user_save", {p:{id:x.id, temp_password:pw}}); dlg.close(); tdrop("users"); render({keepScroll:true}); setTimeout(() => showTempPw(x.display_name, x.username, pw), 50); }catch(e){ toast(e.message); }
+    };
+    const off = dlg.querySelector("#ue-off");
+    if (off) off.onclick = async () => { try{ await rpc("fr_user_save", {p:{id:x.id, active:!x.active}}); dlg.close(); tdrop("users"); toast(x.active?"Login switched off":"Login back on"); render({keepScroll:true}); }catch(e){ toast(e.message); } };
+    return;
+  }
+  if (a==="pw-change"){
+    return sheet("Change password", `<label class="gf"><span>Current password</span><input type="password" id="cp-o" autocomplete="current-password" required></label>
+      <label class="gf"><span>New password</span><input type="password" id="cp-n" autocomplete="new-password" minlength="8" required></label>`, async (dlg) => {
+      const n = dlg.querySelector("#cp-n").value; if (n.length<8) throw new Error("Use at least 8 characters");
+      T.user = await rpc("fr_change_password", {p_old:dlg.querySelector("#cp-o").value, p_new:n}); saveTeam(); toast("Password changed");
+    });
+  }
+});
+document.addEventListener("submit", async (ev) => {
+  const f = ev.target.closest("[data-tform]");
+  if (!f) return;
+  ev.preventDefault();
+  const kind = f.dataset.tform;
+  const btn = f.querySelector("[type=submit]"); if (btn){ btn.disabled = true; btn.classList.add("busy"); }
+  try{
+    if (kind==="chat"){
+      const ta = f.querySelector("textarea"); const body = ta.value.trim(); if (!body) return;
+      const ch = f.dataset.ch;
+      const m = await rpc("fr_chat_send", {p_channel:ch, p_body:body});
+      chatDraft[ch] = ""; ta.value = "";
+      const box = chatMsgs[ch] || (chatMsgs[ch] = {items:[], loaded:true});
+      if (!box.items.some(x => x.id===m.id)) box.items.push(m);
+      chatPaint(); const nt = document.getElementById("chat-in"); if (nt) nt.focus();
+      if (navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
+    }
+    if (kind==="handover"){
+      const ta = f.querySelector("textarea"); if (!ta.value.trim()) return;
+      await rpc("fr_handover_add", {p_hospital:f.dataset.id, p_body:ta.value}); ta.value = "";
+      tdrop("ho:"+f.dataset.id, "hosp"); toast("Handover note added · the team is notified"); render({keepScroll:true});
+    }
+    if (kind==="leave"){
+      const s = f.querySelector("#lv-start").value, e = f.querySelector("#lv-end").value || s;
+      if (!s) throw new Error("Choose the first day");
+      const who = f.querySelector("#lv-who") ? f.querySelector("#lv-who").value : "me";
+      const p = {start:s, end:e, kind:f.querySelector("#lv-kind").value, note:f.querySelector("#lv-note").value};
+      if (who==="me" && !teamLead()){ await rpc("fr_leave_request", {p}); toast("Sent to Ryan · you’ll be notified"); }
+      else if (who==="me"){ await rpc("fr_leave_record", {p:Object.assign(p, {user_id:teamUser().id})}); toast("Leave recorded"); }
+      else if (who==="name"){ const nm = f.querySelector("#lv-name").value.trim(); if (!nm) throw new Error("Type their full name"); await rpc("fr_leave_record", {p:Object.assign(p, {person_name:nm})}); toast("Leave recorded for " + nm); }
+      else { await rpc("fr_leave_record", {p:Object.assign(p, {user_id:who})}); toast("Leave recorded · they’ve been notified"); }
+      tdrop("leave"); Object.keys(TC).filter(k => /^ros/.test(k)).forEach(k => delete TC[k]); render({keepScroll:true});
+    }
+  }catch(e){ toast(e.message); }
+  finally{ if (btn && btn.isConnected){ btn.disabled = false; btn.classList.remove("busy"); } }
+});
+document.addEventListener("input", (ev) => {
+  const t = ev.target;
+  if (t.dataset && t.dataset.tinput==="tpq"){ tpQuery = t.value; document.querySelectorAll(".plist .prow").forEach(r => { r.hidden = tpQuery && !r.textContent.toLowerCase().includes(tpQuery.toLowerCase()); }); }
+  if (t.id==="chat-in"){ t.style.height = "auto"; t.style.height = Math.min(140, t.scrollHeight) + "px"; if (route.arg) chatDraft[route.arg] = t.value; }
+});
+document.addEventListener("change", (ev) => {
+  const t = ev.target;
+  if (t.dataset && t.dataset.tprice){ setPrice(t.dataset.tprice, t.value); t.classList.add("saved"); setTimeout(() => t.classList.remove("saved"), 900); }
+  if (t.dataset && (t.dataset.tinput==="sfrom" || t.dataset.tinput==="sto")){ if (t.dataset.tinput==="sfrom") salesFrom = t.value; else salesTo = t.value; render({keepScroll:true}); }
+  if (t.id==="lv-who"){ const w = document.getElementById("lv-name-wrap"); if (w) w.hidden = t.value!=="name"; }
+  if (t.id==="lv-start"){ const e = document.getElementById("lv-end"); if (e && (!e.value || e.value<t.value)) e.value = t.value; if (e) e.min = t.value; }
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.target && ev.target.id==="chat-in" && ev.key==="Enter" && !ev.shiftKey && !/android|iphone|ipad/i.test(navigator.userAgent)){ ev.preventDefault(); ev.target.form.requestSubmit(); }
+});
+if ("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message", (ev) => { if (ev.data && ev.data.type==="wds-push"){ teamPollNotif(); tdrop("ann","chans"); } if (ev.data && ev.data.type==="wds-open" && ev.data.url){ location.hash = ev.data.url.replace(/^.*#/, "#"); } });
+}
+/* mark visible announcements as read once Home has shown them */
+let annReadTimer = 0;
+function teamMarkAnnRead(){
+  clearTimeout(annReadTimer);
+  annReadTimer = setTimeout(() => {
+    const ann = TC.ann && TC.ann.data; if (!ann || route.page!=="home") return;
+    const ids = ann.filter(a => !a.read).map(a => a.id); if (!ids.length) return;
+    rpc("fr_announce_read", {p_ids:ids}).then(() => { ann.forEach(a => { if (ids.includes(a.id)) a.seenLocal = true; }); teamPollNotif(); }).catch(()=>{});
+  }, 4000);
+}
+
 let route = {page:"round", wardId:null, day:null, week:null};
 let reportLayout = "item";
 let histRange = "day";
@@ -1576,7 +2784,7 @@ function weekValueSum(monday){
 function reportPlainText(monday, layout){
   layout = layout || reportLayout || "item";
   if (layout==="day") layout = "grid";
-  const heading = "Fluid Run – Delivered fluids – week of " + weekHeading(monday);
+  const heading = "WDS – Delivered fluids – week of " + weekHeading(monday);
   const parts = [heading, "Layout: " + reportLayoutLabel(layout), ""];
   reportSiteList().forEach(site => {
     const days = siteWeekReports(monday, site.id);
@@ -1644,7 +2852,7 @@ function weekSheetRows(site, monday){
   const days = siteWeekReports(monday, site.id);
   const bag = siteWeekBag(days);
   const rows = [];
-  rows.push(["Fluid Run – Delivered fluids – week of " + weekHeading(monday)]);
+  rows.push(["WDS – Delivered fluids – week of " + weekHeading(monday)]);
   rows.push([site.name]);
   const vOn = valuesOn();
   const siteRec = recordedOfDays(days);
@@ -1753,9 +2961,9 @@ function historyRangeTitle(z){
   z = z || zonedNow();
   const kind = historyRangeKind();
   const anchor = historyAnchor(z);
-  if (kind==="week") return "Fluid Run – Delivered fluids – week of " + weekHeading(mondayOf(anchor));
-  if (kind==="month") return "Fluid Run – Delivered fluids – " + monthHeading(monthOf(anchor));
-  return "Fluid Run – Delivered fluids – " + prettyDate(anchor);
+  if (kind==="week") return "WDS – Delivered fluids – week of " + weekHeading(mondayOf(anchor));
+  if (kind==="month") return "WDS – Delivered fluids – " + monthHeading(monthOf(anchor));
+  return "WDS – Delivered fluids – " + prettyDate(anchor);
 }
 function historyRangeFileStamp(z){
   z = z || zonedNow();
@@ -1863,7 +3071,7 @@ function weeklyCopyText(monday, siteIds, withTotals){
   monday = monday || weeklyCopyMon();
   siteIds = siteIds || weeklyCopySiteIds();
   if (withTotals==null) withTotals = !!weeklyCopyTotals;
-  const header = "Fluid Run – " + weeklyCopySiteTitle(siteIds) + " – week " + weeklyCopyRangeLabel(monday);
+  const header = "WDS – " + weeklyCopySiteTitle(siteIds) + " – week " + weeklyCopyRangeLabel(monday);
   const days = [];
   const totals = {};
   const totalOrder = [];
@@ -3617,7 +4825,7 @@ function shareNow(){ return new Date().toISOString(); }
 function tsMs(s){ const n = Date.parse(s||""); return Number.isFinite(n) ? n : 0; }
 function tsNewer(a, b){ return tsMs(a) > tsMs(b); }
 
-function staffName(){ return String((S && S.settings && S.settings.staffName) || "").trim(); }
+function staffName(){ if (teamOn() && T && T.user) return T.user.display_name; return String((S && S.settings && S.settings.staffName) || "").trim(); }
 function staffKind(name){
   const n = String(name==null ? staffName() : name).trim().toLowerCase();
   if (n==="prabin") return "prabin";
@@ -3979,6 +5187,7 @@ async function shareRequest(method, path, body, extra){
   return null;
 }
 async function shareSelect(table){
+  if (teamOn()){ const r = await teamSyncPull(); return ((r && r.tables)||{})[table] || []; }
   const rows = [];
   let from = 0;
   const size = 1000;
@@ -3998,6 +5207,7 @@ async function shareSelect(table){
 async function shareUpsert(table, conflict, rows){
   if (viewOnlyMode()) return;
   if (!rows || !rows.length) return;
+  if (teamOn()){ for (let i=0;i<rows.length;i+=200) await rpc("fr_sync_push", {p_tbl:table, p_rows:rows.slice(i, i+200)}); return; }
   for (let i=0;i<rows.length;i+=80){
     const part = rows.slice(i, i+80);
     await shareRequest("POST", table + "?on_conflict=" + conflict, part, {
@@ -4283,7 +5493,8 @@ function collectPushTicks(){
     if (p.length<3) return;
     const day=p[0], wid=p[1], cid=p[2];
     const ticked = !!(S.trolley[day] && S.trolley[day][tickKey(day,wid,cid)]);
-    rows.push({day, ward_id:wid, code_id:cid, ticked, updated_at:sh.tickAt[key], device_id:sh.deviceId, actor:staffName()||null});
+    const tw = wardById(wid);
+    rows.push({day, ward_id:wid, code_id:cid, ticked, site_id:(tw && tw.siteId) || null, updated_at:sh.tickAt[key], device_id:sh.deviceId, actor:staffName()||null});
   });
   return rows;
 }
@@ -4311,6 +5522,9 @@ function collectPushLines(){
       moved_from: line ? dumpLineMoved(line) : (clr ? dumpMoved(clr) : null),
       sort_index: line && e ? (e.lines||[]).indexOf(line) : null,
       deleted: !!gone,
+      site_id: (e && e.siteId) || ((wardById(wid)||{}).siteId) || null,
+      price_box: line && line.priceSnap && line.priceSnap.box!=null ? line.priceSnap.box : null,
+      price_pack: line && line.priceSnap && line.priceSnap.pack ? line.priceSnap.pack : null,
       updated_at: sh.lineAt[key],
       device_id: sh.deviceId,
       actor: staffName()||null
@@ -4438,6 +5652,7 @@ function collectPushStock(){
 }
 
 async function sharePull(){
+  teamPull = null;
   const [ticks, lines, wards, stocktakes, baseline, ticked, deliveries, restored, pack, par, defs, barcodes, closeouts, codeUse] = await Promise.all([
     shareSelect(SHARE_TABLE.ticks),
     shareSelect(SHARE_TABLE.lines),
@@ -4481,6 +5696,7 @@ async function sharePull(){
 }
 async function sharePush(){
   if (!staffName()) return;
+  if (teamOn()){ const sh0 = ensureShare(); if (sh0) sh0.actorId = (teamUser()||{}).id || null; }
   await shareUpsert(SHARE_TABLE.ticks, "day,ward_id,code_id", collectPushTicks());
   await shareUpsert(SHARE_TABLE.lines, "day,ward_id,code_id", collectPushLines());
   await shareUpsert(SHARE_TABLE.wards, "day,ward_id", collectPushWards());
@@ -4500,6 +5716,7 @@ async function sharePush(){
 
 async function shareSync(){
   if (e2eMode()) return;
+  if (teamOn() && !teamReady()) return;
   if (shareBusy){ shareAgain = true; return; }
   if (typeof navigator!=="undefined" && !navigator.onLine){
     setShareStatus("offline");
@@ -4512,6 +5729,7 @@ async function shareSync(){
     if (!viewOnlyMode()) await sharePush();
     const sh = ensureShare();
     sh.lastOkAt = shareNow();
+    if (teamOn()) teamSyncDone();
     sh.lastError = "";
     setShareStatus("synced");
     save();
@@ -4610,14 +5828,15 @@ function seedPrabinArea(s){
   (CH_TICKS||[]).forEach(name => addPrabinCode("", name, "", false, true));
 }
 function visibleSites(){
-  return (S.sites||[]).filter(s => s.id!==SITE_PRABIN || prabinAreaOn());
+  const ts = teamSites();
+  return (S.sites||[]).filter(s => (s.id!==SITE_PRABIN || prabinAreaOn()) && (!ts || ts.includes(s.id)));
 }
 function currentSiteId(){
   const id = S.settings && S.settings.currentSiteId;
   const vis = visibleSites();
   if (id && vis.some(s => s.id===id)) return id;
   if (vis.some(s => s.id===SITE_CH)) return SITE_CH;
-  return (vis[0]&&vis[0].id) || SITE_POW;
+  return (vis[0]&&vis[0].id) || (teamSites() ? "s-none" : SITE_POW);
 }
 function setCurrentSite(id){
   if (!visibleSites().some(s => s.id===id)) return;
@@ -5126,9 +6345,9 @@ function toast(msg, opts){
 }
 
 function parseRoute(){
-  const h = (location.hash||"#round").replace(/^#/, "");
+  const h = (location.hash||(teamOn()?"#home":"#round")).replace(/^#/, "");
   const parts = h.split("/");
-  const page = parts[0] || "round";
+  const page = parts[0] || (teamOn()?"home":"round");
   if (page==="round" && parts[1]) route = {page:"round-ward", wardId:decodeURIComponent(parts[1]), day:null, week:null};
   else if (page==="history") route = {page:"history", wardId:null, day:parts[1] ? decodeURIComponent(parts[1]) : null, week:null};
   else if (page==="report") route = {page:"report", wardId:null, day:null, week:parts[1] ? decodeURIComponent(parts[1]) : null};
@@ -5136,6 +6355,7 @@ function parseRoute(){
   else if (page==="closeouts") route = {page:"closeouts", wardId:null, day:parts[1] ? decodeURIComponent(parts[1]) : null, week:null};
   else if (page==="spotcheck") route = {page:"spotcheck", wardId:null, day:null, week:null};
   else if (page==="sales") route = {page:"sales", wardId:null, day:null, week:null};
+  else if (page==="team") route = teamParse(parts);
   else route = {page, wardId:null, day:null, week:null};
 }
 
@@ -5217,7 +6437,10 @@ function renderInner(opts){
   }
   const barEl = document.getElementById("appbar");
   if (barEl) document.documentElement.style.setProperty("--bar-h", barEl.offsetHeight + "px");
-  if (page==="round") view.innerHTML = renderRoundList(z);
+  const workPage = ["round","round-ward","trolleys","stock","order","quickload","spotcheck"].includes(page);
+  if (teamOn() && teamReady() && !teamLead() && workPage && !visibleSites().length) view.innerHTML = noHospitalCard();
+  else if (page==="home" || page==="team"){ view.innerHTML = renderTeam(z); if (page==="home") teamMarkAnnRead(); }
+  else if (page==="round") view.innerHTML = renderRoundList(z);
   else if (page==="round-ward") view.innerHTML = renderRoundWard(z);
   else if (page==="trolleys") view.innerHTML = renderTrolleys(z);
   else if (page==="stock"){ view.innerHTML = renderStock(); syncStockGroups(); }
@@ -5231,7 +6454,7 @@ function renderInner(opts){
   else if (page==="prices") view.innerHTML = renderPrices();
   else if (page==="quickload") view.innerHTML = renderQuickLoad(z);
   else view.innerHTML = renderRoundList(z);
-  const navPage = (page==="round-ward") ? "round" : (page==="quickload") ? "trolleys" : (page==="history"||page==="setup"||page==="report"||page==="closeouts"||page==="spotcheck"||page==="sales"||page==="prices") ? (page==="sales" ? "trolleys" : "more") : page;
+  const navPage = (page==="team") ? (route.sub==="chat"||route.sub==="notifications"||route.sub==="account"||route.sub==="leave"||route.sub==="roster"||route.sub==="alerts"||route.sub==="hospital" ? "home" : "home") : (page==="round-ward") ? "round" : (page==="quickload") ? "trolleys" : (page==="history"||page==="setup"||page==="report"||page==="closeouts"||page==="spotcheck"||page==="sales"||page==="prices") ? (page==="sales" ? "trolleys" : "more") : page;
   document.querySelectorAll("nav.tabbar a").forEach(a => a.classList.toggle("on", a.dataset.nav===navPage));
   const pin = () => window.scrollTo(0, y);
   pin();
@@ -5266,8 +6489,8 @@ function renderSiteToggle(){
 
 function renderBar(z){
   const bar = document.getElementById("appbar");
-  const back = !viewOnlyMode() && (route.page==="round-ward" || route.page==="setup" || route.page==="history" || route.page==="report" || route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales" || route.page==="quickload" || route.page==="prices");
-  let title = "Fluid Run";
+  const back = !viewOnlyMode() && (route.page==="team" || route.page==="round-ward" || route.page==="setup" || route.page==="history" || route.page==="report" || route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales" || route.page==="quickload" || route.page==="prices");
+  let title = APP_NAME;
   let sub = shortDate(z.iso);
   if (route.page==="round-ward"){
     const w = wardById(route.wardId);
@@ -5285,6 +6508,7 @@ function renderBar(z){
   else if (route.page==="prices") title = "Prices";
   else if (route.page==="sales") title = "Sales data";
   else if (route.page==="quickload") title = "Quick load";
+  if (route.page==="home" || route.page==="team"){ title = teamTitle(); sub = teamSub(z); }
   let extra = "";
   if (route.page==="round" || route.page==="round-ward"){
     const r = todayRound();
@@ -5295,21 +6519,21 @@ function renderBar(z){
     if (route.page==="round") sub = shortDate(z.iso) + " · " + done + " of " + wards.length;
   }
   const site = siteById(currentSiteId());
-  if (site && route.page!=="round-ward") sub = (sub ? sub + " · " : "") + site.name;
+  if (site && route.page!=="round-ward" && route.page!=="home" && route.page!=="team") sub = (sub ? sub + " · " : "") + site.name;
   if (viewOnlyMode()) sub = "View only" + (sub ? " · " + sub : "");
   extra = ""; /* v1.2: progress lives in the hero ring and the ward header */
   const gchips = `<button type="button" class="gchip snd" data-act="sound" aria-pressed="${G.sound?"true":"false"}" aria-label="${G.sound?"Sound and vibration on, tap to mute":"Muted, tap for sound and vibration"}">${G.sound?"🔊":"🔇"}</button>`;
-  const siteTog = (route.page==="report") ? "" : renderSiteToggle();
-  document.title = "Fluid Run";
+  const siteTog = (route.page==="report" || route.page==="home" || route.page==="team") ? "" : renderSiteToggle();
+  document.title = APP_NAME;
   bar.innerHTML =
     (back ? `<button class="back" data-act="back" aria-label="Back">‹</button>` : "") +
-    `<div class="grow"><h1>${esc(title)}</h1><p class="sub">${esc(sub)}</p></div>${extra}${syncChipHtml()}${gchips}` +
+    `<div class="grow"><h1>${esc(title)}</h1><p class="sub">${esc(sub)}</p></div>${extra}${syncChipHtml()}${teamBellHtml()}${gchips}` +
     siteTog;
 }
 
 function renderBanners(z){
   const el = document.getElementById("banners");
-  if (route.page==="report" || route.page==="history" || route.page==="setup"){ el.innerHTML=""; return; }
+  if (route.page==="report" || route.page==="history" || route.page==="setup" || route.page==="team" || (route.page==="home" && (teamLead() || !visibleSites().length))){ el.innerHTML=""; return; }
   if (!isOrderDay(z) || orderSentOn(z.iso)){ el.innerHTML=""; return; }
   const hour = S.settings.orderHour||11;
   const name = S.settings.partnerName || "your partner";
@@ -5481,29 +6705,43 @@ function assumedNeedsForWard(wid, iso){
   const low = seenDays>0 && nothingN>=needN && nothingN>=1;
   return {items, low, nothingN, needN, seenDays};
 }
+/* v1.12.2: Quick load only fills wards nobody has checked yet today.
+   A ward counts as already done when it has any line today (recorded, ticked, or suggested by an
+   earlier Quick load), is marked Recorded (Save ward) or Nothing needed, or has a delivered tick
+   from today. Such wards are left out of the preview and are checked again at confirm, so a ward
+   that was checked after the preview opened is still left alone. Lines already on a ward are never changed. */
+function quickLoadWardDone(iso, wid){
+  const e = S.rounds[iso] && S.rounds[iso].wards && S.rounds[iso].wards[wid];
+  const lines = ((e && e.lines)||[]).filter(l => l && l.codeId);
+  const ticks = (S.trolley && S.trolley[iso]) || {};
+  const prefix = iso + "|" + wid + "|";
+  const ticked = Object.keys(ticks).some(k => ticks[k] && k.indexOf(prefix)===0);
+  if (e && e.status==="nothing" && !lines.length) return "nothing";
+  if (lines.length || (e && e.status==="checked") || ticked) return "recorded";
+  return "";
+}
+function quickLoadSkippedText(n){
+  return n + (n===1 ? " ward already done was skipped" : " wards already done were skipped");
+}
 function buildQuickLoadDraft(fromPage){
   const z = zonedNow();
   const siteId = currentSiteId();
   const wards = scheduledWards(siteId, z.iso);
-  const draft = {iso:z.iso, siteId, from: fromPage||"trolleys", wards:[]};
+  const draft = {iso:z.iso, siteId, from: fromPage||"trolleys", wards:[], skipped:[]};
   wards.forEach(w => {
-    const e = S.rounds[z.iso] && S.rounds[z.iso].wards && S.rounds[z.iso].wards[w.id];
-    const existing = ((e && e.lines)||[]).filter(l => l && l.codeId);
-    const realIds = new Set(existing.filter(l => !isSuggestedLine(l)).map(l => l.codeId));
-    const alreadyNothing = !!(e && e.status==="nothing" && !realIds.size);
+    const done = quickLoadWardDone(z.iso, w.id);
+    if (done){ draft.skipped.push({wid:w.id, name:w.name, reason:done}); return; }
     const assumed = assumedNeedsForWard(w.id, z.iso);
-    const lines = assumed.items.filter(it => !realIds.has(it.codeId)).map(it => ({
+    const lines = assumed.items.map(it => ({
       codeId:it.codeId, qty:it.qty, unit:it.unit, on:true
     }));
-    if (!lines.length && !assumed.low && !alreadyNothing) return;
-    const low = assumed.low || alreadyNothing;
+    if (!lines.length && !assumed.low) return;
+    const low = !!assumed.low;
     draft.wards.push({
       wid:w.id,
       name:w.name,
       on: !low && lines.length>0,
       low,
-      already: realIds.size>0,
-      alreadyNothing,
       lines
     });
   });
@@ -5549,28 +6787,23 @@ function confirmQuickLoad(){
   if (!quickLoadDraft){ toast("Tap Quick load first"); return; }
   if (!confirmLiveChange(quickLoadDraft.siteId)) return;
   const day = quickLoadDraft.iso || zonedNow().iso;
-  let added = 0;
+  let added = 0, skipped = 0;
   quickLoadDraft.wards.forEach(g => {
     if (!g.on) return;
     const lines = (g.lines||[]).filter(l => l.on && l.codeId);
     if (!lines.length) return;
+    /* v1.12.2: re-check the live record. A ward checked since the preview opened is left exactly as it is. */
+    if (quickLoadWardDone(day, g.wid)){ skipped++; return; }
     const e = ensureWardEntry(day, g.wid);
     if (!e.lines) e.lines = [];
-    if (e.status==="nothing") e.status = "pending";
     lines.forEach(it => {
-      const existing = e.lines.find(l => l.codeId===it.codeId);
-      if (existing && !isSuggestedLine(existing)) return;
+      /* Never change an existing line (real or suggested); only add codes the ward does not have. */
+      if (e.lines.some(l => l && l.codeId===it.codeId)) return;
       const q = qtyNum(it.qty);
       const u = it.unit==="ea" ? "ea" : "box";
-      if (existing){
-        existing.qty = q==null?1:q;
-        existing.unit = u;
-        existing.suggested = true;
-      } else {
-        const neu = {codeId:it.codeId, qty:q==null?1:q, unit:u, suggested:true};
-        stampLine(neu);
-        e.lines.push(neu);
-      }
+      const neu = {codeId:it.codeId, qty:q==null?1:q, unit:u, suggested:true};
+      stampLine(neu);
+      e.lines.push(neu);
       shareTouchLine(day, g.wid, it.codeId, false);
       added++;
     });
@@ -5579,7 +6812,8 @@ function confirmQuickLoad(){
   });
   quickLoadDraft = null;
   save(); shareKick();
-  toast(added ? ("Suggested load ready · "+added+" line"+(added===1?"":"s")+". Tick when delivered — stock comes off then.") : "Nothing to add");
+  const skipNote = skipped ? (" · "+quickLoadSkippedText(skipped)) : "";
+  toast(added ? ("Suggested load ready · "+added+" line"+(added===1?"":"s")+skipNote+". Tick when delivered — stock comes off then.") : ("Nothing to add"+skipNote));
   location.hash = "trolleys";
 }
 function confirmSuggestedLine(wid, cid){
@@ -5624,7 +6858,7 @@ function quickLoadPickTotals(draft){
 }
 function quickLoadKey(){
   /* Short rules under the Quick load button (and at the top of the preview). Wording matches the real labels and behaviour. */
-  return `<p class="count-note" id="ql-key">Wards marked Usually nothing needed start unticked. Their fluids show faded and red, and are left out of the load unless you tick the ward.<br>Nothing is added to the trolley until you tap Confirm suggested load.<br>Stock only comes off when you tick delivered.</p>`;
+  return `<p class="count-note" id="ql-key">Wards already done today (lines entered, delivered, Recorded or Nothing needed) are skipped, so what you checked is never changed.<br>Wards marked Usually nothing needed start unticked. Their fluids show faded and red, and are left out of the load unless you tick the ward.<br>Nothing is added to the trolley until you tap Confirm suggested load.<br>Stock only comes off when you tick delivered.</p>`;
 }
 function renderQuickLoadButton(fromPage){
   return `<div class="ql-btnrow noprint"><button type="button" class="btn" data-act="quick-load" data-from="${esc(fromPage)}">Quick load</button>
@@ -5649,11 +6883,18 @@ function renderQuickLoad(z){
         }).join("")}
       </div>`
     : `<div class="card"><h2>To pick from the storeroom</h2><p class="muted">No fluids selected yet. Include a ward below, or there may not be enough recent history.</p></div>`;
+  /* v1.12.2: wards already done today are listed here, read-only, with no way to include them. */
+  const skipped = draft.skipped || [];
+  const skippedHtml = skipped.length
+    ? `<div class="card ql-skipped" id="ql-skipped"><h2>${esc(quickLoadSkippedText(skipped.length))}</h2>
+        <p class="muted">Quick load only fills wards you have not checked yet. These already have lines, are delivered, or are marked Recorded or Nothing needed, so they stay exactly as they are.</p>
+        ${skipped.map(x => `<div class="ql-row ql-skipped-row"><div class="code grow">${esc(x.name)}</div><span class="chip">${x.reason==="nothing"?"Nothing needed":"Already done"}</span></div>`).join("")}
+      </div>`
+    : "";
+  const emptyHtml = `<div class="card"><p class="muted">${skipped.length ? "Every ward with a usual load is already done today." : "Not enough history yet to assume a load for today’s wards."}</p></div>`;
   const wardsHtml = (draft.wards||[]).map(g => {
-    if (!g.lines.length && !g.low && !g.alreadyNothing) return "";
-    const note = g.alreadyNothing ? "Already marked nothing needed today."
-      : (g.low ? "Usually nothing needed — off unless you include it."
-      : (g.already ? "This ward already has recorded lines. Only missing usual items are listed." : ""));
+    if (!g.lines.length && !g.low) return "";
+    const note = g.low ? "Usually nothing needed — off unless you include it." : "";
     const rows = (g.lines||[]).map(l => {
       const c = codeById(l.codeId);
       if (!c) return "";
@@ -5672,12 +6913,11 @@ function renderQuickLoad(z){
         <input type="checkbox" data-act="ql-ward" data-wid="${esc(g.wid)}" ${g.on?"checked":""} aria-label="Include ${esc(g.name)}">
         ${esc(g.name)}
         ${g.low?`<span class="chip">Usually nothing needed</span>`:""}
-        ${g.already?`<span class="chip">Already started</span>`:""}
       </h3>
       ${note?`<p class="muted">${esc(note)}</p>`:""}
       ${g.lines.length?rows:`<p class="muted">No usual fluids to add.</p>`}
     </section>`;
-  }).join("") || `<div class="card"><p class="muted">Not enough history yet to assume a load for today’s wards.</p></div>`;
+  }).join("") || emptyHtml;
   const nOn = (draft.wards||[]).filter(g => g.on && (g.lines||[]).some(l => l.on)).length;
   return `<div class="card"><h2>Quick load</h2>
     ${quickLoadKey()}
@@ -5685,6 +6925,7 @@ function renderQuickLoad(z){
   </div>
   ${totalHtml}
   ${wardsHtml}
+  ${skippedHtml}
   <div class="btnrow" style="margin:12px 0">
     <button type="button" class="btn primary big" data-act="ql-confirm" ${nOn?"":"disabled"}>Confirm suggested load</button>
     <button type="button" class="btn ghost" data-act="ql-cancel">Cancel</button>
@@ -6720,7 +7961,7 @@ function renderOrderCloseoutText(z){
   });
   if (!lines.length) return "No order lines from closing totals (set a par first, then save a close-out or use on hand now).";
   const site = siteById(sid);
-  return "Fluid Run order — " + (site?site.name+" — ":"") + shortDate(z.iso) + "\n" + lines.join("\n");
+  return "WDS order — " + (site?site.name+" — ":"") + shortDate(z.iso) + "\n" + lines.join("\n");
 }
 
 function renderTrolleyTickRow(z, wid, l, withClear){
@@ -6812,6 +8053,7 @@ function loadPrices(){
 function savePrices(){
   PRICES.updatedAt = new Date().toISOString();
   try{ localStorage.setItem(PRICE_STORE_KEY, JSON.stringify(PRICES)); }catch(e){}
+  teamPushPrices();
 }
 function priceKey(code){
   /* Same matching as the catalogue (AHB/AHF/AHK prefix and a trailing A ignored); a trailing K is
@@ -6946,6 +8188,7 @@ function isManualPriceSource(src){
 }
 function shouldApplyBundledPrices(){
   const p = PRICES || {byKey:{}};
+  if (p.source==="team" && Object.keys(p.byKey||{}).length) return false;
   if (!Object.keys((p.byKey)||{}).length) return true;
   if (p.listId === BUNDLED_LIST_ID) return false;
   const bundledDay = priceListDay(BUNDLED_LIST_ID);
@@ -6963,6 +8206,7 @@ function applyBundledPricesIfNeeded(){
   return !!(res && res.count);
 }
 function importPriceList(text, replace, meta){
+  if (!(meta && meta.source==="bundled") && !teamPriceGuard()) return {count:0, skipped:0, unmatched:[], leftOut:[]};
   const parsed = parsePriceList(text);
   if (!parsed.rows.length) return {count:0, skipped:parsed.skipped.length, unmatched:[], leftOut:[]};
   const catKeys = cataloguePriceKeys();
@@ -6986,6 +8230,7 @@ function importPriceList(text, replace, meta){
 }
 function setPrice(key, value){
   if (!key) return;
+  if (!teamPriceGuard()) return;
   const v = String(value==null ? "" : value).replace(/[$,\s]/g, "");
   if (!PRICES.byKey) PRICES.byKey = {};
   if (v===""){ delete PRICES.byKey[key]; PRICES.source = "edit"; savePrices(); return; }
@@ -8009,6 +9254,7 @@ function orderMessage(d){
 function renderMore(z){
   const pop = popularity();
   return `
+    ${teamOn() && teamReady() ? `<div class="card"><h2>Team</h2><div class="btnrow" style="margin-top:0"><a class="btn" href="#team/chat">Team chat</a><a class="btn" href="#team/roster">${teamLead()?"Rosters":"My roster"}</a><a class="btn" href="#team/leave">Leave</a><a class="btn" href="#team/prices">Fluids & Prices</a>${teamLead()?`<a class="btn" href="#team/sales">Sales report</a><a class="btn" href="#team/menu">Supervisor</a>`:""}<a class="btn" href="#team/account">My account</a></div></div>` : ""}
     <div class="btnrow" style="margin-top:0">
       <a class="btn primary" href="#report" style="text-decoration:none;display:inline-flex;align-items:center">Weekly delivery report</a>
       <a class="btn" href="#history" style="text-decoration:none;display:inline-flex;align-items:center">History</a>
@@ -8102,7 +9348,7 @@ function renderHistory(z, pop){
 function renderReport(z){
   const monday = route.week && /^\d{4}-\d{2}-\d{2}$/.test(route.week) ? mondayOf(route.week) : mondayOf(z.iso);
   const layout = reportLayout==="ward" || reportLayout==="grid" || reportLayout==="day" ? (reportLayout==="day"?"grid":reportLayout) : "item";
-  const heading = "Fluid Run – Delivered fluids – week of " + weekHeading(monday);
+  const heading = "WDS – Delivered fluids – week of " + weekHeading(monday);
   const layoutBtns = [["item","By item"],["grid","Item × day"],["ward","By ward"]].map(([id, lab]) =>
     `<button type="button" data-act="report-layout" data-id="${id}" class="${layout===id?"on":""}">${lab}</button>`
   ).join("");
@@ -8230,7 +9476,7 @@ function renderSetup(){
         <input type="file" id="import-history-file" accept="application/json,.json" class="hidden">
       </div>
     </div>
-    <p class="brandfoot"><img src="icons/autoprod-logo-64.png" alt="">Fluid Run v${esc(VERSION)} · by Autoprod<br>Day, week and stock records are shared with anyone who has this link. This phone also keeps a local copy and works offline. No patient details.<br>© 2026 Autoprod. All rights reserved. Not for resale or redistribution.</p>
+    <p class="brandfoot"><img src="icons/autoprod-logo-64.png" alt="">WDS v${esc(VERSION)} · by Autoprod<br>Records are shared only with signed-in team members for the hospitals they handle. This phone also keeps a local copy and works offline. No patient details.<br>© 2026 Autoprod. All rights reserved. Not for resale or redistribution.</p>
   `;
 }
 
@@ -8512,7 +9758,7 @@ function importBackup(file){
         }
         return;
       }
-      if (!obj || (obj.format!=="ward-run-backup" && obj.format!=="fluid-run-backup") || !obj.data) throw new Error("Not a Fluid Run backup");
+      if (!obj || (obj.format!=="ward-run-backup" && obj.format!=="fluid-run-backup") || !obj.data) throw new Error("Not a WDS backup");
       if (!confirm("Replace all data on this phone with the backup? This cannot be undone.")) return;
       S = obj.data;
       migrate(S);
@@ -8599,7 +9845,7 @@ function resolveImportCode(siteId, raw, written){
 function applyHistoryMerge(obj, opts){
   opts = opts || {};
   const silent = !!opts.silent;
-  if (!isHistoryMerge(obj)) return {ok:false, error:"Not a Fluid Run history file", added:[], skipped:[]};
+  if (!isHistoryMerge(obj)) return {ok:false, error:"Not a WDS history file", added:[], skipped:[]};
   if (!S.rounds) S.rounds = {};
   if (!S.trolley) S.trolley = {};
   const added = [];
@@ -8817,7 +10063,7 @@ function maybeNotify(z){
   const key = "ward-run-notified-"+z.iso;
   if (sessionStorage.getItem(key)) return;
   try{
-    new Notification("Fluid Run", {
+    new Notification("WDS", {
       body: "Send today’s restock list before "+(S.settings.orderHour||11)+":00.",
       icon: "icons/icon-192.png",
       tag: "ward-run-order-day"
@@ -8937,7 +10183,7 @@ document.addEventListener("click", (ev) => {
     }
     const url = "https://wa.me/?text=" + encodeURIComponent(text);
     if (navigator.share){
-      navigator.share({text, title:"Fluid Run weekly copy"}).catch(()=>{ window.location.href = url; });
+      navigator.share({text, title:"WDS weekly copy"}).catch(()=>{ window.location.href = url; });
     } else {
       window.location.href = url;
     }
@@ -9106,7 +10352,7 @@ document.addEventListener("click", (ev) => {
   }
   if (act==="prices-clear"){
     if (!window.confirm("Clear all prices on this phone? Values already recorded on delivered lines are kept.")) return;
-    PRICES.byKey = {}; PRICES.source = "cleared"; PRICES.listId = ""; PRICES.importedAt = new Date().toISOString(); savePrices(); toast("Prices cleared. The app list will load again the next time you open Fluid Run."); renderStay(); return;
+    PRICES.byKey = {}; PRICES.source = "cleared"; PRICES.listId = ""; PRICES.importedAt = new Date().toISOString(); savePrices(); toast("Prices cleared. The app list will load again the next time you open WDS."); renderStay(); return;
   }
   if (act==="carry-over"){ beginCarryOver(b.dataset.wid, z.iso); return; }
   if (act==="transfer-unticked"){ beginTransferUnticked(b.dataset.wid, z.iso); return; }
@@ -9620,6 +10866,9 @@ window.addEventListener("scroll", () => {
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 load();
 gLoad();
+function bootApp(){
+  ensureTeamSites();
+  if (teamOn() && S && S.settings && !S.settings.teamHomeSeen){ S.settings.teamHomeSeen = 1; S.settings.lastHash = "home"; save(); }
 if (maybeConsumePriceImport()){
   render();
 } else {
@@ -9636,9 +10885,12 @@ if (historyImportSpec()){
     location.hash = "#" + last;
     setTimeout(() => { resumeScroll = null; }, 500);
   } else {
-    location.hash = "#round";
+    location.hash = teamOn() ? "#home" : "#round";
   }
 } else render();
+}
+  if (!teamOn() && !staffName() && !viewOnlyMode()) setTimeout(() => askStaffName(false), 0);
+  shareStart();
 }
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
@@ -9647,8 +10899,12 @@ if (/[?&]e2e=1(?:&|$)/.test(location.search)){
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
-if (!staffName() && !viewOnlyMode()) setTimeout(() => askStaffName(false), 0);
-shareStart();
+if (teamOn() && !teamReady()){ showGate(T.token && T.user && T.user.must_change ? "change" : "login"); }
+else {
+  teamBooted = true;
+  bootApp();
+  if (teamOn()){ teamRefreshMe().then(() => { render(); shareKick(); }).catch(()=>{}); teamStartPolling(); }
+}
 })();
 </script>
 </body>

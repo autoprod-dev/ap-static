@@ -1,5 +1,5 @@
-/* Fluid Run service worker — cache-first so the app works offline after the first visit. */
-const VERSION = 'ward-run-v1.12.1';
+/* WDS service worker — cache-first so the app works offline after the first visit, plus web push. */
+const VERSION = 'wds-v2.0.0';
 const PRECACHE = [
   './',
   './index.html',
@@ -48,4 +48,30 @@ self.addEventListener('fetch', (event) => {
       return cached || fetchAndUpdate;
     })
   );
+});
+
+/* v2.0.0 web push: announcements, roster, leave, chat, assignments, low stock, handovers. */
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'WDS', body: event.data ? event.data.text() : '' }; }
+  const title = d.title || 'WDS';
+  event.waitUntil((async () => {
+    await self.registration.showNotification(title, {
+      body: d.body || '', tag: d.tag || 'wds', renotify: true,
+      icon: './icons/icon-192.png', badge: './icons/favicon-32.png', data: { url: d.url || './#home' }
+    });
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    list.forEach((c) => c.postMessage({ type: 'wds-push' }));
+  })());
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || './#home';
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      if ('focus' in c) { c.postMessage({ type: 'wds-open', url }); return c.focus(); }
+    }
+    return self.clients.openWindow(url);
+  })());
 });
