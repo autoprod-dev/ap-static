@@ -936,6 +936,12 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .push-card .row{align-items:center}
 .push-card .grow b{display:block;line-height:1.25}
 .push-card .btn{flex:0 0 auto;white-space:nowrap}
+.ro-banner,.admin-banner{margin:0 0 10px;padding:9px 12px;border-radius:12px;font-size:.88rem;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.ro-banner{background:#eef3ff;color:#0b2463;border:1px solid #c9d9ff}
+.admin-banner{background:#0b2463;color:#fff}
+.admin-banner .btn{margin-left:auto}
+.ro-off{opacity:.45;pointer-events:none;filter:grayscale(.4)}
+.admin-entry{border:1px solid #c9d9ff;background:#f5f8ff}
 
 </style>
 </head>
@@ -972,7 +978,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.0.4";
+const VERSION = "2.1.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1240,6 +1246,7 @@ const APP_NAME = "WDS";
 const TEAM_STORE = "wds-team-v1";
 const TEAM_VAPID = "BGrZBp6dvCai2o5EzhQVitRGF3UrWxw4NywkP6GEs7K4-Cf4pRpq7juCGyjUJgcJ4RuVM7dYesdBundrW93DC30";
 const ROLE_LABEL = {admin:"Admin", supervisor:"Supervisor", member:"Team member"};
+function roleLabel(u){ return u && u.is_admin && u.role!=="admin" ? "Team member (admin account)" : ROLE_LABEL[u && u.role] || ""; }
 let T = loadTeam();
 let TC = {};            /* page data cache: key -> {data, at} */
 let teamBooted = false;
@@ -1261,6 +1268,16 @@ function teamUser(){ return (T && T.user) || null; }
 function teamRole(){ const u = teamUser(); return u ? u.role : null; }
 function teamLead(){ const r = teamRole(); return r==="admin" || r==="supervisor"; }
 function teamAdmin(){ return teamRole()==="admin"; }
+/* Read is team-wide (every hospital's records); write is only for hospitals you handle. Supervisor and admin mode edit everywhere. */
+function teamEditSites(){
+  if (!teamOn() || !T.token || teamLead()) return null;            /* null = every hospital */
+  return Array.isArray(T.edit_sites) ? T.edit_sites : (Array.isArray(T.sites) ? T.sites : []);
+}
+function canEditSite(sid){ const es = teamEditSites(); return es===null || es.includes(sid); }
+function teamWriteSites(){ const es = teamEditSites(); return es===null ? (teamSites()||[]) : es; }
+function siteRO(){ return teamOn() && teamReady() && !canEditSite(currentSiteId()); }
+const RO_OK = {};
+"back clear-fluid-search clear-stock-search copy-report export export-csv export-hist-xlsx export-week-xlsx export-xlsx filter-fluid filter-stock haptic hist-export-day hist-export-month hist-range hist-week-next hist-week-prev history-date jump-stock-site jump-ward open-ward print-hist print-report report-layout sales-group sales-next sales-prev sales-range sales-sites set-site share-retry sound stock-filter stock-view week-next week-prev weekly-copy weekly-next weekly-prev weekly-share weekly-sites weekly-totals ward-pane price-q order-copy order-copy-closeout order-share suggest-more set-staff-choice notify-ask toggle-unused".split(" ").forEach(k => { RO_OK[k] = 1; });
 function teamReady(){ return !!(T.token && T.user && !T.user.must_change); }
 function teamSites(){ return (teamOn() && T.token && Array.isArray(T.sites)) ? T.sites : null; }
 function teamFirst(name){ return String(name||"").trim().split(/\s+/)[0] || ""; }
@@ -1276,6 +1293,7 @@ async function rpc(fn, args){
   if (!res.ok){
     const msg = String((data && data.message) || text || res.status);
     if (/FR_AUTH/.test(msg)){ teamSignedOut("Please sign in again."); }
+    else if (/FR_FORBIDDEN/.test(msg) && T.user && T.user.role==="admin" && fn!=="fr_admin_mode"){ teamRefreshMe().then(() => { toast("Admin mode ended, you are back in staff view"); TC = {}; render({keepScroll:true}); }).catch(()=>{}); }
     else if (/FR_PWCHANGE/.test(msg)){ if (T.user){ T.user.must_change = true; saveTeam(); } showGate("change"); }
     const err = new Error(msg.replace(/^FR_[A-Z]+:\s*/, "")); err.code = (msg.match(/^FR_[A-Z]+/)||[""])[0]; throw err;
   }
@@ -1293,6 +1311,7 @@ async function teamSyncPull(){
     const since = teamPullFullDone && T.lastPullAt && T.lastPullSites===JSON.stringify(T.sites||[]) ? T.lastPullAt : null;
     teamPull = rpc("fr_sync_pull", {p_since: since}).then(res => {
       T.pendingPullAt = res.at; T.pendingPullSites = JSON.stringify(res.sites||[]);
+      if (Array.isArray(res.edit_sites) && JSON.stringify(res.edit_sites)!==JSON.stringify(T.edit_sites||[])){ T.edit_sites = res.edit_sites; saveTeam(); }
       if (Array.isArray(res.sites) && JSON.stringify(res.sites)!==JSON.stringify(T.sites||[])){ T.sites = res.sites; saveTeam(); ensureTeamSites(); }
       teamApplyServerPrices(res.prices);
       return res;
@@ -1371,7 +1390,7 @@ function teamHospitalOfSite(sid){ return (T.hospitals||[]).find(h => (h.sites||[
 let teamStatusSent = {}, teamLowSent = {};
 function teamAfterSync(){
   if (!teamReady()) return;
-  const sites = teamSites() || [];
+  const sites = teamWriteSites();
   const z = zonedNow();
   (S.sites||[]).forEach(s => {
     if (!sites.includes(s.id) || s.id===SITE_PRABIN) return;
@@ -1484,13 +1503,17 @@ function teamSignedOut(msg){
 }
 async function teamRefreshMe(){
   const me = await rpc("fr_me");
-  T.user = me.user; T.sites = me.sites; T.hospitals = me.hospitals; T.unread = me.unread;
+  T.user = me.user; T.sites = me.sites; T.edit_sites = me.edit_sites || me.sites; T.edit_hosp = me.edit_hospitals || null; T.hospitals = me.hospitals; T.unread = me.unread;
   saveTeam();
   ensureTeamSites();
   return me;
 }
 async function teamEnter(){
   try{ await teamRefreshMe(); }catch(e){ if (e.code) return; }
+  if (!teamBooted && S && S.settings && !canEditSite(S.settings.currentSiteId)){
+    const es = teamEditSites();            /* open on a hospital you handle */
+    if (es && es.length && (S.sites||[]).some(x => x.id===es[0])){ S.settings.currentSiteId = es[0]; try{ save(); }catch(e){} }
+  }
   hideGate();
   if (!teamBooted){ teamBooted = true; bootApp(); }
   else { if (!location.hash || location.hash==="#round") location.hash = "#home"; render(); shareKick(); }
@@ -1808,10 +1831,10 @@ function tHome(z){
     ["#team/alerts", "📦", "Low stock", lowN ? lowN + " to top up" : "All good", lowN],
   ];
   const quick = `<section class="qgrid">${tiles.map(t => `<a class="qtile" href="${t[0]}"><span class="qi" aria-hidden="true">${t[1]}</span><b>${esc(t[2])}</b><small>${esc(t[3])}</small>${t[4]?`<em class="dot">${t[4]}</em>`:""}</a>`).join("")}</section>`;
-  const sup = teamLead() ? `<section class="card sup-card"><div class="sec-h"><h2>Supervisor</h2><span class="pill">${esc(ROLE_LABEL[u.role])}</span></div>${supGrid()}</section>` : "";
+  const sup = adminEntryCard() + (teamLead() ? `<section class="card sup-card"><div class="sec-h"><h2>Supervisor</h2><span class="pill">${esc(ROLE_LABEL[u.role])}</span></div>${supGrid()}</section>` : "");
   teamRefreshPushState();
   const pushCard = pushCardHtml();
-  return `<section class="whero"><p class="hero-k">${esc(greet)},</p><h2 class="hero-n">${esc(teamFirst(u.display_name))}</h2><p class="hero-s">${esc(ROLE_LABEL[u.role])}${mine.length && !teamLead() ? " · " + esc(mine.map(h => h.short).join(", ")) : ""}</p></section>`
+  return `<section class="whero"><p class="hero-k">${esc(greet)},</p><h2 class="hero-n">${esc(teamFirst(u.display_name))}</h2><p class="hero-s">${esc(roleLabel(u))}${mine.length && !teamLead() ? " · " + esc(mine.map(h => h.short).join(", ")) : ""}</p></section>`
     + board + pushCard + quick + sup + hospHtml + rosHtml;
 }
 function annCard(a){
@@ -1820,6 +1843,10 @@ function annCard(a){
     ${a.body?`<p>${esc(a.body).replace(/\n/g,"<br>")}</p>`:""}
     <div class="ann-f"><span>${esc(a.by||"")} · ${esc(ago(a.at))}</span>
     ${teamLead()?`<span><button class="linkbtn" data-tact="ann-pin" data-id="${esc(a.id)}" data-pin="${a.pinned?"0":"1"}">${a.pinned?"Unpin":"Pin"}</button> <button class="linkbtn danger" data-tact="ann-del" data-id="${esc(a.id)}">Remove</button></span>`:""}</div></article>`;
+}
+function adminEntryCard(){
+  const u = teamUser(); if (!u || !u.is_admin || u.role==="admin") return "";
+  return `<section class="card admin-entry"><div class="sec-h"><h2>🛡️ Admin area</h2></div><p class="muted">You are using WDS as staff, so you can edit only the hospitals you handle. Open the Admin area for full control of every hospital, people, rosters and prices.</p><div class="btnrow"><button class="btn primary" data-tact="admin-on">Open Admin area</button></div></section>`;
 }
 function supGrid(){
   const items = [["#team/hospitals","🏥","Hospitals"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
@@ -1871,7 +1898,7 @@ function tHospitals(z){
       ${(h.on_today||[]).length?`<span>🗓️ On today: ${esc(h.on_today.join(", "))}</span>`:""}
       ${h.low?`<span class="lowtxt">📦 ${h.low} low-stock item${h.low>1?"s":""}</span>`:""}
       ${h.handover?`<span>📝 ${esc(h.handover.by||"")}: “${esc(String(h.handover.body).slice(0,90))}”</span>`:""}</div>
-      <div class="btnrow">${teamLead()?`<button class="btn sm primary" data-tact="assign" data-id="${esc(h.id)}">Assign</button>`:""}
+      <div class="btnrow">${teamLead()?`<button class="btn sm primary" data-tact="assign" data-id="${esc(h.id)}">Assign</button><button class="btn sm" data-tact="hosp-rename" data-id="${esc(h.id)}">Rename</button>`:""}
       <a class="btn sm" href="#team/hospital/${encodeURIComponent(h.id)}">Handover notes</a>
       <button class="btn sm ghost" data-tact="open-site" data-id="${esc((h.sites||[])[0]||"")}">Open round</button></div></section>`;
   }).join("");
@@ -1885,7 +1912,7 @@ function tHospital(z){
   return `<section class="card"><h2>${esc(h.name)}</h2><p class="muted">👤 ${(h.people||[]).length ? esc(h.people.map(p => p.name).join(", ")) : "Unassigned"}</p>
     <div class="btnrow"><button class="btn sm primary" data-tact="open-site" data-id="${esc((h.sites||[])[0]||"")}">Open round</button>${teamLead()?`<button class="btn sm" data-tact="assign" data-id="${esc(h.id)}">Assign</button>`:""}</div></section>
     <section class="card"><h2>📝 Shift handover notes</h2>
-    <form class="compose" data-tform="handover" data-id="${esc(id)}"><textarea id="ho-body" rows="3" maxlength="2000" placeholder="What does the next person need to know? e.g. 4 West needs a recount, POW storeroom key with security." required></textarea>
+    ${canEditSite((h.sites||[])[0]) ? "" : `<p class="muted">👁 View only. You can read this hospital’s notes, but only the people who handle it can add one.</p>`}<form class="compose" data-tform="handover" data-id="${esc(id)}"${canEditSite((h.sites||[])[0]) ? "" : " hidden"}><textarea id="ho-body" rows="3" maxlength="2000" placeholder="What does the next person need to know? e.g. 4 West needs a recount, POW storeroom key with security." required></textarea>
     <button class="btn primary" type="submit">Add note</button></form>
     ${notes===undefined ? skel(3) : !notes.length ? `<p class="muted">No handover notes yet.</p>` : notes.map(n => `<div class="note"><div class="row">${avatar(n.by)}<div class="grow"><b>${esc(n.by||"")}</b><small class="muted"> · ${esc(ago(n.at))}</small><p>${esc(n.body).replace(/\n/g,"<br>")}</p></div></div></div>`).join("")}
     ${terr("ho:"+id)}</section>`;
@@ -2050,7 +2077,7 @@ function chatPaint(){
 }
 
 /* ---- Activity ---- */
-const ACT_LABEL = {login:"signed in", password_changed:"set a new password", user_created:"added a team member", user_updated:"updated a team member", password_reset:"reset a password",
+const ACT_LABEL = {hospital_renamed:"renamed a hospital", admin_mode_on:"opened the Admin area", admin_mode_off:"left the Admin area", login:"signed in", password_changed:"set a new password", user_created:"added a team member", user_updated:"updated a team member", password_reset:"reset a password",
   assigned:"changed who handles", assignment_changed:"changed hospitals for", roster_added:"added a shift", roster_changed:"changed a shift", roster_removed:"removed a shift", leave_requested:"requested leave",
   leave_approved:"approved leave", leave_declined:"declined leave", leave_cancelled:"cancelled leave", leave_recorded:"recorded leave", announcement_posted:"posted an announcement",
   announcement_removed:"removed an announcement", prices_changed:"changed prices", round_complete:"finished the round", low_stock:"flagged low stock", handover_note:"added a handover note"};
@@ -2083,8 +2110,8 @@ function tUsers(){
   const d = tget("users", "fr_users");
   if (d===undefined) return `<section class="card">${skel(5)}</section>` + terr("users");
   const hn = (id) => ((T.hospitals||[]).find(h => h.id===id)||{}).short || id;
-  return `<section class="card"><div class="sec-h"><h2>Team (${d.filter(x => x.active).length})</h2><button class="btn sm primary" data-tact="user-new">+ Add member</button></div>
-    <p class="muted">New members sign in with a temporary password and must choose their own the first time.${teamLead()?" Tap <b>Hospitals</b> to change which hospitals someone handles.":""}</p>
+  return `<section class="card"><div class="sec-h"><h2>Team (${d.filter(x => x.active).length})</h2>${teamAdmin()?`<button class="btn sm primary" data-tact="user-new">+ Add member</button>`:""}</div>
+    <p class="muted">New members sign in with a temporary password and must choose their own the first time.${teamAdmin()?" Tap <b>Hospitals</b> to change which hospitals someone handles, or <b>Manage</b> to edit a login.":teamLead()?" Tap <b>Hospitals</b> to change which hospitals someone handles, or <b>Manage</b> to rename a member or reset their temporary password. Adding or removing members and changing roles is the admin’s.":""}</p>
     ${d.map(x => `<div class="urow${x.active?"":" off"}">${avatar(x.display_name)}<div class="grow"><b>${esc(x.display_name)}</b> <span class="pill">${esc(ROLE_LABEL[x.role]||x.role)}</span>${x.active?"":` <span class="pill">Off</span>`}
       <small>@${esc(x.username)} · ${(x.hospitals||[]).length?esc(x.hospitals.map(hn).join(", ")):"no hospital"} · ${x.must_change?"hasn’t signed in yet":"last in "+esc(ago(x.last_login))}</small></div>
       <div class="ubtns">${teamLead()?`<button class="btn sm" data-tact="user-hosp" data-id="${esc(x.id)}" aria-label="Change hospitals for ${esc(x.display_name)}">Hospitals</button>`:""}<button class="btn sm ghost" data-tact="user-edit" data-id="${esc(x.id)}" aria-label="Manage ${esc(x.display_name)}">Manage</button></div></div>`).join("")}</section>`;
@@ -2103,8 +2130,8 @@ function tNotifications(){
 }
 function tAccount(){
   const u = teamUser();
-  return `<section class="card"><div class="row">${avatar(u.display_name)}<div class="grow"><h2>${esc(u.display_name)}</h2><div class="muted">@${esc(u.username)} · ${esc(ROLE_LABEL[u.role])}</div></div></div>
-    <div class="btnrow"><button class="btn" data-tact="pw-change">Change password</button><a class="btn" href="#team/notifications">Notifications</a><button class="btn ghost danger" data-tact="signout">Sign out</button></div></section>`;
+  return `<section class="card"><div class="row">${avatar(u.display_name)}<div class="grow"><h2>${esc(u.display_name)}</h2><div class="muted">@${esc(u.username)} · ${esc(roleLabel(u))}</div></div></div>
+    <div class="btnrow">${u.is_admin && u.role!=="admin" ? `<button class="btn primary" data-tact="admin-on">Open Admin area</button>` : ""}${u.role==="admin" ? `<button class="btn" data-tact="admin-off">Leave Admin area</button>` : ""}<button class="btn" data-tact="pw-change">Change password</button><a class="btn" href="#team/notifications">Notifications</a><button class="btn ghost danger" data-tact="signout">Sign out</button></div></section>`;
 }
 function tAlerts(){
   const d = tget("alerts", "fr_stock_alerts", null, 15000);
@@ -2205,6 +2232,26 @@ document.addEventListener("click", async (ev) => {
       await teamRefreshMe(); toast("Saved"); render({keepScroll:true});
     });
   }
+  if (a==="admin-on" || a==="admin-off"){
+    try{
+      const r = await rpc("fr_admin_mode", {p_on: a==="admin-on"});
+      T.user = r.user; T.sites = r.sites; T.edit_sites = r.edit_sites; T.edit_hosp = r.edit_hospitals; saveTeam(); TC = {}; ensureTeamSites();
+      toast(a==="admin-on" ? "Admin area open" : "Back in staff view");
+      location.hash = a==="admin-on" ? "#team/menu" : "#home"; render();
+    }catch(e){ toast(e.message); }
+    return;
+  }
+  if (a==="hosp-rename"){
+    if (!teamLead()) return toast("Only the supervisor or admin can rename a hospital");
+    let hosp; try{ hosp = (await needHosp()).find(h => h.id===b.dataset.id); }catch(e){ return toast(e.message); }
+    if (!hosp) return;
+    return sheet("Rename hospital", `<label class="gf"><span>Full name</span><input id="hr-n" value="${esc(hosp.name)}" maxlength="60" required></label>
+      <label class="gf"><span>Short name</span><input id="hr-s" value="${esc(hosp.short)}" maxlength="24" required></label>`, async (dlg) => {
+      const r = await rpc("fr_hospital_save", {p:{id:hosp.id, name:dlg.querySelector("#hr-n").value, short:dlg.querySelector("#hr-s").value}});
+      TC.hosp = {data:r, at:Date.now()}; tdrop("users", "act");
+      await teamRefreshMe().catch(()=>{}); toast("Saved"); render({keepScroll:true});
+    });
+  }
   if (a==="user-hosp"){
     let users, hosps;
     try{ users = await needUsers(); hosps = await needHosp(); }catch(e){ return toast(e.message); }
@@ -2242,6 +2289,7 @@ document.addEventListener("click", async (ev) => {
   }
   if (a==="leave-cancel"){ rpc("fr_leave_decide", {p_id:b.dataset.id, p_status:"cancelled"}).then(() => { tdrop("leave"); toast("Request cancelled"); render({keepScroll:true}); }).catch(e => toast(e.message)); return; }
   if (a==="user-new"){
+    if (!teamAdmin()) return toast("Only the admin can add team members");
     const pw = tempPassword();
     return sheet("Add team member", `<label class="gf"><span>Full name</span><input id="un-n" required placeholder="e.g. Prabin Subedi" autocomplete="off"></label>
       <label class="gf"><span>Username</span><input id="un-u" required autocapitalize="none" spellcheck="false" placeholder="e.g. prabin" autocomplete="off"></label>
@@ -2261,16 +2309,17 @@ document.addEventListener("click", async (ev) => {
     let users; try{ users = await needUsers(); }catch(e){ return toast(e.message); }
     const x = users.find(u => u.id===b.dataset.id); if (!x) return;
     const self = x.id===teamUser().id;
-    const canEdit = teamAdmin() || x.role==="member";
+    const canEdit = teamAdmin() || x.role==="member" || self;
     if (!canEdit) return toast("Only the admin can change a supervisor or admin");
     const dlg = sheet(x.display_name, `<label class="gf"><span>Name</span><input id="ue-n" value="${esc(x.display_name)}"></label>
       ${teamAdmin() && !self ? `<label class="gf"><span>Role</span><select id="ue-r">${["member","supervisor","admin"].map(r => `<option value="${r}"${x.role===r?" selected":""}>${ROLE_LABEL[r]}</option>`).join("")}</select></label>` : ""}
-      <div class="btnrow"><button type="button" class="btn" id="ue-pw">Reset password</button>${self?"":`<button type="button" class="btn ghost danger" id="ue-off">${x.active?"Switch off login":"Switch login back on"}</button>`}</div>`, async (dlg) => {
+      <div class="btnrow">${self && !teamAdmin() ? "" : `<button type="button" class="btn" id="ue-pw">Reset password</button>`}${self || !teamAdmin() ? "" : `<button type="button" class="btn ghost danger" id="ue-off">${x.active?"Switch off login":"Switch login back on"}</button>`}</div>`, async (dlg) => {
       const p = {id:x.id, display_name:dlg.querySelector("#ue-n").value};
       const r = dlg.querySelector("#ue-r"); if (r) p.role = r.value;
       await rpc("fr_user_save", {p}); tdrop("users"); toast("Saved"); render({keepScroll:true});
     });
-    dlg.querySelector("#ue-pw").onclick = async () => {
+    const pwb = dlg.querySelector("#ue-pw");
+    if (pwb) pwb.onclick = async () => {
       const pw = tempPassword();
       try{ await rpc("fr_user_save", {p:{id:x.id, temp_password:pw}}); dlg.close(); tdrop("users"); render({keepScroll:true}); setTimeout(() => showTempPw(x.display_name, x.username, pw), 50); }catch(e){ toast(e.message); }
     };
@@ -2350,6 +2399,50 @@ function teamMarkAnnRead(){
     const ids = ann.filter(a => !a.read).map(a => a.id); if (!ids.length) return;
     rpc("fr_announce_read", {p_ids:ids}).then(() => { ann.forEach(a => { if (ids.includes(a.id)) a.seenLocal = true; }); teamPollNotif(); }).catch(()=>{});
   }, 4000);
+}
+
+/* ---- Setup page in team mode: hospitals/sites are team-wide, so they are not edited from a phone's Setup ---- */
+function renderSetup(){
+  const html = renderSetupBase();
+  if (!(teamOn() && teamReady())) return html;
+  const box = document.createElement("div"); box.innerHTML = html;
+  const lead = teamLead();
+  box.querySelectorAll(".card").forEach(c => {
+    const h = (c.querySelector("h2")||{}).textContent||"";
+    if (h==="Sites"){
+      c.innerHTML = `<h2>Hospitals</h2><p class="muted">${lead ? "Hospitals are shared by the whole team. Rename them or change who handles each one from Team › Hospitals." : "You can view every hospital. You edit wards and fluids only for the hospitals you handle. Your supervisor sets which those are."}</p>${lead ? `<div class="btnrow"><a class="btn" href="#team/hospitals">Open Team › Hospitals</a></div>` : ""}`;
+    } else if (h==="Trial areas") c.remove();
+    else if (h==="Backup" && !lead) c.querySelectorAll('[data-act="import"],[data-act="import-history"]').forEach(x => x.remove());
+  });
+  return box.innerHTML;
+}
+
+/* ---- Mode banners and read-only view for hospitals you do not handle ---- */
+function teamApplyModes(){
+  const view = document.getElementById("view"); if (!view) return;
+  view.querySelectorAll(".ro-banner,.admin-banner").forEach(x => x.remove());
+  const ro = siteRO() && route.page!=="team" && route.page!=="home" && route.page!=="more" && route.page!=="sales" && route.page!=="prices" && route.page!=="report";
+  document.body.classList.toggle("site-ro", !!ro);
+  let top = "";
+  const u = teamUser();
+  if (teamOn() && teamReady() && u && u.role==="admin") top += `<div class="admin-banner" role="status"><b>🛡️ Admin area</b> · full control of every hospital <button class="btn sm" data-tact="admin-off">Back to staff view</button></div>`;
+  if (ro){
+    const mine = (T.hospitals||[]).filter(h => (h.sites||[]).some(x => canEditSite(x))).map(h => h.short);
+    const first = (T.edit_sites||[])[0];
+    const cur = (siteById(currentSiteId())||{}).name || "this hospital";
+    top += `<div class="ro-banner" role="status"><b>👁 View only · ${esc(cur)}</b> · you handle ${mine.length ? esc(mine.join(", ")) : "no hospital yet"}${first ? ` <button class="btn sm" data-act="set-site" data-id="${esc(first)}">Go to mine</button>` : ""}</div>`;
+    teamRoPass(view);
+  }
+  if (top) view.insertAdjacentHTML("afterbegin", top);
+  if (!teamRoObs){ teamRoObs = new MutationObserver(() => { if (document.body.classList.contains("site-ro") && siteRO()) teamRoPass(view); }); teamRoObs.observe(view, {childList:true, subtree:true}); }
+}
+let teamRoObs = null;
+function teamRoPass(view){
+  view.querySelectorAll("[data-act]:not(.ro-off)").forEach(el => {
+    if (RO_OK[el.dataset.act]) return;
+    el.setAttribute("aria-disabled", "true"); el.classList.add("ro-off");
+    if ("disabled" in el) el.disabled = true;
+  });
 }
 
 let route = {page:"round", wardId:null, day:null, week:null};
@@ -5998,6 +6091,8 @@ function currentSiteId(){
   const id = S.settings && S.settings.currentSiteId;
   const vis = visibleSites();
   if (id && vis.some(s => s.id===id)) return id;
+  const es = teamOn() && T.token ? teamEditSites() : null;
+  if (es && es.length){ const f = vis.find(s => es.includes(s.id)); if (f) return f.id; }
   if (vis.some(s => s.id===SITE_CH)) return SITE_CH;
   return (vis[0]&&vis[0].id) || (teamSites() ? "s-none" : SITE_POW);
 }
@@ -6629,6 +6724,7 @@ function renderInner(opts){
     setTimeout(pin, 50);
     setTimeout(pin, 200);
   }
+  try{ teamApplyModes(); }catch(e){}
   maybeNotify(z);
   pinBarHeight();
 }
@@ -6646,7 +6742,7 @@ function renderSiteToggle(){
   if (!sites || sites.length<2) return "";
   const cur = currentSiteId();
   return `<div class="sitetog" role="tablist" aria-label="Site">${sites.map(s =>
-    `<button type="button" role="tab" aria-selected="${s.id===cur?"true":"false"}" class="${s.id===cur?"on":""}" data-act="set-site" data-id="${esc(s.id)}">${esc(s.name)}</button>`
+    `<button type="button" role="tab" aria-selected="${s.id===cur?"true":"false"}" class="${s.id===cur?"on":""}" data-act="set-site" data-id="${esc(s.id)}">${esc(s.name)}${canEditSite(s.id) ? "" : " 👁"}</button>`
   ).join("")}</div>`;
 }
 
@@ -9542,7 +9638,7 @@ function renderReport(z){
   `;
 }
 
-function renderSetup(){
+function renderSetupBase(){
   const sid = currentSiteId();
   const site = siteById(sid);
   const wards = S.wards.filter(w => w.siteId===sid && !isRetiredWard(w)).sort((a,b)=>a.order-b.order);
@@ -10254,6 +10350,7 @@ document.addEventListener("click", (ev) => {
     }
   }
 
+  if (siteRO() && !RO_OK[act]){ toast("View only. You can change only the hospitals you handle."); return; }
   if (act==="back"){
     if (route.page==="round-ward") location.hash="round";
     else if (route.page==="history" && route.day) location.hash="history";
@@ -10757,6 +10854,7 @@ document.addEventListener("change", (ev) => {
   const t = ev.target;
   const act = t.dataset && t.dataset.act;
   if (!act) return;
+  if (siteRO() && !RO_OK[act]){ toast("View only. You can change only the hospitals you handle."); return; }
   const z = zonedNow();
   if (act==="delivery"){ ensureDraft(z).expectedDelivery = t.value; save(); }
   if (act==="ward-on"){
@@ -10799,6 +10897,7 @@ document.addEventListener("input", (ev) => {
   const t = ev.target;
   const act = t.dataset && t.dataset.act;
   if (!act) return;
+  if (siteRO() && !RO_OK[act]) return;
   if (act==="price-q"){
     priceQuery = t.value;
     const q = t.value.trim().toLowerCase();
