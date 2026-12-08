@@ -74,26 +74,6 @@
       "accent": "#22c55e"
     },
     {
-      "id": "unifile",
-      "name": "Unifile",
-      "description": "Convert and work with almost any file in the browser.",
-      "status": "Live",
-      "category": "Business",
-      "url": "https://autoprod-dev.github.io/unifile/?notrack=1",
-      "icon": "📁",
-      "accent": "#38bdf8"
-    },
-    {
-      "id": "snootfood",
-      "name": "Snootfood",
-      "description": "Snap a meal for a fancy menu, a chef roast, or dinner ideas from your fridge.",
-      "status": "Test",
-      "category": "Business",
-      "url": "https://autoprod-dev.github.io/snootfood-test/?notrack=1",
-      "icon": "🍜",
-      "accent": "#f59e0b"
-    },
-    {
       "id": "weightclass-admin",
       "name": "WeightClass Admin",
       "description": "Owner admin page: accounts, access, join dates and how each person signed up.",
@@ -171,16 +151,6 @@
       "status": "Test",
       "category": "Work & Kitchen",
       "url": "https://autoprod-dev.github.io/prepline-test/?notrack=1",
-      "icon": "🧪",
-      "accent": "#f59e0b"
-    },
-    {
-      "id": "unifile-test",
-      "name": "Unifile TEST",
-      "description": "Test copy of Unifile, including test payments.",
-      "status": "Test",
-      "category": "Business",
-      "url": "https://autoprod-dev.github.io/unifile-test/?notrack=1",
       "icon": "🧪",
       "accent": "#f59e0b"
     },
