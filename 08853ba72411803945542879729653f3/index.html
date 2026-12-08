@@ -5124,6 +5124,12 @@ function shareNow(){ return new Date().toISOString(); }
 function tsMs(s){ const n = Date.parse(s||""); return Number.isFinite(n) ? n : 0; }
 function tsNewer(a, b){ return tsMs(a) > tsMs(b); }
 
+function actorLabel(a){
+  const n = String(a==null ? "" : a).trim();
+  if (/^gerardo?$/i.test(n)) return "Gerard Payumo";
+  if (/^prabin$/i.test(n)) return "Prabin Subedi";
+  return n;
+}
 function staffName(){ if (teamOn() && T && T.user) return T.user.display_name; return String((S && S.settings && S.settings.staffName) || "").trim(); }
 function staffKind(name){
   const n = String(name==null ? staffName() : name).trim().toLowerCase();
@@ -7812,7 +7818,7 @@ function collectPushCloseouts(){
       deleted: false,
       updated_at: sh.closeoutAt[c.id],
       device_id: sh.deviceId,
-      actor: c.actor || staffName()||null
+      actor: actorLabel(c.actor) || staffName()||null
     });
   });
   return rows;
