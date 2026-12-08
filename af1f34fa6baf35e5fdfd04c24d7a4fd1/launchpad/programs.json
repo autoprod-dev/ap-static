@@ -11,7 +11,9 @@
       "category": "Business",
       "url": "https://www.weightclassonline.com.au?notrack=1",
       "icon": "💪",
-      "accent": "#f97316"
+      "accent": "#f97316",
+      "active": true,
+      "activeOrder": 2
     },
     {
       "id": "prepline-2027",
@@ -21,7 +23,9 @@
       "category": "Work & Kitchen",
       "url": "https://autoprod-dev.github.io/prepline-2027/?notrack=1",
       "icon": "✨",
-      "accent": "#34d399"
+      "accent": "#34d399",
+      "active": true,
+      "activeOrder": 4
     },
     {
       "id": "proximity",
@@ -41,7 +45,9 @@
       "category": "Work & Kitchen",
       "url": "https://autoprod-dev.github.io/ap-static/08853ba72411803945542879729653f3/?notrack=1",
       "icon": "📦",
-      "accent": "#6d28d9"
+      "accent": "#6d28d9",
+      "active": true,
+      "activeOrder": 3
     },
     {
       "id": "achiever",
@@ -51,7 +57,9 @@
       "category": "Tools",
       "url": "https://autoprod-dev.github.io/ap-static/f675da05bef009b5a500b5bcdbd7646e/?notrack=1",
       "icon": "🏆",
-      "accent": "#eab308"
+      "accent": "#eab308",
+      "active": true,
+      "activeOrder": 7
     },
     {
       "id": "dairy-stocktake",
@@ -61,7 +69,9 @@
       "category": "Work & Kitchen",
       "url": "https://autoprod-dev.github.io/ap-static/7cbc21c21d4ccb7798c5166c64d226de/?notrack=1",
       "icon": "🧊",
-      "accent": "#1d7fd1"
+      "accent": "#1d7fd1",
+      "active": true,
+      "activeOrder": 6
     },
     {
       "id": "prepline-team",
@@ -92,7 +102,10 @@
       "url": "https://autoprod-dev.github.io/ap-static/48177fca17fc416a66e56428bfe5d933/hub/?notrack=1",
       "iconSrc": "assets/hub-icon.png",
       "icon": "AH",
-      "accent": "#3b1fa8"
+      "accent": "#3b1fa8",
+      "added": "2026-12-04",
+      "active": true,
+      "activeOrder": 5
     },
     {
       "id": "meta-world",
@@ -102,7 +115,8 @@
       "url": "https://autoprod-dev.github.io/ap-static/48177fca17fc416a66e56428bfe5d933/meta-world/?notrack=1",
       "icon": "🌐",
       "accent": "#0f4a4f",
-      "description": "v0.1.0 Sims-style town of the businesses: WeightClass HQ, Prepline, Bypau and Autoprod Hub. Private and unlisted. Chat requests are saved to a local queue only; nothing is sent, posted or deployed."
+      "description": "v0.1.0 Sims-style town of the businesses: WeightClass HQ, Prepline, Bypau and Autoprod Hub. Private and unlisted. Chat requests are saved to a local queue only; nothing is sent, posted or deployed.",
+      "added": "2026-12-08"
     },
     {
       "id": "prepline",
@@ -133,7 +147,10 @@
       "iconSrc": "assets/pamilya-hub-icon.png",
       "icon": "🏠",
       "accent": "#124a50",
-      "description": "Family wall calendar, chores, meals and lists for the iPad. Calendars for each person, Google calendar sync, chores and stars, meals and shopping, lists, a photo slideshow, weather and countdowns."
+      "description": "Family wall calendar, chores, meals and lists for the iPad. Calendars for each person, Google calendar sync, chores and stars, meals and shopping, lists, a photo slideshow, weather and countdowns.",
+      "added": "2026-12-09",
+      "active": true,
+      "activeOrder": 1
     },
     {
       "id": "prepline-signups",
@@ -281,6 +298,7 @@
       "url": null,
       "icon": "📦",
       "accent": "#0f766e",
+      "added": "2026-12-03",
       "offlineLabel": "On computer G"
     },
     {
@@ -324,7 +342,24 @@
       "offlineLabel": "Needs a live link",
       "icon": "🎯",
       "accent": "#5aa7ff",
-      "description": "Needs a live link. A decision aid for open multis. It never places a bet."
+      "description": "Needs a live link. A decision aid for open multis. It never places a bet.",
+      "added": "2026-12-08"
+    },
+    {
+      "id": "paula-tracker",
+      "name": "Paula's Tracker",
+      "status": "Live",
+      "category": "Work & Kitchen",
+      "url": "https://paula-tracker.autoprod-help.workers.dev/?notrack=1",
+      "iconSrc": "assets/paula-tracker-icon.png",
+      "icon": "PT",
+      "accent": "#C25A2C",
+      "description": "Paula's personal tracker.",
+      "added": "2026-12-07",
+      "active": true,
+      "activeOrder": 8
     }
-  ]
+  ],
+  "pinSections": true,
+  "newDays": 14
 }
