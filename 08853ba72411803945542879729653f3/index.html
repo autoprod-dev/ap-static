@@ -807,13 +807,14 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .htile.st-behind{border-color:#f3c9a8;background:linear-gradient(90deg,var(--accent-s),#fff 60%)}
 .htile.st-done{border-color:#bfe8cc}
 .lowdot{font-style:normal;background:var(--accent-s);color:var(--accent);font-weight:800;border-radius:10px;padding:2px 8px;font-size:.78rem}
-.ring{--s:44px;position:relative;width:var(--s);height:var(--s);flex:0 0 var(--s);display:inline-grid;place-items:center}
-.ring svg{position:absolute;inset:0;width:100%;height:100%;display:block;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:4.5}
-.ring .rt{stroke:var(--p-s2)}
-.ring .rv{stroke:url(#wdsg);stroke:var(--p-m);stroke-linecap:round;transition:stroke-dashoffset .9s var(--ease)}
-.ring.full .rv{stroke:var(--ok)}
-.ring i{font-style:normal;font-size:.7rem;font-weight:800;color:var(--p-d)}
+/* v2.0.2: team hospital % rings renamed .ring -> .pring so they no longer shrink the Round page hero ring (was 96px, became 44px; "18/18 wards" overflowed). */
+.pring{--s:44px;position:relative;width:var(--s);height:var(--s);flex:0 0 var(--s);display:inline-grid;place-items:center}
+.pring svg{position:absolute;inset:0;width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.pring circle{fill:none;stroke-width:4.5}
+.pring .rt{stroke:var(--p-s2)}
+.pring .rv{stroke:url(#wdsg);stroke:var(--p-m);stroke-linecap:round;transition:stroke-dashoffset .9s var(--ease)}
+.pring.full .rv{stroke:var(--ok)}
+.pring i{font-style:normal;font-size:.7rem;font-weight:800;color:var(--p-d)}
 .statboard .sb-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px}
 .sb{border-radius:12px;padding:10px 4px;text-align:center;font-size:.72rem;font-weight:700;color:var(--muted);background:var(--p-s)}
 .sb b{display:block;font-size:1.4rem;color:var(--ink)}
@@ -966,7 +967,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.0.1";
+const VERSION = "2.0.2";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1598,7 +1599,7 @@ function initials(n){ return String(n||"?").split(/\s+/).filter(Boolean).slice(0
 function avatar(n){ let h = 0; String(n||"").split("").forEach(c => { h = (h*31 + c.charCodeAt(0)) % 360; }); return `<span class="av" style="--h:${200 + h%40}" aria-hidden="true">${esc(initials(n))}</span>`; }
 function ring(done, total, size){
   const pct = total ? Math.round(done/total*100) : 0, r = 16, c = 2*Math.PI*r;
-  return `<span class="ring${total && done>=total?" full":""}" style="--s:${size||44}px" role="img" aria-label="${done} of ${total} done"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" class="rt"/><circle cx="20" cy="20" r="${r}" class="rv" style="stroke-dasharray:${c};stroke-dashoffset:${c - c*pct/100}"/></svg><i>${total ? pct + "%" : "–"}</i></span>`;
+  return `<span class="pring${total && done>=total?" full":""}" style="--s:${size||44}px" role="img" aria-label="${done} of ${total} done"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" class="rt"/><circle cx="20" cy="20" r="${r}" class="rv" style="stroke-dasharray:${c};stroke-dashoffset:${c - c*pct/100}"/></svg><i>${total ? pct + "%" : "–"}</i></span>`;
 }
 
 /* ---- routes ---- */
