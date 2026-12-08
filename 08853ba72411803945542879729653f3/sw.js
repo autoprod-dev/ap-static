@@ -1,5 +1,5 @@
 /* WDS service worker — cache-first so the app works offline after the first visit, plus web push. */
-const VERSION = 'wds-v2.0.2';
+const VERSION = 'wds-v2.0.4';
 const PRECACHE = [
   './',
   './index.html',
@@ -73,5 +73,19 @@ self.addEventListener('notificationclick', (event) => {
       if ('focus' in c) { c.postMessage({ type: 'wds-open', url }); return c.focus(); }
     }
     return self.clients.openWindow(url);
+  })());
+});
+
+/* v2.0.4: if the browser replaces this phone's push subscription, subscribe again with the same key
+   and tell open WDS windows so they re-save it on the server. */
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const old = event.oldSubscription;
+      const key = old && old.options && old.options.applicationServerKey;
+      const sub = event.newSubscription || await self.registration.pushManager.subscribe(key ? { userVisibleOnly: true, applicationServerKey: key } : { userVisibleOnly: true });
+      const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      list.forEach((c) => c.postMessage({ type: 'wds-push-resub', sub: sub ? sub.toJSON() : null }));
+    } catch (e) {}
   })());
 });
