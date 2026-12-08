@@ -970,6 +970,8 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .admin-banner .btn{margin-left:auto}
 .ro-off{opacity:.45;pointer-events:none;filter:grayscale(.4)}
 .admin-entry{border:1px solid #c9d9ff;background:#f5f8ff}
+/* v2.1.2: the sync chip keeps one width so the header does not shift when its label changes */
+.appbar .syncchip{min-width:76px;text-align:center}
 
 </style>
 </head>
@@ -1367,7 +1369,7 @@ function teamApplyServerPrices(p){
     PRICES.updatedAt = new Date().toISOString();
     try{ localStorage.setItem(PRICE_STORE_KEY, JSON.stringify(PRICES)); }catch(e){}
   } finally { teamApplyingPrices = false; }
-  renderSoon();
+  renderSoon({bg:true});
 }
 function teamPushPrices(silent){
   if (!teamOn() || !teamReady() || !teamLead() || teamApplyingPrices) return;
@@ -1562,6 +1564,9 @@ async function teamPollNotif(){
   if (!teamReady()) return;
   try{
     const r = await rpc("fr_notifications");
+    const notifSig = JSON.stringify(r);
+    const notifSame = TC.notifSig === notifSig;
+    TC.notifSig = notifSig;
     TC.notif = {data:r, at:Date.now()};
     const newest = (r.items||[]).filter(n => !n.read && n.id > (T.seenNotif||0));
     if (newest.length && T.seenNotif){
@@ -1574,7 +1579,8 @@ async function teamPollNotif(){
     if (maxId > (T.seenNotif||0)) T.seenNotif = maxId;
     T.unread = r.unread; saveTeam();
     teamPaintBell();
-    if (route.page==="home" || (route.page==="team" && route.sub==="notifications")) renderSoon();
+    /* v2.1.2: only repaint when the notifications actually changed (it used to rebuild the page every 30 s) */
+    if (!notifSame && (route.page==="home" || (route.page==="team" && route.sub==="notifications"))) renderSoon({bg:true});
   }catch(e){}
 }
 function teamBellHtml(){
@@ -1627,7 +1633,7 @@ function teamSetPushState(s){
   try{ localStorage.setItem("wds-push-state", s); }catch(e){}
   if (s !== TC.pushState){
     TC.pushState = s;
-    if (route.page==="home" || (route.page==="team" && route.sub==="notifications")) renderSoon();
+    if (route.page==="home" || (route.page==="team" && route.sub==="notifications")) renderSoon({bg:true});
   }
 }
 let pushDeniedByPrompt = false;   /* requestPermission()/subscribe() said denied even if Notification.permission still reads default */
@@ -1757,8 +1763,18 @@ function tget(key, fn, args, maxAge){
   const fresh = c && (Date.now() - c.at) < (maxAge==null ? 20000 : maxAge);
   if (!fresh && !(c && c.loading)){
     TC[key] = Object.assign({}, c||{}, {loading:true, at:(c&&c.at)||0});
-    rpc(fn, args).then(d => { TC[key] = {data:d, at:Date.now()}; if (route.page==="home"||route.page==="team") renderSoon(); })
-      .catch(e => { TC[key] = Object.assign({}, TC[key], {loading:false, error:e.message, at:Date.now()}); if (route.page==="home"||route.page==="team") renderSoon(); });
+    /* v2.1.2: a refresh that brings back the same data only renews the timestamp. It no longer rebuilds the whole page
+       (five of these used to fire together every 20 s on Home, which made the screen flicker and jump). */
+    rpc(fn, args).then(d => {
+      const prev = c && c.data;
+      const same = prev!==undefined && JSON.stringify(prev)===JSON.stringify(d);
+      TC[key] = {data: same ? prev : d, at:Date.now()};
+      if (!same && (route.page==="home"||route.page==="team")) renderSoon({bg:true});
+    }).catch(e => {
+      const hadErr = c && c.error===e.message;
+      TC[key] = Object.assign({}, TC[key], {loading:false, error:e.message, at:Date.now()});
+      if (!hadErr && (route.page==="home"||route.page==="team")) renderSoon({bg:true});
+    });
   }
   return c && c.data!==undefined ? c.data : undefined;
 }
@@ -5115,7 +5131,20 @@ function staffKind(name){
   if (n==="gerardo" || n==="gerard") return "gerardo";
   return "guest";
 }
+function liveOthers(siteId){
+  const me = T && T.user && T.user.id;
+  const hs = (T.hospitals||[]).filter(h => (h.sites||[]).includes(siteId));
+  if (hs.some(h => (h.people||[]).some(p => p.id===me))) return [];
+  const out = [];
+  hs.forEach(h => (h.people||[]).forEach(p => { const n = String(p.name||"").split(" ")[0]; if (n && !out.includes(n)) out.push(n); }));
+  return out;
+}
+function liveWarnText(siteId){
+  const o = liveOthers(siteId);
+  return "This changes the live records " + (o.length>1 ? o.slice(0,-1).join(", ") + " and " + o[o.length-1] : o[0]) + (o.length>1 ? " see" : " sees") + ". Continue?";
+}
 function needsShareConfirm(siteId){
+  if (teamOn() && T && T.user) return liveOthers(siteId).length>0;
   const k = staffKind();
   if (k==="prabin" && siteId===SITE_POW) return false;
   if (k==="gerardo" && siteId===SITE_CH) return false;
@@ -5136,7 +5165,7 @@ function confirmLiveChange(siteId){
     return false;
   }
   if (!needsShareConfirm(siteId)) return true;
-  return window.confirm(LIVE_WARN);
+  return window.confirm(teamOn() && T && T.user ? liveWarnText(siteId) : LIVE_WARN);
 }
 function setStaffChoice(name){
   const v = STAFF_CHOICES.find(x => x.toLowerCase()===String(name||"").trim().toLowerCase());
@@ -5439,6 +5468,8 @@ function renderSyncChip(){
   const el = document.getElementById("syncchip");
   if (!el) return;
   const [cls, lab] = syncChipLabel();
+  if (el.textContent===lab && el.className==="syncchip " + cls) return;
+  const ab = document.getElementById("appbar"); if (ab) ab.__h = null;
   el.className = "syncchip " + cls;
   el.textContent = lab;
   el.setAttribute("aria-label", lab);
@@ -5997,6 +6028,7 @@ async function sharePush(){
   await shareUpsertOptional(SHARE_TABLE.codeUse, "site_id,code_id", collectPushCodeUse());
 }
 
+let lastShareSave = 0;
 async function shareSync(){
   if (e2eMode()) return;
   if (teamOn() && !teamReady()) return;
@@ -6006,7 +6038,7 @@ async function shareSync(){
     return;
   }
   shareBusy = true;
-  setShareStatus("syncing");
+  if (ensureShare().status!=="synced") setShareStatus("syncing");
   try{
     const changed = await sharePull();
     if (!viewOnlyMode()) await sharePush();
@@ -6015,11 +6047,11 @@ async function shareSync(){
     if (teamOn()) teamSyncDone();
     sh.lastError = "";
     setShareStatus("synced");
-    save();
+    if (changed || Date.now() - lastShareSave > 15000){ lastShareSave = Date.now(); save(); }
     if (changed){
       const ae = document.activeElement;
       const typing = ae && (ae.tagName==="INPUT" || ae.tagName==="TEXTAREA" || ae.tagName==="SELECT");
-      if (!typing) renderStay();
+      if (!typing) renderSoon({bg:true});
     }
   }catch(e){
     const sh = ensureShare();
@@ -6659,10 +6691,15 @@ function render(opts){
    still running throws in Chrome ("Failed to set the 'innerHTML' property on
    'Element' … blur event handler") and drops the tap that moved focus.
    Wait until the blur/click turn has finished, then paint. */
-function renderSoon(){
+let lastUserAct = 0;
+["touchstart","touchmove","wheel","pointerdown","keydown"].forEach(ev => window.addEventListener(ev, () => { lastUserAct = Date.now(); }, {passive:true, capture:true}));
+window.addEventListener("scroll", () => { lastUserAct = Date.now(); }, {passive:true});
+function renderSoon(o){
+  const bg = !!(o && o.bg);
   clearTimeout(renderTimer);
-  renderTimer = setTimeout(() => {
+  renderTimer = setTimeout(function tick(){
     renderTimer = 0;
+    if (bg && Date.now() - lastUserAct < 700){ renderTimer = setTimeout(tick, 400); return; }
     const ae = document.activeElement;
     const typing = ae && (ae.tagName==="INPUT" || ae.tagName==="TEXTAREA" || ae.tagName==="SELECT");
     const token = typing ? {
@@ -6674,7 +6711,7 @@ function renderSoon(){
       end: typeof ae.selectionEnd==="number" ? ae.selectionEnd : null
     } : null;
     keepScroll = true;
-    render({keepScroll:true});
+    render({keepScroll:true, bg});
     if (!token) return;
     let next = token.id ? document.getElementById(token.id) : null;
     if (!next && token.act){
@@ -6722,28 +6759,34 @@ function renderInner(opts){
   }
   const barEl = document.getElementById("appbar");
   if (barEl) document.documentElement.style.setProperty("--bar-h", barEl.offsetHeight + "px");
+let vhtml = "", postPaint = null;
   const workPage = ["round","round-ward","trolleys","stock","order","quickload","spotcheck"].includes(page);
-  if (teamOn() && teamReady() && !teamLead() && workPage && !visibleSites().length) view.innerHTML = noHospitalCard();
-  else if (page==="home" || page==="team"){ view.innerHTML = renderTeam(z); if (page==="home") teamMarkAnnRead(); }
-  else if (page==="round") view.innerHTML = renderRoundList(z);
-  else if (page==="round-ward") view.innerHTML = renderRoundWard(z);
-  else if (page==="trolleys") view.innerHTML = renderTrolleys(z);
-  else if (page==="stock"){ view.innerHTML = renderStock(); syncStockGroups(); }
-  else if (page==="order") view.innerHTML = renderOrder(z);
-  else if (page==="history" || page==="more") view.innerHTML = renderMore(z);
-  else if (page==="report") view.innerHTML = renderReport(z);
-  else if (page==="setup") view.innerHTML = renderSetup();
-  else if (page==="closeouts") view.innerHTML = renderCloseoutHistory(z);
-  else if (page==="spotcheck") view.innerHTML = renderSpotCheck(z);
-  else if (page==="sales") view.innerHTML = renderSales(z);
-  else if (page==="prices") view.innerHTML = renderPrices();
-  else if (page==="quickload") view.innerHTML = renderQuickLoad(z);
-  else view.innerHTML = renderRoundList(z);
+  if (teamOn() && teamReady() && !teamLead() && workPage && !visibleSites().length) vhtml = noHospitalCard();
+  else if (page==="home" || page==="team"){ vhtml = renderTeam(z); if (page==="home") teamMarkAnnRead(); }
+  else if (page==="round") vhtml = renderRoundList(z);
+  else if (page==="round-ward") vhtml = renderRoundWard(z);
+  else if (page==="trolleys") vhtml = renderTrolleys(z);
+  else if (page==="stock"){ vhtml = renderStock(); postPaint = syncStockGroups; }
+  else if (page==="order") vhtml = renderOrder(z);
+  else if (page==="history" || page==="more") vhtml = renderMore(z);
+  else if (page==="report") vhtml = renderReport(z);
+  else if (page==="setup") vhtml = renderSetup();
+  else if (page==="closeouts") vhtml = renderCloseoutHistory(z);
+  else if (page==="spotcheck") vhtml = renderSpotCheck(z);
+  else if (page==="sales") vhtml = renderSales(z);
+  else if (page==="prices") vhtml = renderPrices();
+  else if (page==="quickload") vhtml = renderQuickLoad(z);
+  else vhtml = renderRoundList(z);
+  const modeSig = String(siteRO()) + "|" + JSON.stringify(teamUser()||null) + "|" + JSON.stringify(T.edit_sites||null) + "|" + currentSiteId();
+  const unchanged = !!(opts && opts.bg) && view.__h===vhtml && view.__sig===modeSig && view.__pg===location.hash && view.__first===view.firstElementChild && view.__n===view.childNodes.length;
+  if (!unchanged){ view.innerHTML = vhtml; if (postPaint) postPaint(); }
   const navPage = (page==="team") ? (route.sub==="chat"||route.sub==="notifications"||route.sub==="account"||route.sub==="leave"||route.sub==="roster"||route.sub==="alerts"||route.sub==="hospital" ? "home" : "home") : (page==="round-ward") ? "round" : (page==="quickload") ? "trolleys" : (page==="history"||page==="setup"||page==="report"||page==="closeouts"||page==="spotcheck"||page==="sales"||page==="prices") ? (page==="sales" ? "trolleys" : "more") : page;
   document.querySelectorAll("nav.tabbar a").forEach(a => a.classList.toggle("on", a.dataset.nav===navPage));
   const pin = () => window.scrollTo(0, y);
-  pin();
-  requestAnimationFrame(pin);
+  if (!unchanged){
+    if (opts && opts.bg){ if (Math.round(window.scrollY)!==Math.round(y)) pin(); }
+    else { pin(); requestAnimationFrame(pin); }
+  }
   const bar2 = document.getElementById("appbar");
   if (bar2) document.documentElement.style.setProperty("--bar-h", bar2.offsetHeight + "px");
   if (resumeScroll!=null){
@@ -6751,7 +6794,10 @@ function renderInner(opts){
     setTimeout(pin, 50);
     setTimeout(pin, 200);
   }
-  try{ teamApplyModes(); }catch(e){}
+  if (!unchanged){
+    try{ teamApplyModes(); }catch(e){}
+    view.__h = vhtml; view.__sig = modeSig; view.__pg = location.hash; view.__first = view.firstElementChild; view.__n = view.childNodes.length;
+  }
   maybeNotify(z);
   pinBarHeight();
 }
@@ -6773,6 +6819,10 @@ function renderSiteToggle(){
   ).join("")}</div>`;
 }
 
+function setHtmlIfChanged(el, html){
+  if (el.__h===html && el.__first===el.firstElementChild && el.__n===el.childNodes.length) return;
+  el.innerHTML = html; el.__h = html; el.__first = el.firstElementChild; el.__n = el.childNodes.length;
+}
 function renderBar(z){
   const bar = document.getElementById("appbar");
   const back = !viewOnlyMode() && (route.page==="team" || route.page==="round-ward" || route.page==="setup" || route.page==="history" || route.page==="report" || route.page==="closeouts" || route.page==="spotcheck" || route.page==="sales" || route.page==="quickload" || route.page==="prices");
@@ -6811,23 +6861,24 @@ function renderBar(z){
   const gchips = `<button type="button" class="gchip snd" data-act="sound" aria-pressed="${G.sound?"true":"false"}" aria-label="${G.sound?"Sound and vibration on, tap to mute":"Muted, tap for sound and vibration"}">${G.sound?"🔊":"🔇"}</button>`;
   const siteTog = (route.page==="report" || route.page==="home" || route.page==="team") ? "" : renderSiteToggle();
   document.title = APP_NAME;
-  bar.innerHTML =
+  const barHtml =
     (back ? `<button class="back" data-act="back" aria-label="Back">‹</button>` : "") +
     `<div class="grow"><h1>${esc(title)}</h1><p class="sub">${esc(sub)}</p></div>${extra}<div class="bar-tools">${syncChipHtml()}${teamBellHtml()}${gchips}</div>` +
     siteTog;
+  setHtmlIfChanged(bar, barHtml);
 }
 
 function renderBanners(z){
   const el = document.getElementById("banners");
-  if (route.page==="report" || route.page==="history" || route.page==="setup" || route.page==="team" || (route.page==="home" && (teamLead() || !visibleSites().length))){ el.innerHTML=""; return; }
-  if (!isOrderDay(z) || orderSentOn(z.iso)){ el.innerHTML=""; return; }
+  if (route.page==="report" || route.page==="history" || route.page==="setup" || route.page==="team" || (route.page==="home" && (teamLead() || !visibleSites().length))){ setHtmlIfChanged(el, ""); return; }
+  if (!isOrderDay(z) || orderSentOn(z.iso)){ setHtmlIfChanged(el, ""); return; }
   const hour = S.settings.orderHour||11;
   const name = (S.settings.partnerName || "").trim();
   const send = name ? "Send " + esc(name) + " the restock list" : "Send the restock list";
   if (beforeCutoff(z)){
-    el.innerHTML = `<div class="banner" role="status"><b>Order day</b>${send} before ${hour}:00.</div>`;
+    setHtmlIfChanged(el, `<div class="banner" role="status"><b>Order day</b>${send} before ${hour}:00.</div>`);
   } else {
-    el.innerHTML = `<div class="banner late" role="status"><b>Order may be late</b>Today’s list has not been marked as sent yet.</div>`;
+    setHtmlIfChanged(el, `<div class="banner late" role="status"><b>Order may be late</b>Today’s list has not been marked as sent yet.</div>`);
   }
 }
 
@@ -11140,7 +11191,7 @@ window.addEventListener("hashchange", () => {
     save();
   }
 });
-window.addEventListener("pageshow", render);
+window.addEventListener("pageshow", (e) => { if (e && e.persisted) renderStay(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState==="hidden") flushSave(); });
 window.addEventListener("pagehide", flushSave);
 let scrollSaveTimer = 0;
@@ -11149,7 +11200,7 @@ window.addEventListener("scroll", () => {
   S.settings.lastScroll = window.scrollY || document.documentElement.scrollTop || 0;
   S.settings.lastHash = (location.hash||"").replace(/^#/, "") || "round";
   clearTimeout(scrollSaveTimer);
-  scrollSaveTimer = setTimeout(() => { if (S) save(); }, 200);
+  scrollSaveTimer = setTimeout(() => { if (S) save(); }, 900);
 }, {passive:true});
 
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
