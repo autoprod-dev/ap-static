@@ -147,10 +147,11 @@
       "iconSrc": "assets/pamilya-hub-icon.png",
       "icon": "🏠",
       "accent": "#124a50",
-      "description": "Family wall calendar, chores, meals and lists for the iPad. Calendars for each person, Google calendar sync, chores and stars, meals and shopping, lists, a photo slideshow, weather and countdowns.",
+      "description": "Family hub, now syncs across all devices (v1.5.0). Chores, meals, events, lists, notes, rewards and Watch videos are shared between the kitchen iPad and every phone: a change on one shows on the others in about a second, and edits made offline are sent when the device is back online. Reminders now come from the shared hub, so a chore added on one phone reminds every device. Three Google calendars sync automatically (two people plus a green Family calendar). Also chores and stars, meals and shopping, photo slideshow, weather, countdowns and push notifications. Photos and screen settings stay on each device.",
       "added": "2026-12-09",
       "active": true,
-      "activeOrder": 1
+      "activeOrder": 1,
+      "version": "1.5.0"
     },
     {
       "id": "prepline-signups",
