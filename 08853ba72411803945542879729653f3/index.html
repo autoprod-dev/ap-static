@@ -894,6 +894,8 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .urow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .urow small{display:block;color:var(--muted);font-size:.8rem}
 .urow.off{opacity:.55}
+.urow .ubtns{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.urow .ubtns .btn{white-space:nowrap}
 .nrow{display:flex;gap:10px;align-items:flex-start;padding:12px 6px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);border-radius:10px;transition:transform .15s}
 .nrow.unread{background:var(--p-s)}
 .nrow small{display:block;color:var(--muted);font-size:.84rem}
@@ -923,6 +925,11 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
 @media (max-width:360px){ .sgrid{grid-template-columns:repeat(3,1fr)} .kpis{grid-template-columns:1fr 1fr} }
+.picklist .hpick{align-items:flex-start;padding:10px 12px}
+.picklist .hpick input{margin-top:2px;flex:0 0 auto}
+.picklist .hpick .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.picklist .hpick b{font-weight:700;line-height:1.25}
+.picklist .hpick small{font-weight:500}
 
 </style>
 </head>
@@ -959,7 +966,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.0.0";
+const VERSION = "2.0.1";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1907,13 +1914,19 @@ function chatPaint(){
 
 /* ---- Activity ---- */
 const ACT_LABEL = {login:"signed in", password_changed:"set a new password", user_created:"added a team member", user_updated:"updated a team member", password_reset:"reset a password",
-  assigned:"changed who handles", roster_added:"added a shift", roster_changed:"changed a shift", roster_removed:"removed a shift", leave_requested:"requested leave",
+  assigned:"changed who handles", assignment_changed:"changed hospitals for", roster_added:"added a shift", roster_changed:"changed a shift", roster_removed:"removed a shift", leave_requested:"requested leave",
   leave_approved:"approved leave", leave_declined:"declined leave", leave_cancelled:"cancelled leave", leave_recorded:"recorded leave", announcement_posted:"posted an announcement",
   announcement_removed:"removed an announcement", prices_changed:"changed prices", round_complete:"finished the round", low_stock:"flagged low stock", handover_note:"added a handover note"};
 function actDetail(a){
   const d = a.detail||{};
   if (a.action==="prices_changed") return (d.changes||[]).slice(0,4).map(c => c.key+": "+(c.from!=null?aud(c.from):"none")+" → "+(c.to!=null?aud(c.to):"none")).join(", ");
   if (a.action==="assigned") return (d.people||[]).join(", ") || "nobody";
+  if (a.action==="assignment_changed"){
+    const bits = [];
+    if ((d.added||[]).length) bits.push("added " + d.added.join(", "));
+    if ((d.removed||[]).length) bits.push("removed " + d.removed.join(", "));
+    return (d.person||"") + (bits.length ? " · " + bits.join(" · ") : "");
+  }
   if (a.action==="low_stock") return (d.items||[]).map(i => i.code).join(", ");
   if (d.user || d.who) return (d.user||d.who) + (d.start ? " · " + rangeTxt(d.start, d.end||d.start) : d.day ? " · " + tDmy(d.day) : "") + (d.role ? " · " + (ROLE_LABEL[d.role]||d.role) : "");
   if (d.title) return "“" + d.title + "”";
@@ -1924,7 +1937,7 @@ function actDetail(a){
 function tActivity(){
   const d = tget("act", "fr_activity", null, 15000);
   if (d===undefined) return `<section class="card">${skel(8)}</section>` + terr("act");
-  return `<section class="card"><p class="muted">Who changed what, newest first. Only Ryan and the admin can see this.</p>${d.filter(a => a.action!=="login").map(a => `<div class="act"><span class="adot a-${esc(a.action.split("_")[0])}"></span><div class="grow"><b>${esc(a.who||"System")}</b> ${esc(ACT_LABEL[a.action]||a.action.replace(/_/g," "))}${a.hospital?" · <b>"+esc(a.hospital)+"</b>":""}
+  return `<section class="card"><p class="muted">Who changed what, newest first. Only Ryan and the admin can see this.</p>${d.filter(a => a.action!=="login").map(a => `<div class="act"><span class="adot a-${esc(a.action.split("_")[0])}"></span><div class="grow"><b>${esc(a.who||(a.action==="assignment_changed"?"Set up in database":"System"))}</b> ${esc(ACT_LABEL[a.action]||a.action.replace(/_/g," "))}${a.hospital && a.action!=="assignment_changed"?" · <b>"+esc(a.hospital)+"</b>":""}
     <small>${esc(actDetail(a))}</small></div><time>${esc(ago(a.at))}</time></div>`).join("") || `<p class="muted">Nothing yet.</p>`}</section>`;
 }
 
@@ -1934,10 +1947,10 @@ function tUsers(){
   if (d===undefined) return `<section class="card">${skel(5)}</section>` + terr("users");
   const hn = (id) => ((T.hospitals||[]).find(h => h.id===id)||{}).short || id;
   return `<section class="card"><div class="sec-h"><h2>Team (${d.filter(x => x.active).length})</h2><button class="btn sm primary" data-tact="user-new">+ Add member</button></div>
-    <p class="muted">New members sign in with a temporary password and must choose their own the first time.</p>
+    <p class="muted">New members sign in with a temporary password and must choose their own the first time.${teamLead()?" Tap <b>Hospitals</b> to change which hospitals someone handles.":""}</p>
     ${d.map(x => `<div class="urow${x.active?"":" off"}">${avatar(x.display_name)}<div class="grow"><b>${esc(x.display_name)}</b> <span class="pill">${esc(ROLE_LABEL[x.role]||x.role)}</span>${x.active?"":` <span class="pill">Off</span>`}
       <small>@${esc(x.username)} · ${(x.hospitals||[]).length?esc(x.hospitals.map(hn).join(", ")):"no hospital"} · ${x.must_change?"hasn’t signed in yet":"last in "+esc(ago(x.last_login))}</small></div>
-      <button class="btn sm ghost" data-tact="user-edit" data-id="${esc(x.id)}" aria-label="Manage ${esc(x.display_name)}">Manage</button></div>`).join("")}</section>`;
+      <div class="ubtns">${teamLead()?`<button class="btn sm" data-tact="user-hosp" data-id="${esc(x.id)}" aria-label="Change hospitals for ${esc(x.display_name)}">Hospitals</button>`:""}<button class="btn sm ghost" data-tact="user-edit" data-id="${esc(x.id)}" aria-label="Manage ${esc(x.display_name)}">Manage</button></div></div>`).join("")}</section>`;
 }
 
 /* ---- Notifications, account, alerts ---- */
@@ -2055,6 +2068,19 @@ document.addEventListener("click", async (ev) => {
       TC.hosp = {data:r, at:Date.now()}; tdrop("users");
       await teamRefreshMe(); toast("Saved"); render({keepScroll:true});
     });
+  }
+  if (a==="user-hosp"){
+    let users, hosps;
+    try{ users = await needUsers(); hosps = await needHosp(); }catch(e){ return toast(e.message); }
+    const x = users.find(u => u.id===b.dataset.id); if (!x) return;
+    const on = new Set(x.hospitals||[]);
+    return sheet("Hospitals for " + x.display_name, `<div class="picklist">${hosps.map(h => `<label class="chk big hpick"><input type="checkbox" value="${esc(h.id)}"${on.has(h.id)?" checked":""}><span class="grow"><b>${esc(h.name)}</b>${(h.people||[]).length?`<small class="muted">${esc(h.people.map(p => p.name).join(", "))}</small>`:`<small class="muted">Nobody yet</small>`}</span></label>`).join("")}</div><p class="muted">Untick to remove a hospital. They are notified, and the change is recorded in the Activity log.</p>`, async (dlg) => {
+      const ids = [...dlg.querySelectorAll(".picklist input:checked")].map(i => i.value);
+      const r = await rpc("fr_set_user_hospitals", {p_user:x.id, p_hospitals:ids});
+      if (Array.isArray(r)) TC.users = {data:r, at:Date.now()}; else tdrop("users");
+      tdrop("hosp", "act");
+      await teamRefreshMe().catch(()=>{}); toast("Hospitals saved for " + x.display_name); render({keepScroll:true});
+    }, "Save hospitals");
   }
   if (a==="shift-new" || a==="shift-edit"){
     const cur = a==="shift-edit" ? ((TC["ros:"+rosterWeek]||{}).data||{shifts:[]}).shifts.find(s => s.id===b.dataset.id) : {day:b.dataset.day, start:"08:00", end:"14:00"};
