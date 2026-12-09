@@ -973,6 +973,32 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 /* v2.1.2: the sync chip keeps one width so the header does not shift when its label changes */
 .appbar .syncchip{min-width:76px;text-align:center}
 
+/* v2.2.0 staff activity (owners only) */
+.own-head .own-sum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pill.ok{background:var(--ok-s);color:var(--ok)}
+.pill.bad{background:var(--red-s);color:var(--red)}
+.own-alert{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--red-s);color:var(--red);font-size:.9rem;border:1px solid #f5c2c2}
+.orow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.orow:first-of-type{border-top:0}
+.orow small{display:block;color:var(--muted);font-size:.8rem}
+.orow .oright{text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.orow.st-late{background:linear-gradient(90deg,var(--red-s),transparent 70%);margin:0 -14px;padding-left:14px;padding-right:14px}
+.pill.os-late{background:var(--red);color:#fff}
+.pill.os-working,.pill.os-elsewhere{background:var(--ok-s);color:var(--ok)}
+.pill.os-waiting,.pill.os-leave{background:#f1f3f8;color:var(--muted)}
+.own-empty{margin:4px 2px 12px}
+.own-tile{grid-column:1/-1}
+
+/* v2.2.0 expensive-item warning */
+#expdlg{border-top:5px solid var(--red)}
+.exp-sheet h2{font-size:1.1rem;line-height:1.25}
+.exp-list{margin:8px 0}
+.exp-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:.92rem}
+.exp-row:first-child{border-top:0}
+.exp-row small{display:block;color:var(--muted);font-size:.8rem}
+.exp-amt{text-align:right;white-space:nowrap}
+.exp-names{font-size:.82rem;color:var(--ink);line-height:1.5;margin:6px 0 0}
+
 </style>
 </head>
 <body>
@@ -1008,7 +1034,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.1.2";
+const VERSION = "2.2.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1298,6 +1324,8 @@ function teamUser(){ return (T && T.user) || null; }
 function teamRole(){ const u = teamUser(); return u ? u.role : null; }
 function teamLead(){ const r = teamRole(); return r==="admin" || r==="supervisor"; }
 function teamAdmin(){ return teamRole()==="admin"; }
+/* v2.2.0: Staff activity is for the two owners only (Gerard and Ryan). The server checks users.is_owner on every call; this only decides what to show. */
+function teamOwner(){ const u = teamUser(); return !!(teamOn() && u && u.is_owner===true); }
 /* Read is team-wide (every hospital's records); write is only for hospitals you handle. Supervisor and admin mode edit everywhere. */
 function teamEditSites(){
   if (!teamOn() || !T.token || teamLead()) return null;            /* null = every hospital */
@@ -1344,6 +1372,7 @@ async function teamSyncPull(){
       if (Array.isArray(res.edit_sites) && JSON.stringify(res.edit_sites)!==JSON.stringify(T.edit_sites||[])){ T.edit_sites = res.edit_sites; saveTeam(); }
       if (Array.isArray(res.sites) && JSON.stringify(res.sites)!==JSON.stringify(T.sites||[])){ T.sites = res.sites; saveTeam(); ensureTeamSites(); }
       teamApplyServerPrices(res.prices);
+      if (res.expensive_at!=null && Number(res.expensive_at)!==T.expensiveAt){ T.expensiveAt = Number(res.expensive_at); saveTeam(); }
       return res;
     });
   }
@@ -1807,7 +1836,7 @@ function teamParse(parts){
   return {page:"team", sub:parts[1]||"menu", arg:parts.slice(2).map(decodeURIComponent).join("/")||null, wardId:null, day:null, week:null};
 }
 const TEAM_TITLES = {menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
-  leave:"Leave", chat:"Team chat", activity:"Activity log", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock"};
+  leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock"};
 function teamTitle(){
   if (route.page==="home") return APP_NAME;
   if (route.sub==="leave" && teamLead()) return "Leave requests";
@@ -1825,9 +1854,10 @@ function renderTeam(z){
   if (!teamReady()) return skel(4);
   const s = route.page==="home" ? "home" : route.sub;
   const leadOnly = {menu:1, activity:1, users:1};
+  if (s==="ownact" && !teamOwner()) return '<div class="card"><h2>Not available</h2><p class="muted">This page isn\u2019t available on your login.</p><a class="btn primary" href="#home">Go Home</a></div>';
   if (leadOnly[s] && !teamLead()) return `<div class="card"><h2>Supervisor only</h2><p class="muted">This page is for Ryan and the admin.</p><a class="btn primary" href="#home">Go Home</a></div>`;
   const fns = {home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
-    chat:tChat, activity:tActivity, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements};
+    chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements};
   const f = fns[s] || tHome;
   return `<div class="tpage tp-${esc(s)}">` + f(z) + `</div>` + (s==="chat" && route.arg ? "" : brandFoot());
 }
@@ -1877,7 +1907,7 @@ function tHome(z){
   teamRefreshPushState();
   const pushCard = pushCardHtml();
   return `<section class="whero"><p class="hero-k">${esc(greet)},</p><h2 class="hero-n">${esc(teamFirst(u.display_name))}</h2><p class="hero-s">${esc(roleLabel(u))}${mine.length && !teamLead() ? " · " + esc(mine.map(h => h.short).join(", ")) : ""}</p></section>`
-    + board + pushCard + quick + sup + hospHtml + rosHtml;
+    + board + pushCard + ownActCard() + quick + sup + hospHtml + rosHtml;
 }
 function annCard(a){
   return `<article class="ann${a.read?"":" unread"}${a.pinned?" pinned":""}" data-ann="${esc(a.id)}">
@@ -2147,6 +2177,100 @@ function tActivity(){
     <small>${esc(actDetail(a))}</small></div><time>${esc(ago(a.at))}</time></div>`).join("") || `<p class="muted">Nothing yet.</p>`}</section>`;
 }
 
+/* ---- Staff activity (owners only, v2.2.0) ---- */
+function hm12(s){ if (!s) return ""; const p = String(s).split(":").map(Number); return (p[0]%12||12) + ":" + String(p[1]).padStart(2,"0") + (p[0]<12?"am":"pm"); }
+/* one answer per person across hospitals: working beats leave beats late */
+function ownSummary(d){
+  const best = {}; const rank = {working:4, elsewhere:4, leave:3, late:2, waiting:1};
+  (d.hospitals||[]).forEach(h => (h.people||[]).forEach(p => {
+    const st = p.state==="elsewhere" ? "working" : p.state;
+    const c = best[p.id];
+    if (!c || (rank[st]||0) > (rank[c.st]||0)) best[p.id] = {st, name:p.name};
+  }));
+  const all = Object.values(best);
+  const by = k => all.filter(x => x.st===k);
+  return {working:by("working"), late:by("late"), waiting:by("waiting"), leave:by("leave")};
+}
+function ownActCard(){
+  if (!teamOwner()) return "";
+  const d = tget("ownact", "fr_owner_activity", null, 30000);
+  let line = "Who is working today";
+  let dot = "";
+  if (d){ const s = ownSummary(d); line = s.working.length + " working" + (s.late.length ? " · " + s.late.length + " not started" : s.waiting.length ? " · " + s.waiting.length + " not yet due" : ""); if (s.late.length) dot = s.late.length; }
+  return `<a class="qtile own-tile" href="#team/ownact"><span class="qi" aria-hidden="true">👁️</span><b>Staff activity</b><small>${esc(line)}</small>${dot?`<em class="dot">${dot}</em>`:""}</a>`;
+}
+function tOwnAct(){
+  const d = tget("ownact", "fr_owner_activity", null, 30000);
+  if (d===undefined) return `<section class="card">${skel(6)}</section>` + terr("ownact");
+  const cut = hm12(d.cutoff);
+  const s = ownSummary(d);
+  const head = `<section class="card own-head"><div class="sec-h"><h2>Today · ${esc(tDmy(d.day))}</h2><button class="btn sm" data-tact="own-cutoff" data-cut="${esc(d.cutoff)}">Cutoff ${esc(cut)}</button></div>
+    <p class="muted">Based on ticks, items and ward statuses saved in WDS today (Sydney time). Only you and Ryan can see this.</p>
+    <div class="own-sum"><span class="pill ok">${s.working.length} working</span>${s.late.length?`<span class="pill bad">${s.late.length} no activity</span>`:""}${s.waiting.length?`<span class="pill">${s.waiting.length} not yet due</span>`:""}${s.leave.length?`<span class="pill">${s.leave.length} on leave</span>`:""}</div>
+    ${s.late.length?`<div class="own-alert" role="alert">No activity by ${esc(cut)}: <b>${esc(s.late.map(x => x.name).join(", "))}</b></div>`:""}</section>`;
+  const row = (p) => {
+    const lab = {working:"Working", late:"No activity", waiting:"Not yet due", leave:"On leave", elsewhere:"At " + (p.elsewhere||"another hospital")}[p.state] || p.state;
+    const info = p.events>0 ? `First ${esc(hm12(p.first))} · last ${esc(hm12(p.last))}` : p.state==="late" ? "Nothing saved yet today" : p.state==="waiting" ? `Due by ${esc(cut)}` : p.state==="leave" ? "Approved leave today" : "Worked at " + esc(p.elsewhere||"another hospital");
+    const wd = p.events>0 ? `<small>${p.wards_done} ${p.wards_done===1?"ward":"wards"} done${p.wards_touched>p.wards_done ? " · " + p.wards_touched + " started" : ""}</small>` : "";
+    return `<div class="orow st-${esc(p.state)}">${avatar(p.name)}<div class="grow"><b>${esc(p.name)}</b>${p.assigned?"":` <span class="pill">Not assigned here</span>`}<small>${info}</small></div>
+      <div class="oright"><span class="pill os-${esc(p.state)}">${esc(lab)}</span>${wd}</div></div>`;
+  };
+  const withPeople = (d.hospitals||[]).filter(h => (h.people||[]).length);
+  const empty = (d.hospitals||[]).filter(h => !(h.people||[]).length);
+  const cards = withPeople.map(h => `<section class="card own-h"><div class="sec-h"><h2>${esc(h.short)}</h2><span class="muted">${Number(h.wards_total) ? esc(h.wards_done_all + " of " + h.wards_total + " wards done") : "No round started"}</span></div>${h.people.map(row).join("")}</section>`).join("");
+  const unstaffed = empty.length ? `<p class="muted own-empty">Nobody assigned or working today: ${esc(empty.map(h => h.short).join(", "))}.</p>` : "";
+  return head + expCard() + cards + unstaffed + terr("ownact");
+}
+
+/* ---- Expensive-item warning (v2.2.0) ---- */
+/* A fluid priced above the threshold (AUD per box, from the shared price list) asks everyone for a confirmation before it is ordered.
+   Only the owners change the threshold (server-checked). Default 400 = the price list's "Highest cost" band. */
+const EXP_DEFAULT = 400;
+let expSkip = false;
+function expThreshold(){ const v = (T && T.expensiveAt!=null) ? Number(T.expensiveAt) : EXP_DEFAULT; return Number.isFinite(v) ? v : EXP_DEFAULT; }
+function expIsCode(c){ const t = expThreshold(); if (!(t>0) || !c) return false; const p = priceOfCode(c); return p!=null && p > t; }
+/* confirmations are remembered per day, hospital and fluid (quantity confirmed), in the saved state, so rebuilding the order list never loses them */
+function expKey(codeId){ const d = ensureDraft(zonedNow()); return d.date + "|" + d.siteId + "|" + codeId; }
+function expConfirmed(c, qty){ const m = (S && S.expOk) || {}; const k = expKey(c.id); return m[k]!=null && Number(qty) <= m[k]; }
+function expMark(c, qty){
+  S.expOk = S.expOk || {}; const day = zonedNow().iso;
+  Object.keys(S.expOk).forEach(k => { if (k.slice(0,10)!==day) delete S.expOk[k]; });
+  const k = expKey(c.id); S.expOk[k] = Math.max(S.expOk[k]||0, Number(qty)||0); save();
+}
+function expForget(codeId){ if (S && S.expOk){ delete S.expOk[expKey(codeId)]; } }
+function expLines(d){
+  return (d.lines||[]).filter(l => orderHasQty(l)).map(l => ({line:l, c:codeById(l.codeId), qty:l.qty})).filter(x => x.c && expIsCode(x.c) && !expConfirmed(x.c, x.qty));
+}
+function expCloseoutItems(){
+  const sid = currentSiteId(); const out = [];
+  stockCodes(sid).forEach(c => { const par = parBoxes(c); if (!par) return; const qty = Math.max(0, par - closingBoxesFor(sid, c.id)); if (qty && expIsCode(c)) out.push({c, qty}); });
+  return out;
+}
+function expAsk(items){
+  return new Promise(res => {
+    const old = document.getElementById("expdlg"); if (old) old.remove();
+    const d = document.createElement("dialog"); d.id = "expdlg"; d.setAttribute("aria-labelledby", "expTitle");
+    const many = items.length > 1;
+    const rows = items.map(x => { const p = priceOfCode(x.c); const q = Number(x.qty)||0;
+      return `<div class="exp-row"><div class="grow"><b>${esc(displayCode(x.c))}</b><small>${esc(displayMeta(x.c)||"")}</small></div><div class="exp-amt">${q} box${q===1?"":"es"} × ${esc(formatAud(p))}<small>${esc(formatAud(q*p))}</small></div></div>`; }).join("");
+    d.innerHTML = `<div class="sheet exp-sheet"><h2 id="expTitle">⚠️ ${many ? "These are expensive items, continue?" : "This is an expensive item, continue?"}</h2><div class="exp-list">${rows}</div><p class="muted">Priced over ${esc(formatAud(expThreshold()))} per box.</p><div class="btnrow"><button class="btn" type="button" data-x="no">Cancel</button><button class="btn primary" type="button" data-x="yes">Yes, continue</button></div></div>`;
+    document.body.appendChild(d);
+    let ok = false;
+    d.addEventListener("close", () => { d.remove(); res(ok); });
+    d.querySelector("[data-x=no]").onclick = () => d.close();
+    d.querySelector("[data-x=yes]").onclick = () => { ok = true; d.close(); };
+    d.showModal(); d.classList.add("in");
+    d.querySelector("[data-x=no]").focus();
+  });
+}
+function expCard(){
+  const t = expThreshold();
+  const flagged = Object.keys((PRICES && PRICES.byKey)||{}).map(k => PRICES.byKey[k]).filter(r => t>0 && Number(r.price) > t).sort((a,b) => b.price - a.price);
+  const names = flagged.map(r => esc(String(r.code||"").replace(/^AH[BFK]/,"")) + " " + esc(r.name)).join(" · ");
+  return `<section class="card own-exp"><div class="sec-h"><h2>Expensive-item warning</h2><button class="btn sm" data-tact="exp-set" data-at="${t}">${t>0 ? "Over " + esc(formatAud(t)) : "Off"}</button></div>
+    <p class="muted">${t>0 ? "Anyone ordering a fluid priced above this per box has to confirm first. " + flagged.length + " fluid" + (flagged.length===1?" is":"s are") + " flagged now." : "The warning is off."}</p>${flagged.length ? `<p class="exp-names">${names}</p>` : ""}</section>`;
+}
+
 /* ---- Team members ---- */
 function tUsers(){
   const d = tget("users", "fr_users");
@@ -2233,6 +2357,20 @@ document.addEventListener("click", async (ev) => {
   const z = zonedNow();
   if (a!=="notif-open") ev.preventDefault();
   if (a==="signout") return teamSignOut();
+  if (a==="own-cutoff"){
+    if (!teamOwner()) return;
+    return sheet("Activity cutoff", `<p class="muted">Members assigned to a hospital are flagged if nothing has been saved by this time.</p><label class="gf"><span>Cutoff time (Sydney)</span><input id="oc-t" type="time" value="${esc(b.dataset.cut||"09:30")}" required></label>`, async (dlg) => {
+      const v = dlg.querySelector("#oc-t").value;
+      await rpc("fr_owner_activity_cutoff", {p_cutoff:v}); tdrop("ownact"); toast("Cutoff saved"); render({keepScroll:true});
+    });
+  }
+  if (a==="exp-set"){
+    if (!teamOwner()) return;
+    return sheet("Expensive-item warning", `<p class="muted">Fluids priced above this amount per box ask for a confirmation before they are ordered. Enter 0 to turn the warning off. The default is ${esc(formatAud(EXP_DEFAULT))}, the price list’s Highest cost band.</p><label class="gf"><span>Amount per box (AUD)</span><input id="ex-t" type="number" inputmode="decimal" min="0" max="100000" step="1" value="${esc(b.dataset.at||"")}" required></label>`, async (dlg) => {
+      const v = Number(dlg.querySelector("#ex-t").value);
+      const r = await rpc("fr_expensive_set", {p_threshold:v}); T.expensiveAt = Number(r.threshold); saveTeam(); toast("Saved"); render({keepScroll:true});
+    });
+  }
   if (a==="retry"){ tdrop(b.dataset.key); return render({keepScroll:true}); }
   if (a==="push-on") return teamEnablePush();
   if (a==="push-recheck"){ teamReconcilePush().then(() => { toast(TC.pushState==="on" ? "Notifications on." : TC.pushState==="denied" ? "Still blocked for WDS." : "Notifications are off. Tap Turn on."); renderStay(); }); return; }
@@ -10567,6 +10705,19 @@ document.addEventListener("click", (ev) => {
     }, "Scan the box barcode");
     return;
   }
+  if ((act==="order-copy-closeout" || act==="order-copy" || act==="order-share" || act==="order-send") && !expSkip){
+    const need = act==="order-copy-closeout" ? expCloseoutItems() : expLines(ensureDraft(z));
+    if (need.length){
+      expAsk(need.map(x => ({c:x.c, qty:x.qty}))).then(ok => {
+        if (!ok) return;
+        need.forEach(x => { if (x.line) expMark(x.c, x.qty); });
+        expSkip = true;
+        const el = document.querySelector('[data-act="' + act + '"]'); if (el) el.click();
+        setTimeout(() => { expSkip = false; }, 80);
+      });
+      return;
+    }
+  }
   if (act==="order-copy-closeout"){
     const text = renderOrderCloseoutText(zonedNow());
     copyText(text).then(ok => toast(ok ? "Close-out order copied" : "Could not copy"));
@@ -10772,6 +10923,12 @@ document.addEventListener("click", (ev) => {
     const line = d.lines.find(l => l.codeId===b.dataset.cid);
     if (!line) return;
     const next = Math.max(0, (Number(line.qty)||0) + Number(b.dataset.dir));
+    const cx = codeById(line.codeId);
+    if (next===0 && cx) expForget(cx.id);
+    if (next>0 && Number(b.dataset.dir)>0 && cx && expIsCode(cx) && !expConfirmed(cx, next)){
+      expAsk([{c:cx, qty:next}]).then(ok => { if (!ok) return; expMark(cx, next); line.qty = next; line.unit = "box"; line.edited = true; save(); renderStay(); });
+      return;
+    }
     line.qty = next===0 ? "" : next;
     line.unit = "box";
     line.edited = true;
@@ -10787,6 +10944,7 @@ document.addEventListener("click", (ev) => {
   if (act==="order-remove"){
     const d = ensureDraft(z);
     d.lines = d.lines.filter(l => l.codeId!==b.dataset.cid);
+    expForget(b.dataset.cid);
     save(); renderStay();
   }
   if (act==="order-add"){
@@ -10798,10 +10956,14 @@ document.addEventListener("click", (ev) => {
       let c = siteCodes(sid).find(x => !x.tickOnly && x.code.toLowerCase()===code.toLowerCase())
         || siteCodes(sid).find(x => displayCode(x).toLowerCase()===code.toLowerCase());
       if (!c){ c = newCode(code, "", sid); S.codes.push(c); save(); }
-      const d = ensureDraft(z);
-      const line = d.lines.find(l => l.codeId===c.id);
-      if (line){ line.qty = q; line.unit = "box"; } else d.lines.push({codeId:c.id, qty:q||"", unit:"box"});
-      save(); renderStay();
+      const apply = (ok) => {
+        const d = ensureDraft(z);
+        const line = d.lines.find(l => l.codeId===c.id);
+        if (line){ line.qty = q; line.unit = "box"; } else d.lines.push({codeId:c.id, qty:q||"", unit:"box"});
+        if (ok) expMark(c, q);
+        save(); renderStay();
+      };
+      if (expIsCode(c)) expAsk([{c, qty:q}]).then(ok => { if (ok) apply(true); }); else apply(false);
     });
   }
   if (act==="order-refresh"){
