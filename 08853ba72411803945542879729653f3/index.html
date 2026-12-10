@@ -999,6 +999,12 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .exp-amt{text-align:right;white-space:nowrap}
 .exp-names{font-size:.82rem;color:var(--ink);line-height:1.5;margin:6px 0 0}
 
+/* v2.2.3 ward note on the Trolleys card */
+.wardnote-line{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:#fff7d6;border:1px solid #f0d98a;color:#3d3413;font-size:.95rem;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.wardnote-line .wn-label{font-weight:800}
+.wardnote-line .wn-text{flex:1 1 160px;white-space:pre-wrap}
+.wardnote-line .wn-add{margin-left:auto}
+.wardnote-line .wn-added{margin-left:auto;font-weight:700;color:#1d6b3a}
 </style>
 </head>
 <body>
@@ -1034,7 +1040,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.2";
+const VERSION = "2.2.3";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -8702,6 +8708,156 @@ function renderTrolleysMoreOptions(z, groups){
     <div class="btnrow">${rows}</div>
   </details>`;
 }
+/* ===== v2.2.3 ward notes on Trolleys ===== */
+function wardNoteText(w){ return String((w && w.privateNote) || "").replace(/\s+/g, " ").trim(); }
+function noteNormKey(t){ return String(t||"").toLowerCase().replace(/[\u2018\u2019\u02bc`]/g, "'").replace(/\s+/g, " ").trim(); }
+const NOTE_VOL_RE = /(\d+(?:[.,]\d+)?)\s*(ml|millilitres?|milliliters?|l|litres?|liters?)\b/gi;
+function noteVolMl(num, unit){ const n = Number(String(num).replace(",", ".")); return /^m/i.test(unit) ? n : n*1000; }
+function noteVolumes(text){
+  const out = []; let m; const re = new RegExp(NOTE_VOL_RE.source, "gi");
+  while ((m = re.exec(String(text||"")))) out.push(noteVolMl(m[1], m[2]));
+  return out;
+}
+function noteCodeVolumes(c){
+  const name = String((c && c.name) || "");
+  const out = noteVolumes(name);
+  const re = /\d+\s*x\s*(\d+)\b(?!\s*(?:ml|l|litre|liter))/gi; let m;
+  while ((m = re.exec(name))) out.push(Number(m[1]));
+  return out;
+}
+/* Units: no number = 1 box, a bare number = boxes, a number + EA = single packets. Sizes (1 litre, 500mL) are not quantities. */
+function noteQty(text){
+  const t = noteNormKey(text).replace(new RegExp(NOTE_VOL_RE.source, "gi"), " ");
+  let m = t.match(/(\d+)\s*(?:ea|each|pkts?|packets?)\b/);
+  if (m) return {qty:Number(m[1]), unit:"ea"};
+  m = t.match(/(\d+)\s*(?:box|boxes|bx|ctns?|cartons?)\b/);
+  if (m) return {qty:Number(m[1]), unit:"box"};
+  m = t.match(/(?:^|\s)(\d+)(?=\s|$)/);
+  if (m) return {qty:Number(m[1]), unit:"box"};
+  return {qty:1, unit:"box"};
+}
+const NOTE_STOP = new Set("a an the of in for and with to on at please pls need needs needed wants want bring send leave box boxes bx ea each pkt pkts packet packets ctn carton cartons ml l litre litres liter liters x".split(" "));
+function noteWords(s){
+  return noteNormKey(s).replace(new RegExp(NOTE_VOL_RE.source, "gi"), " ").replace(/['\u2018\u2019\u02bc\x60]/g, "").replace(/[^a-z0-9%+.\s]/g, " ")
+    .split(/\s+/).map(x => x.replace(/^\.+|\.+$/g, "")).filter(x => x && !/^\d+(\.\d+)?$/.test(x) && !NOTE_STOP.has(x));
+}
+/* Confident only: every word of the note is in the item's name or code, the size (if given) agrees, and exactly one item fits. */
+function matchNoteToCatalogue(text, siteId){
+  const sid = siteId || currentSiteId();
+  const raw = noteNormKey(text);
+  if (!raw) return null;
+  const vols = noteVolumes(raw);
+  if (vols.length > 1) return null;
+  const vol = vols.length ? vols[0] : null;
+  const codes = siteCodes(sid).filter(c => c && !c.tickOnly);
+  const codeToks = raw.split(/[^a-z0-9]+/).filter(Boolean).map(x => bareProductCode(x).toLowerCase());
+  const byCode = codes.filter(c => {
+    const full = String(c.code||"").toLowerCase(), bare = bareProductCode(c.code||"").toLowerCase();
+    return full && (codeToks.includes(full) || (bare && codeToks.includes(bare)));
+  });
+  if (byCode.length === 1) return byCode[0];
+  if (byCode.length > 1) return null;
+  const words = noteWords(raw);
+  if (!words.length) return null;
+  const hits = codes.filter(c => {
+    const cw = new Set(noteWords(c.name).concat(noteWords(bareProductCode(c.code||""))));
+    if (!words.every(x => cw.has(x))) return false;
+    if (/\bkcl\b|potassium/.test(noteNormKey(c.name)) && !words.includes("kcl") && !words.includes("potassium")) return false;
+    if (vol != null && !noteCodeVolumes(c).includes(vol)) return false;
+    return true;
+  });
+  return hits.length === 1 ? hits[0] : null;
+}
+function noteAddRecord(wid, text){
+  const bag = S.noteItemAdds && typeof S.noteItemAdds==="object" ? S.noteItemAdds : null;
+  return bag ? (bag[wid + "|" + noteNormKey(text)] || null) : null;
+}
+function noteQtyLabel(q, unit){ return q + " " + (unit==="ea" ? "EA" : (Number(q)===1 ? "box" : "boxes")); }
+function renderWardNoteLine(z, w){
+  const text = wardNoteText(w);
+  if (!text) return "";
+  const today = zonedNow().iso;
+  const rec = noteAddRecord(w.id, text);
+  let tail = "";
+  if (rec){
+    const c = codeById(rec.codeId);
+    tail = '<span class="wn-added">Added as ' + esc(c ? displayCode(c) : "") + ' \u00b7 ' + esc(noteQtyLabel(rec.qty, rec.unit)) + (rec.day && rec.day!==today ? ' on ' + esc(shortDate(rec.day)) : '') + ' \u2713</span>';
+  } else if (z.iso === today && !viewOnlyMode()){
+    const c = matchNoteToCatalogue(text, w.siteId);
+    if (c){
+      const q = noteQty(text);
+      tail = '<button type="button" class="btn sm wn-add" data-act="note-add-item" data-wid="' + esc(w.id) + '">Add as item: ' + esc(displayCode(c)) + ' \u00b7 ' + esc(noteQtyLabel(q.qty, q.unit)) + '</button>';
+    }
+  }
+  return '<div class="wardnote-line"><span class="wn-label">Note:</span> <span class="wn-text">' + esc(text) + '</span>' + tail + '</div>';
+}
+/* Wards on today\u2019s trolley, plus wards that only have a note (so the note is not missed when loading). */
+function trolleyGroupsWithNotes(z, groups){
+  const r = S.rounds[z.iso];
+  const out = [];
+  enabledWards().forEach(w => {
+    const g = groups.find(x => x.ward.id===w.id);
+    if (g){ out.push(g); return; }
+    const e = r && r.wards && r.wards[w.id];
+    if (wardNoteText(w) && !(e && e.status==="nothing")) out.push({ward:w, lines:[]});
+  });
+  groups.forEach(g => { if (!out.includes(g)) out.push(g); });
+  return out;
+}
+function noteAddItemDialog(wid){
+  const w = wardById(wid); if (!w) return;
+  const text = wardNoteText(w);
+  if (!text || noteAddRecord(wid, text)) return;
+  const c = matchNoteToCatalogue(text, w.siteId);
+  if (!c){ toast("No clear catalogue match for this note"); return; }
+  const q = noteQty(text);
+  const day = zonedNow().iso;
+  const e = S.rounds[day] && S.rounds[day].wards && S.rounds[day].wards[wid];
+  const line = e && (e.lines||[]).find(l => l && l.codeId===c.id);
+  let warn = "";
+  const cur = line ? (qtyNum(line.qty)==null ? 1 : qtyNum(line.qty)) : 0;
+  if (line){
+    if (isCarriedLine(line)) warn = '<p class="muted">This item is already on the trolley as a carried line from an earlier day. It will not be added again.</p>';
+    else if (lineUnit(line)!==q.unit) warn = '<p class="muted">This item is already on the trolley in ' + (lineUnit(line)==="ea" ? "EA" : "boxes") + '. The note uses ' + (q.unit==="ea" ? "EA" : "boxes") + ', so nothing will be changed.</p>';
+    else warn = '<p class="muted">Already on the trolley: ' + esc(noteQtyLabel(cur, lineUnit(line))) + '. It will become ' + esc(noteQtyLabel(cur + q.qty, q.unit)) + '.</p>';
+  }
+  const blocked = !!(line && (isCarriedLine(line) || lineUnit(line)!==q.unit));
+  sheet("Add note as item?", '<p><b>Note:</b> ' + esc(text) + '</p><p>' + esc(w.name) + ': add <b>' + esc(displayCode(c)) + ' ' + esc(c.name||"") + '</b>, <b>' + esc(noteQtyLabel(q.qty, q.unit)) + '</b>.</p>' + warn +
+    '<p class="muted">The note stays on this phone. Once added it is marked \u201cAdded\u201d, so it is not offered again.</p>',
+    blocked ? null : () => { addNoteAsItem(wid); }, "Add to trolley");
+}
+function addNoteAsItem(wid){
+  if (!confirmLiveChange(siteOfWard(wid))) return;
+  const w = wardById(wid); if (!w) return;
+  const text = wardNoteText(w);
+  const c = text ? matchNoteToCatalogue(text, w.siteId) : null;
+  if (!c || noteAddRecord(wid, text)) return;
+  const q = noteQty(text);
+  const r = todayRound();
+  const e = wardEntry(r, wid);
+  let line = (e.lines||[]).find(l => l && l.codeId===c.id);
+  if (line && (isCarriedLine(line) || lineUnit(line)!==q.unit)) return;
+  touchRun(w.siteId);
+  if (line){
+    const n = qtyNum(line.qty);
+    line.qty = (n==null ? 1 : n) + q.qty;
+  } else {
+    if (!e.lines) e.lines = [];
+    e.lines.push({codeId:c.id, qty:q.qty, unit:q.unit});
+    if (e.status==="nothing") e.status = "pending";
+  }
+  touchEntry(wid, e);
+  const day = r.date || zonedNow().iso;
+  shareTouchLine(day, wid, c.id, false);
+  shareTouchWard(day, wid);
+  markLineEntered(wid, c.id);
+  if (!S.noteItemAdds || typeof S.noteItemAdds!=="object") S.noteItemAdds = {};
+  S.noteItemAdds[wid + "|" + noteNormKey(text)] = {codeId:c.id, qty:q.qty, unit:q.unit, day, at:new Date().toISOString()};
+  save(); renderStay(); shareKick();
+  toast("Added " + displayCode(c) + " \u00b7 " + noteQtyLabel(q.qty, q.unit) + " to " + w.name);
+  maybeSlushWarnOnAdd(wid, c.id);
+}
+
 function renderTrolleys(z){
   const groups = trolleyItems(z);
   const chips = renderWardJumpChips(groups);
@@ -8709,8 +8865,9 @@ function renderTrolleys(z){
     `<div class="btnrow" style="margin:8px 0 12px"><a class="btn" href="#spotcheck">Weekly spot-check</a></div>`;
   const note = `<p class="muted">Tick a fluid when it's delivered. That takes it off stock. Unticked items stay under Needed today and carry over to the next day with a “from yesterday” tag — Clear if they are not needed.</p>`;
   const ql = renderQuickLoadButton("trolleys");
-  if (!groups.length) return chips + `<div class="card"><h2>Trolleys</h2>${note}${ql}<p class="muted">No fluids entered on today’s round yet.</p></div>` + extras + brandFoot();
-  const body = groups.map(g => {
+  const shown = trolleyGroupsWithNotes(z, groups);
+  if (!shown.length) return chips + `<div class="card"><h2>Trolleys</h2>${note}${ql}<p class="muted">No fluids entered on today’s round yet.</p></div>` + extras + brandFoot();
+  const body = shown.map(g => {
     const wid = g.ward.id;
     const split = splitCarriedLines(g.lines);
     const total = split.today.length;
@@ -8724,7 +8881,8 @@ function renderTrolleys(z){
     const carriedOpen = needL.filter(isCar);
     const clearAll = carriedOpen.length>1
       ? `<button type="button" class="btn ghost" data-act="clear-carried-all" data-wid="${esc(wid)}">Clear all carried</button>` : "";
-    const needHtml = `<div class="tr-group need"><div class="tr-head"><h3>Needed today <span class="chip warn">${needL.length}</span></h3>${clearAll}</div>` +
+    const noteHtml = renderWardNoteLine(z, g.ward);
+    const needHtml = !all.length && noteHtml ? "" : `<div class="tr-group need"><div class="tr-head"><h3>Needed today <span class="chip warn">${needL.length}</span></h3>${clearAll}</div>` +
       (needL.length ? needL.map(l => renderTrolleyTickRow(z, wid, l, isCar(l))).join("") : `<p class="muted tr-empty">All ticked ✓</p>`) + `</div>`;
     const gotHtml = gotL.length ? `<div class="tr-group got"><div class="tr-head"><h3>Ticked today <span class="chip ok">${gotL.length}</span></h3></div>${gotL.map(l => renderTrolleyTickRow(z, wid, l, false)).join("")}</div>` : "";
     const earlierChip = split.earlier.length ? `<span class="chip earlier">${split.earlier.length} from earlier</span>` : "";
@@ -8734,7 +8892,7 @@ function renderTrolleys(z){
         </button>`:"";
     return `<section class="trolley" id="trolley-${esc(wid)}">
       <h2>${allBtn}${esc(g.ward.name)} ${countChip}${earlierChip}</h2>
-      ${needHtml}${gotHtml}
+      ${needHtml}${gotHtml}${noteHtml}
     </section>`;
   }).join("");
   return chips + `<div class="card"><h2>Trolleys</h2>${note}${ql}${body}${renderTrolleysMoreOptions(z, groups)}</div>` + extras + brandFoot();
@@ -10988,6 +11146,7 @@ document.addEventListener("click", (ev) => {
   if (act==="open-ward") openWard(b.dataset.id);
   if (act==="suggest-add"){ addSuggested(b.dataset.wid, b.dataset.cid, b.dataset.qty, b.dataset.unit); return; }
   if (act==="suggest-more"){ usualExpanded[b.dataset.wid] = !usualExpanded[b.dataset.wid]; renderStay(); return; }
+  if (act==="note-add-item"){ noteAddItemDialog(b.dataset.wid); return; }
   if (act==="add-code") addCodeToWard(b.dataset.wid, b.dataset.cid);
   if (act==="ward-pane"){
     wardPane = b.dataset.pane==="notes" ? "notes" : "codes";
@@ -11622,7 +11781,7 @@ if (historyImportSpec()){
 }
 
 if (/[?&]synctest=1(?:&|$)/.test(location.search)){
-  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick};
+  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards};
 }
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
   window.__fr = {autoRollUnticked, dropDeliveredGhosts, rollSafeNow, setApplying(v){ shareApplying = !!v; }, setRollPulled(v){ rollPulledThisSession = !!v; }, applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
