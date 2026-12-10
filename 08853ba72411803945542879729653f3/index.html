@@ -1034,7 +1034,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.0";
+const VERSION = "2.2.1";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -4912,6 +4912,48 @@ function rollDestDay(ward, fromIso, todayIso){
   }
   return todayIso;
 }
+/* v2.2.1: a phone may roll unticked lines forward only when its picture of the ticks is current:
+   it has pulled from the team this session, or it last synced within 6 hours. */
+let rollPulledThisSession = false;
+const ROLL_FRESH_MS = 6*3600*1000;
+function rollGuardOn(){ return (typeof teamOn==="function" && teamOn()) || /[?&]rollguard=1(?:&|$)/.test(location.search); }
+function rollSafeNow(s){
+  if (!rollGuardOn()) return true;
+  if (rollPulledThisSession) return true;
+  const sh = s && s.share;
+  const t = sh ? Date.parse(sh.lastOkAt) : NaN;
+  const age = Date.now() - t;
+  return Number.isFinite(t) && age >= 0 && age < ROLL_FRESH_MS;
+}
+/* v2.2.1: a carried line whose every source day is already ticked as delivered is a leftover from a stale phone. Drop it. */
+function dropDeliveredGhosts(store){
+  const s = store || S;
+  if (!s || !s.rounds) return 0;
+  let n = 0;
+  Object.keys(s.rounds).forEach(day => {
+    const wards = (s.rounds[day] && s.rounds[day].wards) || {};
+    Object.keys(wards).forEach(wid => {
+      const e = wards[wid];
+      if (!e || !Array.isArray(e.lines)) return;
+      const keep = [];
+      e.lines.forEach(l => {
+        if (l && l.codeId && !isSuggestedLine(l) && isCarriedLine(l)
+            && !(s.trolley && s.trolley[day] && s.trolley[day][tickKey(day, wid, l.codeId)])){
+          const src = movedFromDays(l);
+          const delivered = d => !!(d && d<day && s.trolley && s.trolley[d] && s.trolley[d][tickKey(d, wid, l.codeId)]);
+          if (src.length && src.every(delivered)){
+            n++;
+            if (s===S){ shareTouchLine(day, wid, l.codeId, true); shareTouchWard(day, wid); }
+            return;
+          }
+        }
+        keep.push(l);
+      });
+      if (keep.length!==e.lines.length) e.lines = keep;
+    });
+  });
+  return n;
+}
 function autoRollUnticked(todayIso, store){
   /* v1.9.5: unticked lines from past days move into the next delivery day’s
      From earlier days group. Ticked lines stay put. A carried line is never
@@ -4919,6 +4961,7 @@ function autoRollUnticked(todayIso, store){
   const s = store || S;
   if (!s || !todayIso || typeof todayIso!=="string") return 0;
   if (typeof viewOnlyMode==="function" && viewOnlyMode()) return 0;
+  if (!rollSafeNow(s)) return 0;
   const days = Object.keys(s.rounds||{}).filter(d => d && d<todayIso).sort();
   let movedN = 0;
   days.forEach(fromIso => {
@@ -5584,7 +5627,6 @@ function shareAfterMove(rec){
   (rec.items||[]).forEach(it => {
     shareTouchLine(rec.fromIso, rec.wid, it.codeId, true);
     shareTouchLine(rec.toIso, rec.wid, it.codeId, false);
-    shareTouchTick(rec.fromIso, rec.wid, it.codeId);
   });
   shareTouchWard(rec.fromIso, rec.wid);
   shareTouchWard(rec.toIso, rec.wid);
@@ -6184,7 +6226,14 @@ async function shareSync(){
   shareBusy = true;
   if (ensureShare().status!=="synced") setShareStatus("syncing");
   try{
-    const changed = await sharePull();
+    const changedPull = await sharePull();
+    rollPulledThisSession = true;
+    let rolledN = 0;
+    if (!viewOnlyMode()){
+      rolledN = dropDeliveredGhosts() + autoRollUnticked((typeof zonedNow==="function" && zonedNow().iso) || "");
+      if (rolledN) syncCodeStockFromOnHand();
+    }
+    const changed = changedPull || !!rolledN;
     if (!viewOnlyMode()) await sharePush();
     const sh = ensureShare();
     sh.lastOkAt = shareNow();
@@ -11402,7 +11451,7 @@ if (historyImportSpec()){
 }
 
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
-  window.__fr = {applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
+  window.__fr = {autoRollUnticked, dropDeliveredGhosts, rollSafeNow, setApplying(v){ shareApplying = !!v; }, setRollPulled(v){ rollPulledThisSession = !!v; }, applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
