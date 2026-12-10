@@ -1034,7 +1034,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.1";
+const VERSION = "2.2.2";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1367,7 +1367,9 @@ function rpcLogin(username, password){
 async function teamSyncPull(){
   if (!teamPull){
     const since = teamPullFullDone && T.lastPullAt && T.lastPullSites===JSON.stringify(T.sites||[]) ? T.lastPullAt : null;
+    const pullT0 = Date.now();
     teamPull = rpc("fr_sync_pull", {p_since: since}).then(res => {
+      teamNoteSkew(res && res.at, pullT0, Date.now());
       T.pendingPullAt = res.at; T.pendingPullSites = JSON.stringify(res.sites||[]);
       if (Array.isArray(res.edit_sites) && JSON.stringify(res.edit_sites)!==JSON.stringify(T.edit_sites||[])){ T.edit_sites = res.edit_sites; saveTeam(); }
       if (Array.isArray(res.sites) && JSON.stringify(res.sites)!==JSON.stringify(T.sites||[])){ T.sites = res.sites; saveTeam(); ensureTeamSites(); }
@@ -5236,6 +5238,7 @@ function migrate(s){
   if (s.settings && s.settings.showPrabinArea == null) s.settings.showPrabinArea = false;
   seedPrabinArea(s);
   ensureShare(s);
+  shareAuto(() => {
   shareSeedLocal(s);
   (function seedBarcodes(s){
     const sh = ensureShare(s);
@@ -5257,6 +5260,7 @@ function migrate(s){
   }
   migrateLoadTicksToDelivery(s);
   autoRollUnticked((typeof zonedNow==="function" && zonedNow().iso) || "", s);
+  }, s);
   s.version = Math.max(Number(s.version)||1, 2);
   s.appVersion = VERSION;
 }
@@ -5301,7 +5305,159 @@ let shareApplying = false;
 let shareStarted = false;
 const shareRemoteAt = {ticks:{}, lines:{}, wards:{}, stock:{}, baseline:{}, ticked:{}, deliveries:{}, restored:{}, pack:{}, par:{}, defs:{}, barcodes:{}, closeouts:{}, codeUse:{}};
 
-function shareNow(){ return new Date().toISOString(); }
+/* v2.2.2: share times use the server's clock. The offset is measured on every pull (see teamNoteSkew). */
+function shareSkewMs(){
+  try{
+    if (typeof T==="undefined" || !T || typeof teamOn!=="function" || !teamOn()) return 0;
+    const v = Number(T.skewMs);
+    return Number.isFinite(v) && Math.abs(v) < 7*24*3600*1000 ? v : 0;
+  }catch(e){ return 0; }
+}
+function shareNow(){ return new Date(Date.now() + shareSkewMs()).toISOString(); }
+function teamNoteSkew(at, t0, t1){
+  const sv = Date.parse(at||"");
+  if (!Number.isFinite(sv) || !(t1>=t0) || t1-t0 > 15000) return;
+  const sk = Math.round(sv - (t0+t1)/2);
+  const next = Math.abs(sk) < 2000 ? 0 : sk;
+  if (next!==Number(T.skewMs||0)){ T.skewMs = next; saveTeam(); }
+}
+/* v2.2.2: which stamp map each shared table uses, and the columns that make its key (same order as the server). */
+const SHARE_STAMP_MAPS = ["tickAt","lineAt","wardAt","stockAt","baselineAt","tickedSaveAt","deliveryAt","restoredAt","packAt","parAt","defAt","barcodeAt","closeoutAt","useAt"];
+const SHARE_SYNC_META = {
+  ward_run_ticks:{m:"tickAt", r:"ticks", cols:["day","ward_id","code_id"]},
+  ward_run_lines:{m:"lineAt", r:"lines", cols:["day","ward_id","code_id"]},
+  ward_run_ward_days:{m:"wardAt", r:"wards", cols:["day","ward_id"]},
+  ward_run_stocktakes:{m:"stockAt", r:"stock", cols:["site_id"]},
+  ward_run_stock_baseline:{m:"baselineAt", r:"baseline", cols:["site_id","code_id"]},
+  ward_run_stock_ticked_at_save:{m:"tickedSaveAt", r:"ticked", cols:["site_id","code_unit_key"]},
+  ward_run_stock_deliveries:{m:"deliveryAt", r:"deliveries", cols:["id"]},
+  ward_run_stock_restored:{m:"restoredAt", r:"restored", cols:["site_id","code_id"]},
+  ward_run_code_pack:{m:"packAt", r:"pack", cols:["site_id","code_id"]},
+  ward_run_code_par:{m:"parAt", r:"par", cols:["site_id","code_id"]},
+  ward_run_ward_defs:{m:"defAt", r:"defs", cols:["ward_id"]},
+  ward_run_barcodes:{m:"barcodeAt", r:"barcodes", cols:["barcode"]},
+  ward_run_closeouts:{m:"closeoutAt", r:"closeouts", cols:["id"]},
+  ward_run_code_use:{m:"useAt", r:"codeUse", cols:["site_id","code_id"]}
+};
+/* v2.2.2: run an app-made change (not a person's tap). Every stamp it sets is remembered with the version it came from. */
+let shareAutoDepth = 0;
+function shareAuto(fn, store){
+  const s = store || S;
+  if (shareAutoDepth || !s) return fn();
+  const sh = ensureShare(s);
+  const before = {};
+  SHARE_STAMP_MAPS.forEach(m => { before[m] = Object.assign({}, sh[m]||{}); });
+  shareAutoDepth++;
+  try { return fn(); }
+  finally {
+    shareAutoDepth--;
+    const sh2 = ensureShare(s);
+    if (!sh2.autoAt || typeof sh2.autoAt!=="object") sh2.autoAt = {};
+    SHARE_STAMP_MAPS.forEach(m => {
+      const now = sh2[m]||{}, was = before[m]||{};
+      Object.keys(now).forEach(k => {
+        if (now[k]===was[k]) return;
+        const bag = sh2.autoAt[m] || (sh2.autoAt[m] = {});
+        const prev = bag[k];
+        bag[k] = {at:now[k], base: prev && prev.at===was[k] ? prev.base : (was[k]||null)};
+      });
+    });
+  }
+}
+function shareKeyOf(meta, row){ return meta.cols.map(c => row[c]==null ? "" : String(row[c])).join("|"); }
+function shareTagRow(table, row){
+  const meta = SHARE_SYNC_META[table];
+  if (!meta) return row;
+  const sh = ensureShare();
+  const a = sh.autoAt && sh.autoAt[meta.m] && sh.autoAt[meta.m][shareKeyOf(meta, row)];
+  if (a && a.at===row.updated_at) return Object.assign({}, row, {origin:"auto", base:a.base||null});
+  return Object.assign({}, row, {origin:"user", base:null});
+}
+function sharePruneAuto(){
+  const sh = ensureShare();
+  if (!sh.autoAt) return;
+  Object.keys(sh.autoAt).forEach(m => {
+    const bag = sh.autoAt[m] || {}, cur = sh[m] || {};
+    Object.keys(bag).forEach(k => { if (!bag[k] || cur[k]!==bag[k].at) delete bag[k]; });
+  });
+  if (Array.isArray(sh.autoMoves)){
+    const cut = Date.now() - 4*86400000;
+    sh.autoMoves = sh.autoMoves.filter(mv => mv && (mv.items||[]).length && Date.parse(mv.at||"") > cut);
+  }
+}
+/* v2.2.2: undo the destination side of a carry-over whose source was refused (the source is still open, edited or delivered on the server). */
+function shareRevertMovesFrom(k, refusedSet){
+  const p = String(k).split("|");
+  if (p.length<3) return;
+  const from = p[0], wid = p[1], cid = p[2];
+  const sh = ensureShare();
+  (sh.autoMoves||[]).forEach(mv => {
+    if (!mv || mv.from!==from || mv.wid!==wid) return;
+    const it = (mv.items||[]).find(x => x && x.codeId===cid);
+    if (!it) return;
+    mv.items = mv.items.filter(x => x!==it);
+    const toKey = mv.to+"|"+wid+"|"+cid;
+    if (refusedSet && refusedSet.has(toKey)) return;
+    const e = S.rounds[mv.to] && S.rounds[mv.to].wards && S.rounds[mv.to].wards[wid];
+    if (!e || !Array.isArray(e.lines)) return;
+    const line = e.lines.find(l => l && l.codeId===cid && lineUnit(l)===(it.unit||"box"));
+    if (!line) return;
+    const q = qtyNum(it.qty), cur = qtyNum(line.qty);
+    let removed = false;
+    if (Array.isArray(line.rolledFrom) && line.rolledFrom.some(r => r && r.day===from)){
+      line.rolledFrom = line.rolledFrom.filter(r => !(r && r.day===from));
+      if (!line.rolledFrom.length) delete line.rolledFrom;
+      if (q!=null && cur!=null) line.qty = Math.max(0, cur - q);
+    } else if (isCarriedLine(line) && movedFromDays(line).includes(from)){
+      const left = (q==null || cur==null) ? 0 : cur - q;
+      if (left<=0){ e.lines = e.lines.filter(l => l!==line); removed = true; }
+      else {
+        line.qty = left;
+        const days = movedFromDays(line).filter(d => d!==from);
+        if (days.length) line.movedFrom = days.length===1 ? days[0] : days;
+      }
+    } else return;
+    shareAuto(() => shareTouchLine(mv.to, wid, cid, removed));
+  });
+}
+let shareRefusedN = 0;
+function shareAfterPush(table, rows, res){
+  const meta = SHARE_SYNC_META[table];
+  if (!meta || !res || !Array.isArray(res.refused)) return;   /* older server: nothing to do */
+  const sh = ensureShare();
+  const map = sh[meta.m] || {};
+  const auto = (sh.autoAt && sh.autoAt[meta.m]) || {};
+  const refusedSet = new Set(res.refused.map(x => x && x.k));
+  rows.forEach(r => {
+    const k = shareKeyOf(meta, r);
+    if (!refusedSet.has(k) && auto[k] && auto[k].at===r.updated_at) delete auto[k];
+  });
+  (res.clamped||[]).forEach(c => {
+    if (!c || !c.k || !c.at) return;
+    if (map[c.k] && tsNewer(map[c.k], c.at)){
+      map[c.k] = c.at;
+      if (meta.m==="lineAt" && sh.lineGone[c.k]) sh.lineGone[c.k] = c.at;
+    }
+  });
+  if (!refusedSet.size) return;
+  res.refused.forEach(x => {
+    if (!x || !x.k) return;
+    delete map[x.k];
+    delete auto[x.k];
+    if (shareRemoteAt[meta.r]) delete shareRemoteAt[meta.r][x.k];
+    if (meta.m==="lineAt"){
+      delete sh.lineGone[x.k];
+      if (sh.lineClear) delete sh.lineClear[x.k];
+      shareRevertMovesFrom(x.k, refusedSet);
+    }
+  });
+  shareRefusedN += refusedSet.size;
+  sh.refusedLog = (Array.isArray(sh.refusedLog) ? sh.refusedLog : []).concat(res.refused.map(x => ({tbl:table, k:x.k, why:x.why, at:shareNow()}))).slice(-50);
+  /* pull everything again so the server's version of each refused record comes back */
+  if (typeof T!=="undefined" && T) T.pendingPullAt = null;
+  if (typeof teamPullFullDone!=="undefined") teamPullFullDone = false;
+  shareAgain = true;
+}
 function tsMs(s){ const n = Date.parse(s||""); return Number.isFinite(n) ? n : 0; }
 function tsNewer(a, b){ return tsMs(a) > tsMs(b); }
 
@@ -5624,6 +5780,13 @@ function collectPushWardDefs(){
 }
 function shareAfterMove(rec){
   if (!rec || shareApplying) return;
+  if (shareAutoDepth){
+    const sh = ensureShare();
+    if (!Array.isArray(sh.autoMoves)) sh.autoMoves = [];
+    sh.autoMoves.push({from:rec.fromIso, to:rec.toIso, wid:rec.wid, at:new Date().toISOString(),
+      items:(rec.items||[]).map(it => ({codeId:it.codeId, qty:it.qty, unit:it.unit||"box"}))});
+    if (sh.autoMoves.length>300) sh.autoMoves = sh.autoMoves.slice(-300);
+  }
   (rec.items||[]).forEach(it => {
     shareTouchLine(rec.fromIso, rec.wid, it.codeId, true);
     shareTouchLine(rec.toIso, rec.wid, it.codeId, false);
@@ -5707,7 +5870,14 @@ async function shareSelect(table){
 async function shareUpsert(table, conflict, rows){
   if (viewOnlyMode()) return;
   if (!rows || !rows.length) return;
-  if (teamOn()){ for (let i=0;i<rows.length;i+=200) await rpc("fr_sync_push", {p_tbl:table, p_rows:rows.slice(i, i+200)}); return; }
+  if (teamOn()){
+    for (let i=0;i<rows.length;i+=200){
+      const part = rows.slice(i, i+200).map(r => shareTagRow(table, r));
+      const res = await rpc("fr_sync_push", {p_tbl:table, p_rows:part});
+      shareAfterPush(table, part, res);
+    }
+    return;
+  }
   for (let i=0;i<rows.length;i+=80){
     const part = rows.slice(i, i+80);
     await shareRequest("POST", table + "?on_conflict=" + conflict, part, {
@@ -6230,7 +6400,8 @@ async function shareSync(){
     rollPulledThisSession = true;
     let rolledN = 0;
     if (!viewOnlyMode()){
-      rolledN = dropDeliveredGhosts() + autoRollUnticked((typeof zonedNow==="function" && zonedNow().iso) || "");
+      sharePruneAuto();
+      rolledN = shareAuto(() => dropDeliveredGhosts() + autoRollUnticked((typeof zonedNow==="function" && zonedNow().iso) || ""));
       if (rolledN) syncCodeStockFromOnHand();
     }
     const changed = changedPull || !!rolledN;
@@ -11450,6 +11621,9 @@ if (historyImportSpec()){
   shareStart();
 }
 
+if (/[?&]synctest=1(?:&|$)/.test(location.search)){
+  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick};
+}
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
   window.__fr = {autoRollUnticked, dropDeliveredGhosts, rollSafeNow, setApplying(v){ shareApplying = !!v; }, setRollPulled(v){ rollPulledThisSession = !!v; }, applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
