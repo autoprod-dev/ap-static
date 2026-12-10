@@ -1005,6 +1005,15 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .wardnote-line .wn-text{flex:1 1 160px;white-space:pre-wrap}
 .wardnote-line .wn-add{margin-left:auto}
 .wardnote-line .wn-added{margin-left:auto;font-weight:700;color:#1d6b3a}
+/* v2.2.4 on hand against par */
+.par-col{width:58px;flex:0 0 58px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.15}
+.par-col-h{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+.par-frac{white-space:nowrap}
+.par-col .par-v{color:var(--teal-d,#1a3fae)}
+.par-col .par-v.none{color:var(--muted);font-weight:700}
+.par-ea{font-size:.66rem;font-weight:700;color:var(--muted);white-space:nowrap}
+.par-ref-line{margin-top:3px;font-size:.8rem;font-weight:700;color:var(--teal-d,#1a3fae)}
+.oh-row .bring-back{margin-left:2px}
 </style>
 </head>
 <body>
@@ -1040,7 +1049,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.3";
+const VERSION = "2.2.4";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -9749,6 +9758,32 @@ function stockOnHandSummary(siteId){
 function stockInfo(text){
   return `<details class="sx-info"><summary><span class="sx-i" aria-hidden="true">i</span> How this works</summary><p class="muted">${text}</p></details>`;
 }
+/* ===== v2.2.4 on hand against par (reference only) ===== */
+function parRefParts(siteId, c){
+  const bag = unitsFromStock(onHandUnits(siteId, c.id));
+  const par = parBoxes(c);
+  return {box: Number(bag.box)||0, ea: Number(bag.ea)||0, par: par || 0};
+}
+function parRefText(siteId, c){
+  const p = parRefParts(siteId, c);
+  let have = String(p.box);
+  if (p.ea) have = p.box ? have + " boxes and " + p.ea + " EA" : p.ea + " EA";
+  return "Have " + have + (p.ea ? ", Par " : " \u00b7 Par ") + (p.par ? p.par : "\u2013");
+}
+function parColHead(){ return '<span class="bx-n par-col par-col-h">Par</span>'; }
+function parColCell(siteId, c){
+  const p = parRefParts(siteId, c);
+  const frac = esc(String(p.box)) + '/<span class="par-v' + (p.par ? "" : " none") + '">' + (p.par ? esc(String(p.par)) : "\u2013") + '</span>';
+  const ea = p.ea ? '<small class="par-ea">' + esc(String(p.ea)) + ' EA</small>' : "";
+  return '<span class="bx-n par-col" data-par="' + (p.par || "") + '" aria-label="' + esc(parRefText(siteId, c)) + '"><span class="par-frac">' + frac + '</span>' + ea + '</span>';
+}
+function parRefLine(siteId, c){
+  return '<div class="par-ref-line">' + esc(parRefText(siteId, c)) + '</div>';
+}
+function stockParHead(itemLabel){
+  return '<div class="bx-head" aria-hidden="true"><span class="bx-item">' + (itemLabel ? esc(itemLabel) : "") + '</span><span class="bx-n">Boxes</span><span class="bx-n">Each</span>' + parColHead() + '</div>';
+}
+
 function renderOnHandSite(siteId, opts){
   const st = ensureStocktake(siteId);
   const restored = (S.stockRestored && S.stockRestored[siteId]) || {};
@@ -9769,6 +9804,7 @@ function renderOnHandSite(siteId, opts){
         <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
           <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>${negStockBadge(u)}</div>
         ${boxEachStockCells(u)}
+        ${parColCell(siteId, c)}
         ${bringBackBtn(siteId, c.id)}
       </div>`;
       notUsed.push(row);
@@ -9788,6 +9824,7 @@ function renderOnHandSite(siteId, opts){
         ${negStockBadge(u)}
       </div>
       ${boxEachStockCells(u)}
+      ${parColCell(siteId, c)}
       ${hide?`<button type="button" class="btn ghost" data-act="stock-restore" data-site="${esc(siteId)}" data-cid="${esc(c.id)}">Bring back</button>`:""}
     </div>`;
     /* v1.8.0: every fluid flagged for order is listed first, including ones at zero. */
@@ -9803,7 +9840,7 @@ function renderOnHandSite(siteId, opts){
   const empty = !orderRows.length && !rows.length && !zeroUnused.length && !notUsed.length;
   const emptyMsg = stockFilter==="order" ? "Nothing to order at this hospital." : stockFilter==="neg" ? "No items need a recount." : "No items on hand.";
   return `<div class="card sx-oh" data-oh-site="${esc(siteId)}">
-    ${boxEachHead()}
+    ${stockParHead()}
     ${group("order", "Order now", orderRows, orderRows.length)}
     ${stockFilter==="neg" ? group("neg", "Recount", rows, rows.length) : group("instock", "In stock", rows, rows.length)}
     ${showRest && zeroUnused.length?`<div class="sx-group"><div class="notinuse-head">Not in use</div>${zeroUnused.join("")}</div>`:""}
@@ -9815,7 +9852,7 @@ function renderOnHandSite(siteId, opts){
 function renderStockDeliveryHistory(siteId){
   const hist = (S.stockDeliveries||[]).filter(d => d.siteId===siteId).slice().sort((a,b) => String(b.addedAt||"").localeCompare(String(a.addedAt||""))).slice(0,8);
   return hist.length
-    ? `<div class="card"><h2>Recent deliveries</h2>${boxEachHead("Delivery")}${hist.map(d => `<div class="bx-row deliv-row"><span class="item">${esc(prettyDate(d.date))} · ${esc(d.code||d.name||"Item")}</span>${bxCells(recordedOfLine({qty:d.qty, unit:stockUnit(d.unit)}))}</div>`).join("")}</div>`
+    ? `<div class="card"><h2>Recent deliveries</h2>${stockParHead("Delivery")}${hist.map(d => { const dc = codeById(d.codeId); return `<div class="bx-row deliv-row"><span class="item">${esc(prettyDate(d.date))} · ${esc(d.code||d.name||"Item")}</span>${bxCells(recordedOfLine({qty:d.qty, unit:stockUnit(d.unit)}))}${dc ? parColCell(siteId, dc) : '<span class="bx-n par-col"></span>'}</div>`; }).join("")}</div>`
     : `<p class="muted" style="margin:10px 4px 0">No added deliveries yet.</p>`;
 }
 
@@ -9841,6 +9878,7 @@ function renderStockCountForm(siteId){
     return `<div class="stockrow${dim?" unused":""}" data-cid="${esc(c.id)}" data-name="${esc(nm)}"${q && !nm.includes(q) ? ' style="display:none"' : ''}>
       <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
         <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>
+        ${parRefLine(siteId, c)}
         ${half?halfParBadge("Order – half par or less"):""}
         ${dim?bringBackBtn(siteId, c.id):""}
       </div>
@@ -9884,7 +9922,7 @@ function renderStockDeliveryForm(siteId){
   return `<div class="card stock-add" data-deliv-site="${esc(siteId)}">
     <h2>Add delivery — ${esc(siteName)}</h2>
     ${stockInfo("Newly received stock is added to on hand and listed in the delivery history. This is separate from a stocktake.")}
-    <div class="field"><label>Item</label><select data-act="stock-delivery-code" data-site="${esc(siteId)}">${options}</select></div>
+    <div class="field"><label>Item</label><select data-act="stock-delivery-code" data-site="${esc(siteId)}">${options}</select>${dd.codeId && codeById(dd.codeId) ? parRefLine(siteId, codeById(dd.codeId)) : ""}</div>
     <div class="rowline">
       <div class="field"><label>Quantity</label>
         ${unitCells("stock-delivery-unit", {site:siteId}, stockUnit(dd.unit), `<input class="stock-in" data-act="stock-delivery-qty" data-site="${esc(siteId)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(dd.qty||"")}" placeholder="0" aria-label="Delivery quantity">`)}</div>
@@ -10039,7 +10077,7 @@ function renderOrder(z){
       <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}${nopack}</div>
         <div class="muted">${esc(displayMeta(c)||"")}</div>
         ${catalogPriceChip(c)}
-        <div class="muted">On hand now</div><span class="order-oh">${bxPair(unitsFromStock(units))}</span><div class="muted">${esc(parLabel)}</div>
+        <div class="muted">On hand now</div><span class="order-oh">${bxPair(unitsFromStock(units))}</span><div class="par-ref-line order-par">${esc(parRefText(d.siteId, c))}</div>
         ${flag}${keepNote}
       </div>
       ${boxOnlyCells(`<div class="stepper">
@@ -11510,7 +11548,7 @@ document.addEventListener("change", (ev) => {
   }
   if (act==="stock-delivery-code"){
     deliveryDraft(t.dataset.site || currentSiteId()).codeId = t.value;
-    save();
+    save(); renderSoon();
   }
   if (act==="stock-delivery-date"){
     deliveryDraft(t.dataset.site || currentSiteId()).date = t.value;
@@ -11781,7 +11819,7 @@ if (historyImportSpec()){
 }
 
 if (/[?&]synctest=1(?:&|$)/.test(location.search)){
-  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards};
+  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards, parBoxes, onHandUnits, parRefText, orderCatalogLines, siteRO};
 }
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
   window.__fr = {autoRollUnticked, dropDeliveredGhosts, rollSafeNow, setApplying(v){ shareApplying = !!v; }, setRollPulled(v){ rollPulledThisSession = !!v; }, applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
