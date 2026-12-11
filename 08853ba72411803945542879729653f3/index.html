@@ -1147,6 +1147,37 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .exp-row small{display:block;font-size:.78rem}
 .exp-row.exp-bad small{color:#b3261e;font-weight:700}
 .exp-row.exp-warn small{color:#8a4b00;font-weight:700}
+/* v2.3.1 rosters: week/month, hospital filter, swaps */
+.ros-seg{margin:0 0 8px}
+.ros-h{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.ros-h .hchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 14px;min-height:36px;font-weight:750;font-size:.84rem;color:var(--p-d)}
+.ros-h .hchip.on{background:var(--p-d);border-color:var(--p-d);color:#fff}
+.rday{padding:8px 0;border-top:1px solid var(--line)}
+.rday:first-of-type{border-top:0}
+.rday .rdh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rday.today .rdh b{color:var(--p)}
+.rshift.mine{background:linear-gradient(90deg,var(--p-s),transparent 85%);border-radius:10px;padding-left:8px}
+.rshift .swap-flag{display:block;color:#8a5a00;font-weight:750}
+.leave-band.pending{background:#fff4e0;color:#8a5a00;border:1px dashed #e0b25c}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0}
+.mgrid .mh{font-size:.62rem;font-weight:800;text-transform:uppercase;color:var(--muted);text-align:center;padding:2px 0}
+.mgrid .mc{min-height:60px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px 1px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.mgrid .mc.out{opacity:.4}
+.mgrid .mc.today{border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
+.mgrid .mc.sel{background:var(--p-s)}
+.mgrid .mn{font-weight:800;font-size:.8rem;line-height:1.3}
+.mgrid .mc.mine .mn{background:var(--p-d);color:#fff;border-radius:999px;padding:0 5px}
+.mgrid .mis{display:flex;flex-wrap:wrap;justify-content:center;gap:1px}
+.mgrid .mi{font-style:normal;font-size:.58rem;font-weight:800;background:#e8edf7;color:var(--p-d);border-radius:4px;padding:0 2px;line-height:1.35}
+.mgrid .mi.me{background:var(--p-d);color:#fff}
+.mgrid .ml{font-size:.62rem;line-height:1}
+.mleg{margin:2px 0 8px}
+.swaps .swap{padding:10px 0;border-top:1px solid var(--line)}
+.swaps .swap:first-of-type{border-top:0}
+.swaps .swap small{display:block}
+.swaps .swap .btnrow{margin-top:6px}
+.swaps .swap.st-approved .swap-st{color:#0b6b2e;font-weight:750}
+.swap-attn{display:block;margin:4px 0 8px;padding:9px 12px;border-radius:10px;background:#fff4e0;color:#8a5a00;font-weight:800;text-decoration:none}
 </style>
 </head>
 <body>
@@ -1182,7 +1213,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.3.0";
+const VERSION = "2.3.1";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1953,7 +1984,7 @@ const TEAM_TITLES = {menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospita
 function teamTitle(){
   if (route.page==="home") return APP_NAME;
   if (route.sub==="leave" && teamLead()) return "Leave requests";
-  if (route.sub==="roster" && !teamLead()) return "My roster";
+  if (route.sub==="roster" && !teamLead()) return "Roster";
   if (route.sub==="chat" && route.arg){ return chatName(route.arg); }
   if (route.sub==="hospital"){ const h = (T.hospitals||[]).find(x => x.id===route.arg); return h ? h.short : "Hospital"; }
   return TEAM_TITLES[route.sub] || APP_NAME;
@@ -2006,8 +2037,10 @@ function tHome(z){
      <div class="hstrip">${mine.map(h => hospTile(h, z)).join("")}</div></section>`;
   /* roster */
   const mineShifts = ros===undefined ? null : (ros.shifts||[]).filter(s => s.user_id===u.id).slice(0, 4);
-  const myLeave = ros===undefined ? [] : (ros.leave||[]).filter(l => l.user_id===u.id);
+  const myLeave = ros===undefined ? [] : (ros.leave||[]).filter(l => l.user_id===u.id && l.status!=="pending");
+  const swapNeedN = ros ? (ros.swaps||[]).filter(swapNeedsMe).length : 0;
   const rosHtml = `<section class="card"><div class="sec-h"><h2>My next shifts</h2><a class="linkbtn" href="#team/roster">Roster ›</a></div>
+    ${swapNeedN?`<a class="swap-attn" href="#team/roster">🔁 ${swapNeedN} shift swap${swapNeedN>1?"s":""} waiting for you</a>`:""}
     ${myLeave.map(l => `<div class="leave-band">🌴 On leave ${esc(rangeTxt(l.start, l.end))}</div>`).join("")}
     ${mineShifts===null ? skel(2) : !mineShifts.length ? `<p class="muted empty">No shifts in the next two weeks.</p>` :
       mineShifts.map(s => shiftRow(s, false)).join("")}</section>`;
@@ -2166,26 +2199,100 @@ function tHospital(z){
     ${terr("ho:"+id)}</section>`;
 }
 
-/* ---- Rosters ---- */
-let rosterWeek = null;
+/* ---- Rosters (v2.3.1) ----
+   Everyone sees every shift at the hospitals they are assigned to (leads see all), in a week or a month view.
+   Approved leave shows for everyone; leave still waiting for approval shows only to supervisors and admins.
+   Supervisors/admins add, change and remove shifts. A member can ask to swap one of their shifts with someone at the
+   same hospital: the other person accepts, then Ryan approves, and only then do the shifts change owner. */
+let rosterWeek = null, rosterMode = "week", rosterMonth = null, rosterDay = null, rosterHosp = "all";
+function monthAdd(first, n){ const d = new Date(first.slice(0,8) + "01T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n, 1); return d.toISOString().slice(0,10); }
+function rosData(){ return Object.keys(TC).filter(k => /^ros/.test(k)).map(k => TC[k] && TC[k].data).filter(Boolean); }
+function rosFindShift(id){ for (const d of rosData()){ const s = (d.shifts||[]).find(x => x.id===id); if (s) return s; } return null; }
+function rosDropAll(){ Object.keys(TC).filter(k => /^ros/.test(k)).forEach(k => delete TC[k]); }
+function rosHospOpts(d){ const all = (T && T.hospitals) || []; return teamLead() ? all : all.filter(h => (d.my_hospitals||[]).includes(h.id)); }
+function rosFilter(list){ return rosterHosp==="all" ? list : list.filter(x => x.hospital_id===rosterHosp); }
+function rosIni(n){ const p = String(n||"?").trim().split(/\s+/); return ((p[0]||"?")[0] + (p.length>1 ? p[p.length-1][0] : (p[0][1]||""))).toUpperCase(); }
+function swapOpenFor(d, id){ return (d.swaps||[]).find(w => (w.status==="pending_accept" || w.status==="pending_approval") && ((w.shift && w.shift.id===id) || (w.other_shift && w.other_shift.id===id))); }
+function rosShiftRow(s, z, lead, d){
+  const me = (teamUser()||{}).id, mine = s.user_id===me;
+  const open = swapOpenFor(d, s.id);
+  const canSwap = mine && s.day>=z.iso && !open && !!s.hospital_id;
+  return `<div class="shift rshift${mine?" mine":""}" data-sid="${esc(s.id)}"${lead?` data-tact="shift-edit" data-id="${esc(s.id)}" role="button" tabindex="0"`:""}>
+    <div class="grow"><b>${mine?"You":esc(s.name)}</b><small>${s.start?esc(s.start)+"–"+esc(s.end||""):"Time to be confirmed"}${s.hospital?" · "+esc(s.hospital):""}${s.note?" · "+esc(s.note):""}</small>${open?`<small class="swap-flag">🔁 Swap ${open.status==="pending_accept"?"requested":"waiting for approval"}</small>`:""}</div>
+    ${canSwap?`<button type="button" class="btn sm" data-tact="swap-new" data-id="${esc(s.id)}">Swap</button>`:""}${lead?`<span class="chev">›</span>`:""}</div>`;
+}
+function rosDayHtml(day, z, d, lead){
+  const sh = rosFilter((d.shifts||[]).filter(s => s.day===day));
+  const lv = (d.leave||[]).filter(l => l.start<=day && l.end>=day && (l.status!=="pending" || lead));
+  return `<div class="rday${day===z.iso?" today":""}" data-day="${day}"><div class="rdh"><b>${esc(tDmy(day))}</b>${lead?`<button class="linkbtn" data-tact="shift-new" data-day="${day}">+ Shift</button>`:""}</div>
+    ${sh.map(s => rosShiftRow(s, z, lead, d)).join("")}
+    ${lv.map(l => l.status==="pending" ? `<div class="leave-band pending">⏳ ${esc(l.name)} · leave requested, not approved yet</div>` : `<div class="leave-band">🌴 ${esc(l.name)} on leave</div>`).join("")}
+    ${!sh.length && !lv.length ? `<p class="muted small">No shifts</p>` : ""}</div>`;
+}
+function rosMonthHtml(z, d, lead, a, b){
+  const first = rosterMonth, last = isoAdd(monthAdd(first, 1), -1);
+  if (!rosterDay || rosterDay<first || rosterDay>last) rosterDay = (z.iso>=first && z.iso<=last) ? z.iso : first;
+  const me = (teamUser()||{}).id;
+  const cells = []; for (let day=a; day<=b; day=isoAdd(day, 1)) cells.push(day);
+  const head = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x => `<span class="mh">${x}</span>`).join("");
+  const grid = cells.map(day => {
+    const sh = rosFilter((d.shifts||[]).filter(s => s.day===day));
+    const lv = (d.leave||[]).filter(l => l.start<=day && l.end>=day && (l.status!=="pending" || lead));
+    const out = day<first || day>last, mine = sh.some(s => s.user_id===me);
+    const ini = sh.slice(0, 3).map(s => `<i class="mi${s.user_id===me?" me":""}">${esc(rosIni(s.name))}</i>`).join("") + (sh.length>3 ? `<i class="mi more">+${sh.length-3}</i>` : "");
+    const ap = lv.some(l => l.status!=="pending"), pd = lv.some(l => l.status==="pending");
+    return `<button type="button" class="mc${out?" out":""}${day===z.iso?" today":""}${day===rosterDay?" sel":""}${mine?" mine":""}" data-tact="ros-day" data-day="${day}" data-n="${sh.length}" aria-label="${esc(tDmy(day))}: ${sh.length} shift${sh.length===1?"":"s"}${ap?", leave":""}${pd?", leave waiting for approval":""}"><span class="mn">${Number(day.slice(8))}</span><span class="mis">${ini}</span>${ap?'<span class="ml lv-ok">🌴</span>':""}${pd?'<span class="ml lv-pend">⏳</span>':""}</button>`;
+  }).join("");
+  return `<div class="mgrid" role="group" aria-label="Month">${head}${grid}</div><p class="muted small mleg">Initials = who works · 🌴 leave${lead?" · ⏳ leave waiting for approval":""} · tap a day to see it.</p>${rosDayHtml(rosterDay, z, d, lead)}`;
+}
+function swapDayTxt(sh, day){ return sh ? tDmy(sh.day) + (sh.start ? " " + sh.start + "–" + (sh.end||"") : "") : tDmy(day); }
+function swapStatusTxt(w){
+  if (w.status==="pending_accept") return "Waiting for " + w.target_name + " to accept";
+  if (w.status==="pending_approval") return "Accepted · waiting for Ryan to approve";
+  if (w.status==="approved") return "Approved" + (w.decided_by ? " by " + w.decided_by : "") + " · roster updated";
+  if (w.status==="declined") return "Declined" + (w.decided_by ? " by " + w.decided_by : w.closed_by ? " by " + w.closed_by : "") + " · shifts unchanged";
+  return "Cancelled" + (w.closed_by ? " by " + w.closed_by : "") + " · shifts unchanged";
+}
+function swapNeedsMe(w){ const me = (teamUser()||{}).id; return (w.status==="pending_accept" && w.target===me) || (w.status==="pending_approval" && teamLead()); }
+function swapsCard(d){
+  const list = d.swaps||[]; if (!list.length) return "";
+  const me = (teamUser()||{}).id, lead = teamLead();
+  const need = list.filter(swapNeedsMe).length;
+  const row = (w) => {
+    const open = w.status==="pending_accept" || w.status==="pending_approval";
+    const btns = [];
+    if (w.status==="pending_accept" && w.target===me) btns.push(`<button class="btn sm ok" data-tact="swap-accept" data-id="${esc(w.id)}">Accept</button><button class="btn sm" data-tact="swap-decline" data-id="${esc(w.id)}">Decline</button>`);
+    if (w.status==="pending_approval" && lead) btns.push(`<button class="btn sm ok" data-tact="swap-approve" data-id="${esc(w.id)}">Approve</button><button class="btn sm" data-tact="swap-reject" data-id="${esc(w.id)}">Decline</button>`);
+    if (open && (w.requester===me || (w.target===me && w.status==="pending_approval"))) btns.push(`<button class="btn sm ghost" data-tact="swap-cancel" data-id="${esc(w.id)}">Cancel swap</button>`);
+    return `<div class="swap st-${esc(w.status)}" data-swap="${esc(w.id)}" data-status="${esc(w.status)}"><b>${esc(w.requester===me?"You":w.requester_name)} → ${esc(w.target===me?"you":w.target_name)}</b>
+      <small>${esc(swapDayTxt(w.shift, w.shift_day))}${w.hospital?" · "+esc(w.hospital):""}${(w.other_shift||w.other_day) ? " ⇄ " + esc(swapDayTxt(w.other_shift, w.other_day)) : " · handed over"}</small>
+      ${w.note?`<small>“${esc(w.note)}”</small>`:""}<small class="muted swap-st">${esc(swapStatusTxt(w))}${w.decision_note?" · “"+esc(w.decision_note)+"”":""}</small>
+      ${btns.length?`<div class="btnrow">${btns.join("")}</div>`:""}</div>`;
+  };
+  return `<section class="card swaps${need?" attn":""}" id="swaps"><h2>🔁 Shift swaps ${need?`<span class="pill new">${need} need${need===1?"s":""} you</span>`:""}</h2>${list.map(row).join("")}</section>`;
+}
 function tRoster(z){
   if (!rosterWeek) rosterWeek = tMonday(z.iso);
-  const to = isoAdd(rosterWeek, 6);
-  const key = "ros:" + rosterWeek;
-  const d = tget(key, "fr_roster", {p_from:rosterWeek, p_to:to});
+  let a, b, navTxt;
+  if (rosterMode==="month"){
+    if (!rosterMonth) rosterMonth = z.iso.slice(0,8) + "01";
+    const last = isoAdd(monthAdd(rosterMonth, 1), -1);
+    a = tMonday(rosterMonth); b = isoAdd(tMonday(last), 6);
+    navTxt = new Date(rosterMonth + "T12:00:00Z").toLocaleDateString("en-AU", {month:"long", year:"numeric", timeZone:"UTC"});
+  } else { a = rosterWeek; b = isoAdd(rosterWeek, 6); navTxt = rangeTxt(a, b); }
+  const key = "ros:" + a + ":" + b;
+  const d = tget(key, "fr_roster", {p_from:a, p_to:b});
   const lead = teamLead();
-  const nav = `<div class="weeknav"><button class="btn sm" data-tact="week" data-n="-7" aria-label="Previous week">‹</button><b>${esc(rangeTxt(rosterWeek, to))}</b><button class="btn sm" data-tact="week" data-n="7" aria-label="Next week">›</button></div>`;
-  if (d===undefined) return `<section class="card">${nav}${skel(5)}</section>` + terr(key);
-  const days = Array.from({length:7}, (_,i) => isoAdd(rosterWeek, i));
-  const body = days.map(day => {
-    const sh = (d.shifts||[]).filter(s => s.day===day);
-    const lv = (d.leave||[]).filter(l => l.start<=day && l.end>=day);
-    return `<div class="rday${day===z.iso?" today":""}"><div class="rdh"><b>${esc(tDmy(day))}</b>${lead?`<button class="linkbtn" data-tact="shift-new" data-day="${day}">+ Shift</button>`:""}</div>
-      ${sh.map(s => shiftRow(s, lead)).join("")}
-      ${lv.map(l => `<div class="leave-band">🌴 ${esc(l.name)} on leave</div>`).join("")}
-      ${!sh.length && !lv.length ? `<p class="muted small">${lead?"No shifts":"Not rostered"}</p>` : ""}</div>`;
-  }).join("");
-  return `<section class="card">${nav}${lead?`<p class="muted">Tap a shift to change it. Each person is notified when their shifts change.</p>`:`<p class="muted">Your shifts and approved leave. Ryan updates the roster.</p>`}${body}</section>`;
+  const seg = `<div class="seg ros-seg" role="tablist"><button role="tab" aria-selected="${rosterMode==="week"}" class="${rosterMode==="week"?"on":""}" data-tact="ros-mode" data-m="week">Week</button><button role="tab" aria-selected="${rosterMode==="month"}" class="${rosterMode==="month"?"on":""}" data-tact="ros-mode" data-m="month">Month</button></div>`;
+  const nav = `<div class="weeknav"><button class="btn sm" data-tact="ros-nav" data-n="-1" aria-label="Previous ${rosterMode}">‹</button><b class="lab">${esc(navTxt)}</b><button class="btn sm" data-tact="ros-nav" data-n="1" aria-label="Next ${rosterMode}">›</button></div>`;
+  if (d===undefined) return `<section class="card">${seg}${nav}${skel(5)}</section>` + terr(key);
+  const hs = rosHospOpts(d);
+  if (rosterHosp!=="all" && !hs.some(h => h.id===rosterHosp)) rosterHosp = "all";
+  const filt = hs.length>1 ? `<div class="ros-h">${[["all","All"]].concat(hs.map(h => [h.id, h.short||h.name])).map(([id, l]) => `<button type="button" class="hchip${rosterHosp===id?" on":""}" data-tact="ros-hosp" data-h="${esc(id)}" aria-pressed="${rosterHosp===id}">${esc(l)}</button>`).join("")}</div>` : "";
+  const intro = lead ? "Tap a shift to change it. Each person is notified when their shifts change."
+    : "Everyone’s shifts at your hospitals, plus approved leave. Ryan updates the roster. Tap Swap on one of your shifts to ask someone to swap.";
+  const body = rosterMode==="month" ? rosMonthHtml(z, d, lead, a, b) : Array.from({length:7}, (_, i) => rosDayHtml(isoAdd(a, i), z, d, lead)).join("");
+  return swapsCard(d) + `<section class="card ros ros-${rosterMode}">${seg}${nav}${filt}<p class="muted">${intro}</p>${body}</section>`;
 }
 
 /* ---- Fluids & Prices ---- */
@@ -2378,7 +2485,7 @@ function chatPaint(){
 
 /* ---- Activity ---- */
 const ACT_LABEL = {hospital_renamed:"renamed a hospital", admin_mode_on:"opened the Admin area", admin_mode_off:"left the Admin area", login:"signed in", password_changed:"set a new password", user_created:"added a team member", user_updated:"updated a team member", password_reset:"reset a password",
-  assigned:"changed who handles", assignment_changed:"changed hospitals for", roster_added:"added a shift", roster_changed:"changed a shift", roster_removed:"removed a shift", leave_requested:"requested leave",
+  assigned:"changed who handles", assignment_changed:"changed hospitals for", roster_added:"added a shift", roster_changed:"changed a shift", roster_removed:"removed a shift", swap_requested:"asked to swap a shift", swap_accepted:"accepted a shift swap", swap_approved:"approved a shift swap", swap_declined:"declined a shift swap", swap_cancelled:"cancelled a shift swap", leave_requested:"requested leave",
   leave_approved:"approved leave", leave_declined:"declined leave", leave_cancelled:"cancelled leave", leave_recorded:"recorded leave", announcement_posted:"posted an announcement",
   announcement_removed:"removed an announcement", prices_changed:"changed prices", round_complete:"finished the round", low_stock:"flagged low stock", handover_note:"added a handover note", expiry_recorded:"recorded expiry dates", expiry_alert:"sent an expiry alert"};
 function actDetail(a){
@@ -2710,20 +2817,83 @@ document.addEventListener("click", async (ev) => {
       await teamRefreshMe().catch(()=>{}); toast("Hospitals saved for " + x.display_name); render({keepScroll:true});
     }, "Save hospitals");
   }
+  if (a==="ros-mode"){
+    rosterMode = b.dataset.m==="month" ? "month" : "week";
+    if (rosterMode==="month") rosterMonth = (rosterDay || rosterWeek || zonedNow().iso).slice(0,8) + "01";
+    else if (rosterDay) rosterWeek = tMonday(rosterDay);
+    return render({keepScroll:true});
+  }
+  if (a==="ros-nav"){
+    const n = Number(b.dataset.n)||0;
+    if (rosterMode==="month"){ rosterMonth = monthAdd(rosterMonth || zonedNow().iso, n); rosterDay = null; }
+    else rosterWeek = isoAdd(rosterWeek, 7*n);
+    return render({keepScroll:true});
+  }
+  if (a==="ros-day"){ rosterDay = b.dataset.day; if (rosterMonth && rosterDay.slice(0,7)!==rosterMonth.slice(0,7)) rosterMonth = rosterDay.slice(0,8) + "01"; return render({keepScroll:true}); }
+  if (a==="ros-hosp"){ rosterHosp = b.dataset.h || "all"; return render({keepScroll:true}); }
+  if (a==="swap-new"){
+    const s = rosFindShift(b.dataset.id); if (!s) return;
+    const d0 = rosData().find(x => (x.shifts||[]).some(y => y.id===s.id)) || {};
+    const me = teamUser().id;
+    const ppl = (d0.people||[]).filter(p => p.id!==me && (p.hospitals||[]).includes(s.hospital_id));
+    if (!ppl.length) return toast("Nobody else works at " + (s.hospital || "this hospital") + " yet. Ask Ryan to add someone.");
+    const z0 = zonedNow().iso;
+    let later = null; try{ later = await rpc("fr_roster", {p_from:z0, p_to:isoAdd(z0, 56)}); }catch(e){ later = null; }
+    const theirs = (uid) => ((later || d0).shifts||[]).filter(x => x.user_id===uid && x.hospital_id===s.hospital_id && x.day>=z0 && x.id!==s.id);
+    const opts = (uid) => '<option value="">Nothing – they just take my shift</option>' + theirs(uid).map(x => `<option value="${esc(x.id)}">${esc(tDmy(x.day))} ${esc(x.start||"")}–${esc(x.end||"")}</option>`).join("");
+    const dlg = sheet("Ask to swap a shift", `<p class="muted">Your shift: <b>${esc(tDmy(s.day))} ${esc(s.start||"")}–${esc(s.end||"")}${s.hospital?" · "+esc(s.hospital):""}</b></p>
+      <label class="gf"><span>Swap with</span><select id="sw-t" required>${ppl.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></label>
+      <label class="gf"><span>Their shift you take in return (optional)</span><select id="sw-o">${opts(ppl[0].id)}</select></label>
+      <label class="gf"><span>Note (optional)</span><input id="sw-n" maxlength="300" placeholder="e.g. family event that day"></label>
+      <p class="muted small">They accept first, then Ryan approves. Nothing changes on the roster until it’s approved.</p>`, async (dlg) => {
+      const t = dlg.querySelector("#sw-t"); const nm = t.options[t.selectedIndex].text;
+      await rpc("fr_swap_request", {p:{shift_id:s.id, target:t.value, other_shift_id:dlg.querySelector("#sw-o").value || null, note:dlg.querySelector("#sw-n").value || null}});
+      rosDropAll(); toast("Swap request sent to " + nm); render({keepScroll:true});
+    }, "Send request");
+    dlg.querySelector("#sw-t").onchange = (e) => { dlg.querySelector("#sw-o").innerHTML = opts(e.target.value); };
+    return;
+  }
+  if (a==="swap-accept" || a==="swap-approve"){
+    b.disabled = true;
+    try{
+      if (a==="swap-accept") await rpc("fr_swap_respond", {p_id:b.dataset.id, p_accept:true});
+      else await rpc("fr_swap_decide", {p_id:b.dataset.id, p_status:"approved"});
+      rosDropAll(); toast(a==="swap-accept" ? "Accepted · sent to Ryan to approve" : "Swap approved · the roster is updated");
+    }catch(e){ toast(e.message); }
+    b.disabled = false; return render({keepScroll:true});
+  }
+  if (a==="swap-decline" || a==="swap-reject" || a==="swap-cancel"){
+    const id = b.dataset.id;
+    return sheet(a==="swap-cancel" ? "Cancel this swap?" : "Decline this swap?", `<label class="gf"><span>Note (optional)</span><input id="sw-dn" maxlength="300"></label><p class="muted small">The shifts stay as they are.</p>`, async (dlg) => {
+      const note = dlg.querySelector("#sw-dn").value || null;
+      if (a==="swap-decline") await rpc("fr_swap_respond", {p_id:id, p_accept:false, p_note:note});
+      else if (a==="swap-reject") await rpc("fr_swap_decide", {p_id:id, p_status:"declined", p_note:note});
+      else await rpc("fr_swap_cancel", {p_id:id, p_note:note});
+      rosDropAll(); toast(a==="swap-cancel" ? "Swap cancelled" : "Swap declined"); render({keepScroll:true});
+    }, a==="swap-cancel" ? "Cancel swap" : "Decline");
+  }
   if (a==="shift-new" || a==="shift-edit"){
-    const cur = a==="shift-edit" ? ((TC["ros:"+rosterWeek]||{}).data||{shifts:[]}).shifts.find(s => s.id===b.dataset.id) : {day:b.dataset.day, start:"08:00", end:"14:00"};
+    const cur = a==="shift-edit" ? rosFindShift(b.dataset.id) : {day:b.dataset.day, start:"08:00", end:"14:00", hospital_id:rosterHosp!=="all" ? rosterHosp : ((T.hospitals||[]).length===1 ? T.hospitals[0].id : "")};
     if (!cur) return;
     let users; try{ users = await needUsers(); }catch(e){ return toast(e.message); }
     const hosps = T.hospitals||[];
-    return sheet(a==="shift-new" ? "Add shift" : "Change shift", `<label class="gf"><span>Person</span><select id="sh-u">${users.filter(x => x.active!==false).map(x => `<option value="${esc(x.id)}"${cur.user_id===x.id?" selected":""}>${esc(x.display_name)}</option>`).join("")}</select></label>
+    const sdlg = sheet(a==="shift-new" ? "Add shift" : "Change shift", `<label class="gf"><span>Person</span><select id="sh-u">${users.filter(x => x.active!==false).map(x => `<option value="${esc(x.id)}"${cur.user_id===x.id?" selected":""}>${esc(x.display_name)}</option>`).join("")}</select></label>
       <label class="gf"><span>Day</span><input type="date" id="sh-d" value="${esc(cur.day)}" required></label>
-      <div class="row"><label class="gf grow"><span>Start</span><input type="time" id="sh-s" value="${esc(cur.start||"")}"></label><label class="gf grow"><span>End</span><input type="time" id="sh-e" value="${esc(cur.end||"")}"></label></div>
-      <label class="gf"><span>Hospital</span><select id="sh-h"><option value="">—</option>${hosps.map(h => `<option value="${esc(h.id)}"${cur.hospital_id===h.id?" selected":""}>${esc(h.short)}</option>`).join("")}</select></label>
+      <div class="row"><label class="gf grow"><span>Start</span><input type="time" id="sh-s" value="${esc(cur.start||"")}" required></label><label class="gf grow"><span>End</span><input type="time" id="sh-e" value="${esc(cur.end||"")}" required></label></div>
+      <label class="gf"><span>Hospital</span><select id="sh-h" required><option value="">Pick a hospital</option>${hosps.map(h => `<option value="${esc(h.id)}"${cur.hospital_id===h.id?" selected":""}>${esc(h.short)}</option>`).join("")}</select></label>
       <label class="gf"><span>Note</span><input id="sh-n" value="${esc(cur.note||"")}" maxlength="200"></label>
       ${a==="shift-edit"?`<button type="button" class="btn ghost danger" id="sh-del">Remove shift</button>`:""}`, async (dlg) => {
       await rpc("fr_roster_save", {p:{id:cur.id||null, user_id:dlg.querySelector("#sh-u").value, day:dlg.querySelector("#sh-d").value, start:dlg.querySelector("#sh-s").value, end:dlg.querySelector("#sh-e").value, hospital_id:dlg.querySelector("#sh-h").value, note:dlg.querySelector("#sh-n").value}});
       Object.keys(TC).filter(k => /^ros/.test(k)).forEach(k => delete TC[k]); toast("Roster saved · they’ll be notified"); render({keepScroll:true});
     });
+    const del = sdlg.querySelector("#sh-del");
+    if (del) del.onclick = async () => {
+      if (!confirm("Remove this shift? The person is notified.")) return;
+      del.disabled = true;
+      try{ await rpc("fr_roster_save", {p:{id:cur.id, delete:true}}); rosDropAll(); sdlg.close(); sdlg.innerHTML = ""; toast("Shift removed · they’ll be notified"); render({keepScroll:true}); }
+      catch(e){ del.disabled = false; sdlg.querySelector("#sh-err").textContent = e.message; }
+    };
+    return;
   }
   if (a==="leave-ok" || a==="leave-no"){
     const ok = a==="leave-ok";
