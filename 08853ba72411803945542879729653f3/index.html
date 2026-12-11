@@ -1023,6 +1023,47 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .wds-upd-card .btn{margin-top:12px}
 .wds-upd-spin{width:34px;height:34px;margin:0 auto;border-radius:50%;border:4px solid #dce7ff;border-top-color:#2457d6;animation:wdsspin .9s linear infinite}
 @keyframes wdsspin{to{transform:rotate(360deg)}}
+/* v2.2.7 compact order rows */
+.ol-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ol-head h2{margin:0}
+.ol-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;flex:none}
+.ol-seg button{border:0;background:#fff;min-height:40px;min-width:40px;padding:0 12px;font:inherit;font-size:.8rem;font-weight:700;color:var(--muted);cursor:pointer}
+.ol-seg button.on{background:#e8f0ff;color:#0b2463}
+.ol-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 2px;font-size:.7rem;color:var(--muted);font-weight:600}
+.ol-legend span{display:inline-flex;align-items:center;gap:4px}
+.ol-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.ol-dot.half{background:#d97706}
+.ol-dot.new{background:#2457d6}
+.ol-pr{display:inline-block;font-style:normal;font-weight:800;font-size:.72rem;line-height:1;flex:none}
+.ol-pr.high{color:#991b1b}
+.ol-pr.mid{color:#9a3412}
+.ol-pr.notable{color:#854d0e}
+.line.ol{display:block;padding:1px 0;border-bottom:1px solid var(--line)}
+.line.ol:last-child{border-bottom:0}
+.ol-row{display:flex;align-items:center;gap:6px;min-height:46px}
+.ol-tap{flex:1 1 auto;min-width:0;display:block;text-align:left;background:none;border:0;padding:2px 2px;margin:0;font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:8px}
+.ol-tap:disabled{cursor:default;opacity:1;color:inherit}
+.ol-tap:active{background:#f1f5ff}
+.ol-l1{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden}
+.ol-l1 .code{font-size:.95rem;flex:none}
+.ol-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:.78rem;font-weight:500}
+.ol-l2{display:flex;align-items:baseline;gap:6px;margin-top:1px;font-size:.8rem;white-space:nowrap;overflow:hidden}
+.ol-hp{font-weight:800;color:var(--teal-d,#1a3fae);font-variant-numeric:tabular-nums}
+.ol-ea{font-size:.64rem;font-weight:700;color:var(--muted);background:#eef2f7;border-radius:6px;padding:1px 5px}
+.ol-l2 .nopack{margin-left:0}
+.ol-step{flex:none;border-radius:10px}
+.ol-step button{width:40px;height:44px;font-size:1.15rem}
+.ol-step .stock-in{width:44px;min-height:44px;font-size:.95rem;text-align:center}
+.ol-more{padding:2px 4px 8px 4px;font-size:.84rem}
+.ol-more[hidden]{display:none}
+.ol-full{font-weight:600;margin-bottom:3px}
+.ol-chips{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.ol-chips .flag-order{margin-top:0}
+.ol-oh-row{margin-top:4px}
+.ol-each{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ol-each .qc-na{width:56px;min-height:40px;flex:none}
+.ol-more .par-ref-line{margin-top:4px}
+.ol-remove{margin-top:8px;min-height:44px}
 </style>
 </head>
 <body>
@@ -1058,7 +1099,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.6";
+const VERSION = "2.2.7";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1359,7 +1400,7 @@ function canEditSite(sid){ const es = teamEditSites(); return es===null || es.in
 function teamWriteSites(){ const es = teamEditSites(); return es===null ? (teamSites()||[]) : es; }
 function siteRO(){ return teamOn() && teamReady() && !canEditSite(currentSiteId()); }
 const RO_OK = {};
-"back clear-fluid-search clear-stock-search copy-report export export-csv export-hist-xlsx export-week-xlsx export-xlsx filter-fluid filter-stock haptic hist-export-day hist-export-month hist-range hist-week-next hist-week-prev history-date jump-stock-site jump-ward open-ward print-hist print-report report-layout sales-group sales-next sales-prev sales-range sales-sites set-site share-retry sound stock-filter stock-view week-next week-prev weekly-copy weekly-next weekly-prev weekly-share weekly-sites weekly-totals ward-pane price-q order-copy order-copy-closeout order-share suggest-more set-staff-choice notify-ask toggle-unused".split(" ").forEach(k => { RO_OK[k] = 1; });
+"back clear-fluid-search clear-stock-search copy-report export export-csv export-hist-xlsx export-week-xlsx export-xlsx filter-fluid filter-stock haptic hist-export-day hist-export-month hist-range hist-week-next hist-week-prev history-date jump-stock-site jump-ward open-ward print-hist print-report report-layout sales-group sales-next sales-prev sales-range sales-sites set-site share-retry sound stock-filter stock-view week-next week-prev weekly-copy weekly-next weekly-prev weekly-share weekly-sites weekly-totals ward-pane price-q order-copy order-copy-closeout order-share suggest-more set-staff-choice notify-ask toggle-unused order-toggle order-view".split(" ").forEach(k => { RO_OK[k] = 1; });
 function teamReady(){ return !!(T.token && T.user && !T.user.must_change); }
 function teamSites(){ return (teamOn() && T.token && Array.isArray(T.sites)) ? T.sites : null; }
 function teamFirst(name){ return String(name||"").trim().split(/\s+/)[0] || ""; }
@@ -10078,6 +10119,22 @@ function ensureDraft(z){
   return draftOrder;
 }
 
+/* ===== v2.2.7 compact order rows ===== */
+var orderOpen = {};
+function orderView(){ try{ return localStorage.getItem("wds-order-view")==="detailed" ? "detailed" : "compact"; }catch(e){ return "compact"; } }
+function setOrderView(v){ try{ localStorage.setItem("wds-order-view", v==="detailed" ? "detailed" : "compact"); }catch(e){} }
+function orderDots(c, reason){
+  let h = "";
+  if (reason==="New – first order") h += '<i class="ol-dot new" role="img" aria-label="New – first order" title="New – first order"></i>';
+  else if (reason) h += '<i class="ol-dot half" role="img" aria-label="' + esc(reason) + '" title="' + esc(reason) + '"></i>';
+  const tier = pricesOn() ? tierOfCode(c) : null;
+  if (tier==="high" || tier==="mid" || tier==="notable") h += '<i class="ol-pr ' + tier + '" role="img" aria-label="' + esc(tierLabel(tier)) + ' price" title="' + esc(tierLabel(tier)) + ' price">$</i>';
+  return h;
+}
+function orderLegendHtml(){
+  return '<div class="ol-legend" aria-label="Key"><span><i class="ol-dot half"></i>Half par or less</span><span><i class="ol-dot new"></i>New – first order</span>' +
+    (pricesOn() ? '<span><i class="ol-pr high">$</i>High / mid / notable price</span>' : "") + '</div>';
+}
 function renderOrder(z){
   const d = ensureDraft(z);
   const lines = d.lines.map(l => {
@@ -10095,19 +10152,33 @@ function renderOrder(z){
     const keepNote = (l.edited && l.suggested!=="" && l.suggested!=null && String(l.qty)!==String(l.suggested))
       ? `<div class="muted order-note">Suggested Boxes ${esc(String(l.suggested))}. Keeping your quantity.</div>`
       : "";
-    return `<div class="line${reason?" needs-order":""}" data-cid="${esc(c.id)}" data-reason="${esc(reason)}">
-      <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}${nopack}</div>
-        <div class="muted">${esc(displayMeta(c)||"")}</div>
-        ${catalogPriceChip(c)}
-        <div class="muted">On hand now</div><span class="order-oh">${bxPair(unitsFromStock(units))}</span><div class="par-ref-line order-par">${esc(parRefText(d.siteId, c))}</div>
-        ${flag}${keepNote}
+    const pp = parRefParts(d.siteId, c);
+    const haveParTxt = esc(String(pp.box)) + "/" + (pp.par ? esc(String(pp.par)) : "–");
+    const eaSmall = pp.ea ? '<small class="ol-ea">' + esc(String(pp.ea)) + ' EA</small>' : "";
+    const detailed = orderView()==="detailed";
+    const open = detailed || !!orderOpen[c.id];
+    const nm = displayMeta(c) || "";
+    return `<div class="line ol${open?" open":""}${reason?" needs-order":""}" data-cid="${esc(c.id)}" data-reason="${esc(reason)}">
+      <div class="ol-row">
+        <button type="button" class="ol-tap" data-act="order-toggle" data-cid="${esc(c.id)}" aria-expanded="${open?"true":"false"}" aria-label="${esc(displayCode(c))} ${esc(nm)}: details"${detailed?" disabled":""}>
+          <span class="ol-l1">${orderDots(c, reason)}<span class="code">${esc(displayCode(c))}</span>${kclBadge(c)}<span class="ol-name">${esc(nm)}</span></span>
+          <span class="ol-l2"><span class="ol-hp" aria-label="Have ${esc(String(pp.box))}, par ${pp.par ? esc(String(pp.par)) : "not set"}">${haveParTxt}</span>${eaSmall}${nopack}</span>
+        </button>
+        <div class="stepper ol-step">
+          <button type="button" data-act="order-qty" data-dir="-1" data-cid="${esc(c.id)}" aria-label="Decrease">−</button>
+          <input class="stock-in" data-act="order-qty-in" data-cid="${esc(c.id)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(qtyVal)}" placeholder="" aria-label="Order boxes for ${esc(displayCode(c))}">
+          <button type="button" data-act="order-qty" data-dir="1" data-cid="${esc(c.id)}" aria-label="Increase">+</button>
+        </div>
       </div>
-      ${boxOnlyCells(`<div class="stepper">
-        <button type="button" data-act="order-qty" data-dir="-1" data-cid="${esc(c.id)}" aria-label="Decrease">−</button>
-        <input class="stock-in" data-act="order-qty-in" data-cid="${esc(c.id)}" inputmode="numeric" type="number" min="0" step="1" value="${esc(qtyVal)}" placeholder="" aria-label="Order boxes for ${esc(displayCode(c))}">
-        <button type="button" data-act="order-qty" data-dir="1" data-cid="${esc(c.id)}" aria-label="Increase">+</button>
-      </div>`)}
-      <button class="btn ghost" data-act="order-remove" data-cid="${esc(c.id)}" aria-label="Remove">✕</button>
+      <div class="ol-more"${open?"":" hidden"}>
+        <div class="ol-full">${esc(nm)}</div>
+        <div class="ol-chips">${catalogPriceChip(c)}${flag}</div>
+        ${keepNote}
+        <div class="ol-oh-row"><span class="muted">On hand now</span> <span class="order-oh">${bxPair(unitsFromStock(units))}</span></div>
+        <div class="par-ref-line order-par">${esc(parRefText(d.siteId, c))}</div>
+        <div class="ol-each"><span class="qc-l">Each</span><span class="qc-na" aria-hidden="true">–</span><span class="muted">Orders are in boxes.</span></div>
+        <button type="button" class="btn ghost ol-remove" data-act="order-remove" data-cid="${esc(c.id)}" aria-label="Remove ${esc(displayCode(c))}">✕ Remove</button>
+      </div>
     </div>`;
   }).join("") || `<div class="muted">No codes on this site yet. Add a code to start a list.</div>`;
   const sent = orderSentOn(z.iso);
@@ -10123,7 +10194,7 @@ function renderOrder(z){
       </div>
       <p class="muted">A fluid is added to the order when on hand is at or below half of its par, with the quantity set to top it up to par in whole boxes. Newly added fluids are also listed as “New – first order”. You can still edit any quantity. A quantity you type by hand is kept if the suggestion later changes. Fluids that are not used at this hospital are left off the list. Copy the close-out order as text for WhatsApp (it is not sent from here). Set par stock on the Stock tab.</p>
     </div>
-    <div class="card"><h2>To order</h2>${orderBanner}${lines}</div>
+    <div class="card ol-card"><div class="ol-head"><h2>To order</h2><div class="ol-seg" role="group" aria-label="Row size"><button type="button" data-act="order-view" data-v="compact" aria-pressed="${orderView()==="compact"?"true":"false"}" class="${orderView()==="compact"?"on":""}">Compact</button><button type="button" data-act="order-view" data-v="detailed" aria-pressed="${orderView()==="detailed"?"true":"false"}" class="${orderView()==="detailed"?"on":""}">Detailed</button></div></div>${orderBanner}${orderLegendHtml()}<div class="ol-list">${lines}</div></div>
     <div class="btnrow">
       <button class="btn" data-act="order-add">Add code…</button>
       <button class="btn" data-act="order-refresh">Recalculate</button>
@@ -11379,6 +11450,18 @@ document.addEventListener("click", (ev) => {
     if (!line) return;
     line.unit = lineUnit(line)==="ea" ? "box" : "ea";
     save(); renderStay();
+  }
+  if (act==="order-toggle"){
+    const cid = b.dataset.cid;
+    if (orderView()==="detailed") return;
+    if (orderOpen[cid]) delete orderOpen[cid]; else orderOpen[cid] = 1;
+    renderStay();
+    return;
+  }
+  if (act==="order-view"){
+    setOrderView(b.dataset.v);
+    renderStay();
+    return;
   }
   if (act==="order-remove"){
     const d = ensureDraft(z);
