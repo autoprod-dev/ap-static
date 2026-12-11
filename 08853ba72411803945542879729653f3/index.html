@@ -1064,6 +1064,32 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .ol-each .qc-na{width:56px;min-height:40px;flex:none}
 .ol-more .par-ref-line{margin-top:4px}
 .ol-remove{margin-top:8px;min-height:44px}
+/* v2.2.8 office list + scan to count */
+.office-list .picklist .chk{min-height:44px}
+.scanpair{display:flex;gap:8px;flex-wrap:wrap}
+.scanpair .scanbtn{flex:1 1 160px}
+.scan-tally{margin:6px 0;font-size:.88rem}
+.tally-mini span{white-space:nowrap}
+#scan-msg.scan-good{color:#166534;font-weight:700}
+#scan-msg.scan-bad{color:#b91c1c;font-weight:700}
+#scandlg.scan-count .btnrow [data-scan="type"]{display:none}
+.scan-type{display:flex;gap:6px;margin:6px 0}
+.scan-type .search{margin:0;flex:1;min-height:44px}
+.scan-tally-card{border:2px solid #2457d6}
+.tl-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.tl-row:last-child{border-bottom:0}
+.tl-id{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.tl-id .code{font-size:1rem;font-weight:800}
+.tl-name{color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-step{flex:none;display:flex;align-items:center}
+.tl-step button{width:40px;height:44px;font-size:1.15rem}
+.tl-n{min-width:34px;text-align:center;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.tl-unit{flex:none;min-width:52px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:800;color:#0b2463}
+.tl-unit.ea{background:#fff7ed;color:#9a3412;border-color:#fdba74}
+.rv-row{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.rv-row small{display:block}
+.rv-n{font-size:1.15rem;flex:none}
+.rv-list{max-height:52vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -1099,7 +1125,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.7";
+const VERSION = "2.2.8";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1904,7 +1930,7 @@ function teamParse(parts){
   return {page:"team", sub:parts[1]||"menu", arg:parts.slice(2).map(decodeURIComponent).join("/")||null, wardId:null, day:null, week:null};
 }
 const TEAM_TITLES = {menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
-  leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock"};
+  leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock", office:"Low-stock alerts"};
 function teamTitle(){
   if (route.page==="home") return APP_NAME;
   if (route.sub==="leave" && teamLead()) return "Leave requests";
@@ -1925,7 +1951,7 @@ function renderTeam(z){
   if (s==="ownact" && !teamOwner()) return '<div class="card"><h2>Not available</h2><p class="muted">This page isn\u2019t available on your login.</p><a class="btn primary" href="#home">Go Home</a></div>';
   if (leadOnly[s] && !teamLead()) return `<div class="card"><h2>Supervisor only</h2><p class="muted">This page is for Ryan and the admin.</p><a class="btn primary" href="#home">Go Home</a></div>`;
   const fns = {home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
-    chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements};
+    chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements, office:tOffice};
   const f = fns[s] || tHome;
   return `<div class="tpage tp-${esc(s)}">` + f(z) + `</div>` + (s==="chat" && route.arg ? "" : brandFoot());
 }
@@ -1990,7 +2016,7 @@ function adminEntryCard(){
 }
 function supGrid(){
   const items = [["#team/hospitals","🏥","Hospitals"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
-    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"]];
+    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"]];
   return `<div class="sgrid">${items.map(i => `<a class="stile" href="${i[0]}"><span aria-hidden="true">${i[1]}</span>${esc(i[2])}</a>`).join("")}</div>`;
 }
 function hospState(h, z){
@@ -2367,11 +2393,25 @@ function tAccount(){
   return `<section class="card"><div class="row">${avatar(u.display_name)}<div class="grow"><h2>${esc(u.display_name)}</h2><div class="muted">@${esc(u.username)} · ${esc(roleLabel(u))}</div></div></div>
     <div class="btnrow">${u.is_admin && u.role!=="admin" ? `<button class="btn primary" data-tact="admin-on">Open Admin area</button>` : ""}${u.role==="admin" ? `<button class="btn" data-tact="admin-off">Leave Admin area</button>` : ""}<button class="btn" data-tact="pw-change">Change password</button><a class="btn" href="#team/notifications">Notifications</a><button class="btn ghost danger" data-tact="signout">Sign out</button></div></section>`;
 }
+function tOffice(){
+  /* v2.2.8: who gets low-stock alerts besides each hospital's own team. Admin edits; supervisors see it. */
+  const d = tget("office", "fr_office_list", null, 15000);
+  if (d===undefined) return `<section class="card">${skel(4)}</section>` + terr("office");
+  const mem = d.members||[];
+  const pill = (m) => `<span class="pill">${esc(ROLE_LABEL[m.role]||m.role)}</span>`;
+  const intro = `<section class="card"><p class="muted">Low-stock alerts (half par or less) go to each hospital’s own team and to everyone on this office list, in the app and as a phone notification. One alert per item per day.</p><p class="muted"><b>${d.custom ? "Custom list set by the admin." : "Default: every admin and supervisor."}</b></p></section>`;
+  if (!d.can_edit){
+    const on = mem.filter(m => m.on);
+    return intro + `<section class="card office-list"><h2>Office list (${on.length})</h2>${on.map(m => `<div class="prow">${avatar(m.name)}<div class="grow"><b>${esc(m.name)}</b> ${pill(m)}</div></div>`).join("") || `<p class="muted">Nobody on the list.</p>`}<p class="muted">Only the admin can change this list.</p></section>`;
+  }
+  return intro + `<section class="card office-list"><h2>Office list</h2><p class="muted">Tick who should get every hospital’s low-stock alerts.</p><div class="picklist">${mem.map(m => `<label class="chk big"><input type="checkbox" data-office="${esc(m.id)}"${m.on?" checked":""}><span class="grow"><b>${esc(m.name)}</b> ${pill(m)}</span></label>`).join("")}</div>
+    <div class="btnrow"><button class="btn primary" data-tact="office-save">Save office list</button>${d.custom?`<button class="btn ghost" data-tact="office-default">Use default</button>`:""}</div></section>`;
+}
 function tAlerts(){
   const d = tget("alerts", "fr_stock_alerts", null, 15000);
   if (d===undefined) return `<section class="card">${skel(4)}</section>`;
   const by = {}; d.forEach(a => { (by[a.hospital||a.site_id] = by[a.hospital||a.site_id] || []).push(a); });
-  return `<section class="card"><p class="muted">Fluids at half par or less, from the latest stock on each hospital’s phone. The hospital’s team and Ryan are notified when an item drops low.</p></section>`
+  return `<section class="card"><p class="muted">Fluids at half par or less, from the latest stock on each hospital’s phone. The hospital’s team and the office list are notified, once per item per day, when it drops to half par or less.${teamLead()?` <a class="linkbtn" href="#team/office">Office list ›</a>`:""}</p></section>`
     + (Object.keys(by).length ? Object.keys(by).map(h => `<section class="card"><h2>${esc(h)} <span class="pill warn">${by[h].length}</span></h2>${by[h].map(a => `<div class="prow"><div class="grow"><b>${esc(a.code)}</b><small>${esc(a.name||"")} · low since ${esc(ago(a.since))}</small></div><span class="stockval"><b>${esc(a.on_hand)}</b>/${esc(a.par)} bx</span></div>`).join("")}
       <div class="btnrow"><button class="btn sm" data-tact="open-order" data-site="${esc(by[h][0].site_id)}">Open order</button></div></section>`).join("") : `<section class="card empty-state"><div class="es-ico">✅</div><h2>No low stock</h2></section>`);
 }
@@ -2499,6 +2539,16 @@ document.addEventListener("click", async (ev) => {
       TC.hosp = {data:r, at:Date.now()}; tdrop("users", "act");
       await teamRefreshMe().catch(()=>{}); toast("Saved"); render({keepScroll:true});
     });
+  }
+  if (a==="office-save" || a==="office-default"){
+    if (a==="office-default" && !window.confirm("Go back to the default office list (every admin and supervisor)?")) return;
+    const ids = [...document.querySelectorAll("input[data-office]:checked")].map(i => i.dataset.office);
+    try{
+      const r = await rpc("fr_office_set", a==="office-default" ? {p_users:null, p_default:true} : {p_users:ids, p_default:false});
+      TC.office = {data:r, at:Date.now()}; toast(a==="office-default" ? "Office list back to default" : "Office list saved");
+    }catch(e){ toast(e.message); }
+    render({keepScroll:true});
+    return;
   }
   if (a==="user-hosp"){
     let users, hosps;
@@ -4170,24 +4220,36 @@ async function decodeImageFile(file){
   }
 }
 
-function openScanner(siteId, onCode, title){
+function openScanner(siteId, onCode, title, opts){
+  const countMode = !!(opts && opts.count);
   const d = document.getElementById("scandlg");
   d.innerHTML = `<div class="scanhead"><h2>${esc(title||"Scan a barcode")}</h2>
       <button type="button" class="btn ghost" data-scan="close" aria-label="Close">✕</button></div>
     <div class="scanbox"><video id="scan-video" playsinline muted></video><div class="scanaim" aria-hidden="true"></div></div>
     <p class="muted" id="scan-msg" role="status">Starting camera…</p>
+    ${countMode ? scanCountPanel(siteId) : ""}
     <div class="btnrow">
       <label class="btn grow" for="scan-photo">📷 Photo of barcode</label>
       <input type="file" id="scan-photo" accept="image/*" capture="environment" class="hidden">
       <button type="button" class="btn grow" data-scan="type">⌨️ Type code</button>
     </div>`;
+  d.classList.toggle("scan-count", countMode);
   d.showModal();
   const done = (raw) => {
     if (!raw) return;
+    if (countMode){ scanCountFeed(raw, siteId, false); return; }
     closeScanner();
     sfx("done"); buzz([20,40,20]);
     handleScan(raw, siteId, onCode);
   };
+  scanSessionDone = done;
+  d.onsubmit = (ev) => {
+    if (!ev.target || ev.target.id!=="scan-type-f") return;
+    ev.preventDefault();
+    const i = document.getElementById("scan-type");
+    if (i && i.value.trim()){ scanCountFeed(i.value, siteId, true); i.value = ""; i.focus(); }
+  };
+  if (countMode) d.addEventListener("close", () => { scanSessionDone = null; renderStay(); }, {once:true});
   d.onclick = (ev) => {
     const b = ev.target.closest("[data-scan]"); if (!b) return;
     if (b.dataset.scan==="close") closeScanner();
@@ -4206,11 +4268,11 @@ function openScanner(siteId, onCode, title){
     ev.target.value = "";
   };
   d.addEventListener("close", stopScan, {once:true});
-  startCamera(done);
+  startCamera(done, countMode);
 }
 
-async function startCamera(done){
-  const sess = {stopped:false};
+async function startCamera(done, keepGoing){
+  const sess = {stopped:false, keep:!!keepGoing};
   scanSession = sess;
   const video = document.getElementById("scan-video");
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
@@ -4237,7 +4299,7 @@ async function startCamera(done){
         try{
           if (video.readyState >= 2){
             const found = await det.detect(video);
-            if (found && found.length && found[0].rawValue){ done(found[0].rawValue); return; }
+            if (found && found.length && found[0].rawValue){ done(found[0].rawValue); if (!sess.keep || sess.stopped) return; }
           }
         }catch(e){}
         sess.timer = setTimeout(tick, 180);
@@ -4260,6 +4322,121 @@ async function startCamera(done){
   }
 }
 
+/* ===== v2.2.8 scan to count: each scan adds 1 box to a running tally (kept on the phone until saved or cancelled) ===== */
+let scanSessionDone = null;
+let scanCountLast = {raw:"", t:-1e9};
+function scanTally(siteId, create){
+  if (!S.scanTally) S.scanTally = {};
+  let t = S.scanTally[siteId];
+  if (!t && create) t = S.scanTally[siteId] = {lines:[], scans:0, startedAt:new Date().toISOString()};
+  if (t && !Array.isArray(t.lines)) t.lines = [];
+  return t || null;
+}
+function tallyBump(siteId, cid, dir){
+  const t = scanTally(siteId, true);
+  let l = t.lines.find(x => x.cid===cid);
+  if (!l){ if (dir<=0) return null; l = {cid, n:0, unit:"box"}; t.lines.unshift(l); }
+  l.n = Math.max(0, (Number(l.n)||0) + dir);
+  if (l.n<=0) t.lines = t.lines.filter(x => x!==l);
+  t.updatedAt = new Date().toISOString();
+  save();
+  return l.n>0 ? l : null;
+}
+function tallyQtyText(l){ return l.unit==="ea" ? (l.n + " EA") : String(l.n); }
+function tallyScan(raw, siteId){
+  const m = matchScan(raw, siteId);
+  if (!m.code || m.code.tickOnly){
+    const cands = (m.candidates||[]).filter(c => !c.tickOnly);
+    return {ok:false, msg: cands.length>1
+      ? ("“" + raw + "” matches more than one item (" + cands.slice(0,3).map(displayCode).join(", ") + "). Nothing added. Type the exact code.")
+      : ("Not in catalogue: “" + raw + "”. Nothing added.")};
+  }
+  if (m.how!=="saved"){ linkBarcode(raw, m.code.id, false); shareKick(); }
+  const t = scanTally(siteId, true); t.scans = (t.scans||0) + 1;
+  const l = tallyBump(siteId, m.code.id, 1);
+  return {ok:true, code:m.code, line:l, msg:"+1 box · " + displayCode(m.code) + (m.code.name ? " " + m.code.name : "") + " → " + (l.unit==="ea" ? l.n + " EA" : l.n + (l.n===1 ? " box" : " boxes"))};
+}
+function scanCountFeed(raw, siteId, typed){
+  raw = String(raw||"").trim(); if (!raw) return null;
+  const now = performance.now();
+  /* the camera sees the same barcode on many frames: one count per 1.5 s for the same barcode */
+  if (!typed && raw===scanCountLast.raw && now - scanCountLast.t < 1500) return null;
+  scanCountLast = {raw, t:now};
+  const r = tallyScan(raw, siteId);
+  try{ if (r.ok){ sfx("done"); buzz(30); } else buzz([60,40,60]); }catch(e){}
+  const msg = document.getElementById("scan-msg");
+  if (msg){ msg.textContent = r.msg; msg.classList.toggle("scan-bad", !r.ok); msg.classList.toggle("scan-good", !!r.ok); }
+  const box = document.getElementById("scan-tally");
+  if (box) box.innerHTML = scanTallyMini(siteId);
+  return r;
+}
+function scanTallyMini(siteId){
+  const t = scanTally(siteId);
+  const lines = (t && t.lines) || [];
+  if (!lines.length) return '<p class="muted">Each scan adds 1 box. Nothing counted yet.</p>';
+  return '<div class="tally-mini"><b>' + lines.length + (lines.length===1 ? " item" : " items") + '</b> · ' + lines.slice(0,6).map(l => { const c = codeById(l.cid); return '<span>' + esc(c ? displayCode(c) : l.cid) + ' <b>' + esc(tallyQtyText(l)) + '</b></span>'; }).join(" · ") + (lines.length>6 ? " …" : "") + '</div>';
+}
+function scanCountPanel(siteId){
+  return `<div id="scan-tally" class="scan-tally" aria-live="polite">${scanTallyMini(siteId)}</div>
+    <form class="scan-type" id="scan-type-f" autocomplete="off"><input class="search" id="scan-type" placeholder="Type a code or barcode" aria-label="Type a code or barcode"><button type="submit" class="btn">Add</button></form>
+    <div class="btnrow"><button type="button" class="btn primary grow" data-scan="close">Done scanning</button></div>`;
+}
+function renderScanTally(siteId){
+  const t = scanTally(siteId);
+  if (!t || !t.lines || !t.lines.length) return "";
+  const sid = esc(siteId);
+  const rows = t.lines.map(l => {
+    const c = codeById(l.cid); if (!c) return "";
+    const cid = esc(l.cid);
+    return `<div class="tl-row" data-cid="${cid}">
+      <div class="tl-id"><span class="code">${esc(displayCode(c))}</span><span class="tl-name">${esc(c.name||"")}</span></div>
+      <div class="stepper tl-step"><button type="button" data-act="tally-step" data-dir="-1" data-site="${sid}" data-cid="${cid}" aria-label="One less ${esc(displayCode(c))}">−</button><b class="tl-n">${esc(String(l.n))}</b><button type="button" data-act="tally-step" data-dir="1" data-site="${sid}" data-cid="${cid}" aria-label="One more ${esc(displayCode(c))}">+</button></div>
+      <button type="button" class="tl-unit${l.unit==="ea"?" ea":""}" data-act="tally-unit" data-site="${sid}" data-cid="${cid}" aria-label="Counting ${l.unit==="ea"?"single packets (EA)":"boxes"}. Tap to switch">${l.unit==="ea"?"EA":"Box"}</button>
+    </div>`;
+  }).join("");
+  const scans = Number(t.scans)||0;
+  return `<div class="card scan-tally-card" data-tally-site="${sid}">
+    <h2>Scan count <span class="pill">${t.lines.length} ${t.lines.length===1?"item":"items"}</span></h2>
+    <p class="muted">Each scan added 1 box (${scans} ${scans===1?"scan":"scans"}). Fix a line with − / +, or switch it to EA for single packets. Nothing changes in stock until you review and save. Kept on this phone if WDS closes.</p>
+    <div class="tl-list">${rows}</div>
+    <div class="btnrow"><button type="button" class="btn" data-act="scan-count" data-site="${sid}">📷 Scan more</button><button type="button" class="btn primary grow" data-act="tally-review" data-site="${sid}">Review and save</button></div>
+    <div class="btnrow"><button type="button" class="btn ghost danger" data-act="tally-cancel" data-site="${sid}">Cancel scan count</button></div>
+  </div>`;
+}
+function tallyReview(siteId){
+  const t = scanTally(siteId); if (!t || !t.lines.length) return;
+  const dlg = document.getElementById("dlg");
+  const site = siteById(siteId);
+  const others = stocktakeDraftIds(siteId).filter(cid => !t.lines.some(l => l.cid===cid));
+  const rows = t.lines.map(l => {
+    const c = codeById(l.cid); if (!c) return "";
+    const u = onHandUnits(siteId, c.id) || {};
+    return `<div class="rv-row" data-cid="${esc(l.cid)}"><div class="grow"><b>${esc(displayCode(c))}</b> <span class="muted">${esc(c.name||"")}</span><small class="muted">On hand now: ${esc(formatStockQty(u))}</small></div><b class="rv-n">${esc(tallyQtyText(l))}</b></div>`;
+  }).join("");
+  dlg.innerHTML = `<form class="sheet rv-sheet" method="dialog"><h2 id="dlgTitle">Review and save</h2>
+    <p class="muted">${esc(site ? site.name : "")} storeroom count. A plain number is boxes; EA is single packets. Saving sets these ${t.lines.length} ${t.lines.length===1?"item":"items"} the same way as typing them on the Count form. The other field (boxes or each) and every other item keep their current counts.</p>
+    <div class="rv-list">${rows}</div>
+    ${others.length ? `<p class="muted">Also saves ${others.length} other ${others.length===1?"count":"counts"} already typed on the Count form.</p>` : ""}
+    <div class="btnrow"><button class="btn" type="button" data-rv="back">Back</button><button class="btn primary grow" type="button" data-rv="save">Save count</button></div></form>`;
+  const close = () => { dlg.close(); dlg.innerHTML = ""; dlg.onclick = null; };
+  dlg.onclick = (ev) => {
+    const b = ev.target.closest("[data-rv]"); if (!b) return;
+    ev.preventDefault();
+    close();
+    if (b.dataset.rv==="save") tallySave(siteId);
+  };
+  dlg.showModal();
+}
+function tallySave(siteId){
+  const t = scanTally(siteId); if (!t || !t.lines.length) return false;
+  if (!confirmLiveChange(siteId)) return false;
+  t.lines.forEach(l => { if (l.unit==="ea") setStockDraftEa(siteId, l.cid, String(l.n)); else setStockDraft(siteId, l.cid, String(l.n)); });
+  delete S.scanTally[siteId];
+  save();
+  const go = () => { applyStocktakeDraft(siteId); };
+  if (typeof navigator!=="undefined" && navigator.onLine) shareSync().then(go).catch(go); else go();
+  return true;
+}
 function handleScan(raw, siteId, onCode){
   const m = matchScan(raw, siteId);
   if (m.code){
@@ -9960,11 +10137,11 @@ function renderStockCountForm(siteId){
   });
   const unusedBlock = renderUnusedGroup(siteId, "count", unused.map(c => countRow(c, true)).join(""), unused.length, !!(q && unusedMatch));
   const savedId = siteId===currentSiteId() ? ' id="stock-saved-at"' : "";
-  return `<div class="card" data-count-site="${esc(siteId)}">
+  return renderScanTally(siteId) + `<div class="card" data-count-site="${esc(siteId)}">
     <h2>Count — ${esc(siteName)} storeroom</h2>
     <p class="count-note">Only fluids you type a number into are updated. Leave a fluid blank to keep its current count. Typing 0 sets it to zero. Enter Boxes and Each under those headings.</p>
     ${stockInfo("Enter today’s counts as Boxes and Each, then Save. Save replaces the on-hand total for each item you enter (a fresh stocktake). Leave both fields blank to keep its current remaining total. Fields then reset, ready for the next count. Ward deliveries are deducted as soon as you enter them.")}
-    <button type="button" class="scanbtn" data-act="scan-stock" data-site="${esc(siteId)}"><span aria-hidden="true">📷</span>Scan to find an item</button>
+    <div class="scanpair"><button type="button" class="scanbtn" data-act="scan-stock" data-site="${esc(siteId)}"><span aria-hidden="true">📷</span>Scan to find an item</button><button type="button" class="scanbtn scancount" data-act="scan-count" data-site="${esc(siteId)}"><span aria-hidden="true">📷</span>Scan to count</button></div>
     ${boxEachHead()}
     ${formRows || '<div class="muted">No codes yet.</div>'}
     ${unusedBlock}
@@ -11260,6 +11437,25 @@ document.addEventListener("click", (ev) => {
     openScanner(ward.siteId, (c) => { addCodeToWard(ward.id, c.id); toast("Added " + displayCode(c) + " to " + ward.name); }, "Scan for " + ward.name);
     return;
   }
+  if (act==="scan-count"){
+    const sid = b.dataset.site || currentSiteId();
+    scanTally(sid, true); save();
+    openScanner(sid, () => {}, "Scan to count", {count:true});
+    return;
+  }
+  if (act==="tally-step"){ tallyBump(b.dataset.site, b.dataset.cid, Number(b.dataset.dir)||0); renderStay(); return; }
+  if (act==="tally-unit"){
+    const t = scanTally(b.dataset.site); const l = t && t.lines.find(x => x.cid===b.dataset.cid);
+    if (l){ l.unit = l.unit==="ea" ? "box" : "ea"; save(); }
+    renderStay(); return;
+  }
+  if (act==="tally-review"){ tallyReview(b.dataset.site); return; }
+  if (act==="tally-cancel"){
+    if (!window.confirm("Discard this scan count? Nothing has been saved to stock.")) return;
+    if (S.scanTally) delete S.scanTally[b.dataset.site];
+    save(); renderStay(); toast("Scan count discarded");
+    return;
+  }
   if (act==="scan-stock"){
     openScanner(b.dataset.site || currentSiteId(), (c) => {
       stockQuery = displayCode(c);
@@ -11924,7 +12120,7 @@ if (historyImportSpec()){
 }
 
 if (/[?&]synctest=1(?:&|$)/.test(location.search)){
-  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards, parBoxes, onHandUnits, parRefText, orderCatalogLines, siteRO, wdsVerLt, wdsTagLegacyPending, collectPushTicks, shareTagRow};
+  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards, parBoxes, onHandUnits, parRefText, orderCatalogLines, siteRO, scanFeed(raw){ if (!scanSessionDone) return false; scanSessionDone(raw); return true; }, scanTally, tallySave, matchScan, isHalfParOrLess, codeById, wdsVerLt, wdsTagLegacyPending, collectPushTicks, shareTagRow};
 }
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
   window.__fr = {autoRollUnticked, dropDeliveredGhosts, rollSafeNow, setApplying(v){ shareApplying = !!v; }, setRollPulled(v){ rollPulledThisSession = !!v; }, applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
