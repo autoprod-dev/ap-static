@@ -1194,6 +1194,30 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .guide .gsec{border-top:1px solid var(--line);padding:8px 0}
 .guide .gsec h3{margin:0 0 4px;font-size:.95rem}
 .acc-list{margin-top:6px}
+/* v2.3.3 item photos + issue reports */
+.pi-open{flex:0 0 auto;margin-left:6px;min-width:44px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:.85rem;opacity:.75;position:relative}
+.pi-open.has{opacity:1;border-color:#2457d6;background:#eef3ff}
+.pi-open .pi-l{font-size:.7rem;margin-left:2px}
+.ip-photo{margin:8px 0;border-radius:12px;overflow:hidden;background:#eef2fb;min-height:60px;display:flex;align-items:center;justify-content:center}
+.ip-img{display:block;width:100%;max-height:52vh;object-fit:contain;background:#000}
+.ip-ph{padding:22px 10px;color:var(--muted);text-align:center}
+.ip-take{display:flex;justify-content:center;cursor:pointer}
+.ip-link h3{margin:12px 0 6px;font-size:.95rem}
+.ip-link .btn{text-decoration:none;display:inline-flex}
+.is-kinds{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.is-kinds .hchip{border:1px solid var(--line);background:#fff;color:inherit;border-radius:999px;padding:8px 12px;font:inherit;font-size:.88rem;min-height:40px}
+.is-kinds .hchip.on{background:#1a3fae;border-color:#1a3fae;color:#fff;font-weight:700}
+.is-form textarea,.is-form input,.is-form select{width:100%;box-sizing:border-box}
+.is-photo{display:flex;gap:10px;align-items:center;margin:8px 0}
+.is-photo label.btn{cursor:pointer}
+.is-prev{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.is-photo small{display:block}
+.is-row{border-top:1px solid var(--line);padding:8px 0}.is-row small{display:block}
+.is-err{color:#b42318}
+.is-rep{border-top:1px solid var(--line);padding:10px 0}.is-rep small{display:block}.is-rep p{margin:6px 0}
+.is-rep .row{display:flex;align-items:center;gap:8px}
+.is-rep.done{opacity:.7}.is-rep.hl{background:#fff8e8;border-radius:10px;padding:10px 8px}
+.is-ph{justify-content:flex-start;background:transparent;min-height:0}
 </style>
 </head>
 <body>
@@ -1229,7 +1253,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.3.2";
+const VERSION = "2.3.3";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1598,6 +1622,7 @@ function teamAfterSync(){
   annFlush();
   expSync();
   p5Sync();
+  p6Sync();
   const sites = teamWriteSites();
   const z = zonedNow();
   (S.sites||[]).forEach(s => {
@@ -1624,6 +1649,8 @@ function teamAfterSync(){
 
 /* ---- gate: sign in and first-login password ---- */
 function clearCachedPrices(){
+  /* v2.3.3: item photo list, issue reports and the unsent-report queue are behind sign-in too */
+  try{ p6Wipe(); }catch(e){}
   /* v2.3.2: contacts, guides, ward access notes and handover notes are behind sign-in too */
   try{ p5Wipe(); }catch(e){}
   /* v2.2.9: prices are only for signed-in staff, so a signed-out phone keeps none */
@@ -1742,6 +1769,7 @@ async function teamSignOut(){
   try{ await expPush(); }catch(e){}
   try{ await annFlush(); }catch(e){}
   try{ await hoFlush(); }catch(e){}
+  try{ await p6Flush(); }catch(e){}
   try{ await rpc("fr_logout"); }catch(e){}
   teamSignedOut("");
 }
@@ -1999,7 +2027,7 @@ function ring(done, total, size){
 function teamParse(parts){
   return {page:"team", sub:parts[1]||"menu", arg:parts.slice(2).map(decodeURIComponent).join("/")||null, wardId:null, day:null, week:null};
 }
-const TEAM_TITLES = {contacts:"Contacts", guides:"Hospital guides", guide:"Hospital guide", menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
+const TEAM_TITLES = {issues:"Issue reports", contacts:"Contacts", guides:"Hospital guides", guide:"Hospital guide", menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
   leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock", office:"Low-stock alerts", ann:"Announcement", updates:"Fluid updates"};
 function teamTitle(){
   if (route.page==="home") return APP_NAME;
@@ -2020,7 +2048,7 @@ function renderTeam(z){
   const leadOnly = {menu:1, activity:1, users:1};
   if (s==="ownact" && !teamOwner()) return '<div class="card"><h2>Not available</h2><p class="muted">This page isn\u2019t available on your login.</p><a class="btn primary" href="#home">Go Home</a></div>';
   if (leadOnly[s] && !teamLead()) return `<div class="card"><h2>Supervisor only</h2><p class="muted">This page is for Ryan and the admin.</p><a class="btn primary" href="#home">Go Home</a></div>`;
-  const fns = {contacts:tContacts, guides:tGuides, guide:tGuide, home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
+  const fns = {issues:tIssues, contacts:tContacts, guides:tGuides, guide:tGuide, home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
     chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements, office:tOffice, ann:tAnn, updates:tUpdates};
   const f = fns[s] || tHome;
   return `<div class="tpage tp-${esc(s)}">` + f(z) + `</div>` + (s==="chat" && route.arg ? "" : brandFoot());
@@ -2070,6 +2098,7 @@ function tHome(z){
     ["#team/chat", "💬", "Team chat", unreadChat ? unreadChat + " unread" : "Message the team", unreadChat],
     ["#team/leave", "🌴", teamLead() ? "Leave requests" : "Leave", teamLead() ? "Approve or decline" : "Request time off"],
     ["#team/alerts", "📦", "Low stock", lowN ? lowN + " to top up" : "All good", lowN],
+    teamLead() ? ["#team/issues", "⚠️", "Issues", (((p6().issues)||[]).filter(r => r.status==="open").length || "No") + " open", ((p6().issues)||[]).filter(r => r.status==="open").length] : ["#team/issues", "⚠️", "Report issue", "Damage, missing, access"],
   ];
   const quick = `<section class="qgrid">${tiles.map(t => `<a class="qtile" href="${t[0]}"><span class="qi" aria-hidden="true">${t[1]}</span><b>${esc(t[2])}</b><small>${esc(t[3])}</small>${t[4]?`<em class="dot">${t[4]}</em>`:""}</a>`).join("")}</section>`;
   const sup = adminEntryCard() + (teamLead() ? `<section class="card sup-card"><div class="sec-h"><h2>Supervisor</h2><span class="pill">${esc(ROLE_LABEL[u.role])}</span></div>${supGrid()}</section>` : "");
@@ -2149,7 +2178,7 @@ function adminEntryCard(){
 }
 function supGrid(){
   const items = [["#team/hospitals","🏥","Hospitals"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
-    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"],["#team/updates","📰","Fluid updates"],["#team/contacts","📇","Contacts"],["#team/guides","🗺️","Hospital guides"]];
+    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"],["#team/updates","📰","Fluid updates"],["#team/contacts","📇","Contacts"],["#team/guides","🗺️","Hospital guides"],["#team/issues","⚠️","Issue reports"]];
   return `<div class="sgrid">${items.map(i => `<a class="stile" href="${i[0]}"><span aria-hidden="true">${i[1]}</span>${esc(i[2])}</a>`).join("")}</div>`;
 }
 function hospState(h, z){
@@ -2349,7 +2378,7 @@ function priceRowHtml(g, editable, catName){
   const val = editable
     ? `<label class="pin-in"><span>$</span><input inputmode="decimal" value="${!miss?esc(Number(g.price).toFixed(2)):""}" placeholder="—" data-tprice="${esc(g.key)}" aria-label="Price per box for ${esc(g.codes[0])}"></label>`
     : (miss ? "" : `<span class="pval">${aud(g.price)}</span>`);
-  return {shown:tpShow(q, miss), html:`<div class="prow${miss?" nop":""}" data-key="${esc(g.key)}" data-q="${esc(q)}" data-missing="${miss?1:0}"${tpShow(q, miss)?"":" hidden"}><div class="grow"><b>${esc(g.codes.join(" / "))}</b>${miss?' <span class="pill warn nop-flag">No price</span>':""}<small>${esc(g.name||"")}${g.packs.length?" · "+esc(g.packs.join("/"))+" per box":""}${g.sites.length?" · "+esc(g.sites.join(" & ")):""}</small><small class="pmeta">${esc(priceMetaText(g.key))}</small></div>${val}</div>`};
+  return {shown:tpShow(q, miss), html:`<div class="prow${miss?" nop":""}" data-key="${esc(g.key)}" data-q="${esc(q)}" data-missing="${miss?1:0}"${tpShow(q, miss)?"":" hidden"}><div class="grow"><b>${esc(g.codes.join(" / "))}</b>${miss?' <span class="pill warn nop-flag">No price</span>':""}<small>${esc(g.name||"")}${g.packs.length?" · "+esc(g.packs.join("/"))+" per box":""}${g.sites.length?" · "+esc(g.sites.join(" & ")):""}</small><small class="pmeta">${esc(priceMetaText(g.key))}</small></div>${val}${p6ItemBtn(g)}</div>`};
 }
 function priceOrgHtml(editable){
   const cat = priceCatalogue();
@@ -2645,7 +2674,7 @@ function tNotifications(){
   const pushRow = pushRowHtml();
   if (!d) return pushRow + `<section class="card">${skel(5)}</section>`;
   const items = d.items||[];
-  const ico = {announcement:"📣", roster:"🗓️", leave:"🌴", chat:"💬", assignment:"🏥", stock:"📦", handover:"📝", test:"🔔", expiry:"⏳"};
+  const ico = {announcement:"📣", roster:"🗓️", leave:"🌴", chat:"💬", assignment:"🏥", stock:"📦", handover:"📝", test:"🔔", expiry:"⏳", issue:"⚠️"};
   return pushRow + `<section class="card"><div class="sec-h"><h2>Recent</h2>${d.unread?`<button class="linkbtn" data-tact="notif-all">Mark all read</button>`:""}</div>
     ${items.length ? items.map(n => `<a class="nrow${n.read?"":" unread"}" href="${esc(n.link||"#home")}" data-tact="notif-open" data-id="${n.id}"><span class="ni" aria-hidden="true">${ico[n.kind]||"🔔"}</span><div class="grow"><b>${esc(n.title)}</b><small>${esc(n.body||"")}</small></div><time>${esc(ago(n.at))}</time></a>`).join("") : `<div class="empty-state"><div class="es-ico" aria-hidden="true">✅</div><h2>You’re all caught up</h2></div>`}</section>`;
 }
@@ -8562,6 +8591,7 @@ function renderRoundWard(z){
   const notesPane = `
     ${notesMeta}
     ${p5WardHtml(w)}
+    ${p6WardBtn(w)}
     <div class="privbox"><label for="priv-note">Private note (stays on this phone)</label>
       <textarea id="priv-note" data-act="ward-private" data-id="${esc(w.id)}" rows="2" placeholder="Optional">${esc(w.privateNote||"")}</textarea>
     </div>
@@ -10974,6 +11004,313 @@ document.addEventListener("click", async (ev) => {
   if (a==="guide-edit"){ const x = (guidesList()||[]).find(y => y.hospital_id===route.arg); if (x) guideEditor(x); return; }
 });
 
+
+/* ===== v2.3.3 Phase 6 =====
+   Photos go to the private wds-photos bucket. The wds-photo edge function checks the WDS sign-in and hands out a one-time
+   upload link or a view link that lasts at most 5 minutes. Photos are made smaller on the phone first (max 1280 px, JPEG,
+   under about 300 KB). Item photos are the team's own reference photos (never copied from any website). Issue reports are
+   queued on this phone (with the photo, in IndexedDB) and sent when online; only supervisors and admins can read them. */
+const P6_KEY = "wds-p6-v1", P6_DB = "wds-p6-queue", P6_MAX = 300*1024;
+const PHOTO_FN = SHARE_URL + "/functions/v1/wds-photo";
+const ISSUE_KINDS = [["damaged","📦","Damaged stock"],["missing","❓","Missing/short"],["access","🚪","Access problem"],["complaint","🗣️","Ward complaint"],["other","📝","Other"]];
+function issueKind(k){ return ISSUE_KINDS.find(x => x[0]===k) || ISSUE_KINDS[4]; }
+function p6Empty(uid){ return {uid:uid||null, items:null, issues:null, sent:[]}; }
+function p6Load(){ try{ const o = JSON.parse(localStorage.getItem(P6_KEY)||"null"); if (o && Array.isArray(o.sent)) return o; }catch(e){} return p6Empty(null); }
+let P6 = p6Load(), P6Q = [];
+function p6(){ const u = teamUser(); const uid = u && u.id; if (uid && P6.uid!==uid){ P6 = p6Empty(uid); p6Save(); } return P6; }
+function p6Save(){ try{ if (P6.uid) localStorage.setItem(P6_KEY, JSON.stringify(P6)); }catch(e){} }
+/* ---- offline queue (IndexedDB, so the photo can wait too) ---- */
+function p6db(){ return new Promise((res, rej) => { const o = indexedDB.open(P6_DB, 1); o.onupgradeneeded = () => { o.result.createObjectStore("q", {keyPath:"client_id"}); }; o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); }); }
+async function p6q(mode, fn){
+  const db = await p6db();
+  return new Promise((res, rej) => { const tx = db.transaction("q", mode); const r = fn(tx.objectStore("q")); let out;
+    if (r) r.onsuccess = () => { out = r.result; };
+    tx.oncomplete = () => { db.close(); res(out); }; tx.onerror = () => { db.close(); rej(tx.error); }; });
+}
+const qAll = () => p6q("readonly", st => st.getAll());
+const qPut = (x) => p6q("readwrite", st => st.put(x));
+const qDel = (id) => p6q("readwrite", st => st.delete(id));
+async function p6QueueLoad(){
+  try{ const u = teamUser(); const all = (await qAll()) || [];
+    P6Q = all.filter(x => u && x.uid===u.id).map(x => ({client_id:x.client_id, kind:x.kind, hospital_id:x.hospital_id, ward_name:x.ward_name, code:x.code, body:x.body, at:x.at, photo:!!x.photo, size:x.photo ? x.photo.size : 0, err:x.err||null, fatal:!!x.errFatal}));
+  }catch(e){}
+  return P6Q;
+}
+function p6Wipe(){ P6 = p6Empty(null); P6Q = []; issueDraft = null; try{ localStorage.removeItem(P6_KEY); }catch(e){} try{ indexedDB.deleteDatabase(P6_DB); }catch(e){} }
+function p6Repaint(){ if (/^#(team\/(issues|prices)|prices)/.test(location.hash)) renderSoon({bg:true}); }
+
+/* ---- make the photo small enough for the free tier ---- */
+async function p6Compress(file){
+  let src;
+  try{ src = await createImageBitmap(file, {imageOrientation:"from-image"}); }
+  catch(e){ src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("That file isn’t a photo")); im.src = URL.createObjectURL(file); }); }
+  const W = src.width, H = src.height;
+  if (!W || !H) throw new Error("That file isn’t a photo");
+  let max = 1280, q = 0.7, blob = null, w = 0, h = 0;
+  for (let i = 0; i < 10; i++){
+    const sc = Math.min(1, max / Math.max(W, H)); w = Math.max(1, Math.round(W*sc)); h = Math.max(1, Math.round(H*sc));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(src, 0, 0, w, h);
+    blob = await new Promise(res => c.toBlob(res, "image/jpeg", q));
+    if (blob && blob.size <= P6_MAX) break;
+    if (q > 0.5) q = Math.round((q - 0.1)*10)/10; else max = Math.round(max*0.8);
+  }
+  if (src.close) try{ src.close(); }catch(e){}
+  if (!blob || blob.size > 400*1024) throw new Error("That photo is too big");
+  return {blob, w, h, q};
+}
+function kb(n){ return Math.max(1, Math.round((n||0)/1024)) + " KB"; }
+
+/* ---- signed links from the wds-photo function ---- */
+async function photoFn(body){
+  const res = await fetch(PHOTO_FN, {method:"POST", headers:{apikey:SHARE_ANON, Authorization:"Bearer "+SHARE_ANON, "Content-Type":"application/json", "X-WDS-Version":VERSION},
+    body: JSON.stringify(Object.assign({token:T.token||""}, body))});
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok || !d.ok){
+    const msg = String(d.message || ("HTTP " + res.status));
+    if (res.status===401 && /FR_AUTH/.test(msg)) teamSignedOut("Please sign in again.");
+    else if (res.status===426) wdsUpdateRequired(d);
+    const e = new Error(msg.replace(/^FR_[A-Z]+:\s*/, "")); e.status = res.status; e.code = (msg.match(/^FR_[A-Z]+/)||[""])[0]; throw e;
+  }
+  return d;
+}
+async function photoUpload(kind, ref, blob){
+  const g = await photoFn({action:"upload", kind, ref});
+  const r = await fetch(g.url, {method:"PUT", headers:{"Content-Type":"image/jpeg", "x-upsert":"false"}, body:blob});
+  if (!r.ok) throw new Error("Photo upload failed (" + r.status + ")");
+  return g.path;
+}
+const photoUrls = {};
+async function photoView(kind, ref){
+  const k = kind + ":" + ref, c = photoUrls[k];
+  if (c && c.until > Date.now() + 20000) return c.url;
+  const d = await photoFn({action:"view", kind, ref});
+  photoUrls[k] = {url:d.url, until:Date.now() + (Number(d.expires_in)||60)*1000};
+  return d.url;
+}
+function photoForget(kind, ref){ delete photoUrls[kind + ":" + ref]; }
+
+/* ---- sync: item photo / link list for everyone, issue reports for supervisors and admins ---- */
+let p6Busy = false, p6At = -1e9, p6FlushBusy = false;
+async function p6Sync(force){
+  if (!teamOn() || !teamReady() || !navigator.onLine || p6Busy) return;
+  if (!force && performance.now() - p6At < 60000) return;
+  p6Busy = true; p6At = performance.now();
+  try{
+    p6Flush();
+    const st = p6(); const lead = teamLead();
+    const res = await Promise.all([rpc("fr_item_info").catch(() => undefined), lead ? rpc("fr_issues").catch(() => undefined) : Promise.resolve(null)]);
+    const before = JSON.stringify([st.items, st.issues]);
+    if (Array.isArray(res[0])){ const m = {}; res[0].forEach(x => { m[x.key] = x; }); st.items = m; }
+    if (Array.isArray(res[1])) st.issues = res[1]; else if (!lead) st.issues = null;
+    p6Save();
+    if (JSON.stringify([st.items, st.issues]) !== before) p6Repaint();
+  }catch(e){}
+  p6Busy = false;
+}
+async function p6Flush(){
+  if (!teamOn() || !teamReady() || !navigator.onLine || p6FlushBusy) return 0;
+  p6FlushBusy = true; let sent = 0;
+  try{
+    const u = teamUser(); const all = ((await qAll()) || []).filter(x => x.uid===u.id && !x.errFatal).sort((a,b) => String(a.at).localeCompare(String(b.at)));
+    for (const it of all){
+      try{
+        if (it.photo && !it.photo_path){ it.photo_path = await photoUpload("issue", it.client_id, it.photo); await qPut(it); }
+        await rpc("fr_issue_submit", {p:{client_id:it.client_id, kind:it.kind, hospital_id:it.hospital_id, ward_id:it.ward_id||"", ward_name:it.ward_name||"", code:it.code||"", body:it.body, at:it.at, photo_path:it.photo_path||""}});
+        await qDel(it.client_id); sent++;
+        const st = p6(); st.sent = [{client_id:it.client_id, kind:it.kind, hospital_id:it.hospital_id, ward_name:it.ward_name||"", at:it.at, photo:!!it.photo}].concat(st.sent||[]).slice(0, 10); p6Save();
+      }catch(e){
+        if (/photo/i.test(e.message||"")) it.photo_path = null;
+        it.err = e.message || "Not sent"; it.tries = (it.tries||0) + 1;
+        if (e.code==="FR_FORBIDDEN" || (e.code==="FR_INPUT" && !/photo/i.test(e.message||""))) it.errFatal = true;
+        await qPut(it).catch(()=>{});
+        if (!navigator.onLine || e.status===426 || e.code==="FR_UPDATE" || e.code==="FR_AUTH") break;
+      }
+    }
+  }catch(e){}
+  p6FlushBusy = false;
+  await p6QueueLoad();
+  if (sent){ toast(sent===1 ? "Issue report sent to your supervisors" : sent + " issue reports sent to your supervisors"); if (teamLead()) p6At = -1e9; p6Repaint(); }
+  return sent;
+}
+window.addEventListener("online", () => { p6Flush(); });
+
+/* ---- catalogue item: photo + official product page ---- */
+function p6Item(key){ const it = p6().items; return (it && it[key]) || null; }
+function p6ItemBtn(g){
+  if (!teamOn() || !teamReady()) return "";
+  p6Sync();
+  const i = p6Item(g.key);
+  const has = i && i.photo, link = i && i.url;
+  return `<button type="button" class="pi-open${has?" has":""}" data-p6="item" data-key="${esc(g.key)}" aria-label="Photo and product page for ${esc(g.codes[0]||g.key)}">${has?"📷":"＋📷"}${link?'<span class="pi-l">🔗</span>':""}</button>`;
+}
+async function p6ShowPhoto(box, kind, ref){
+  if (!box) return;
+  if (!navigator.onLine){ box.innerHTML = '<div class="ip-ph none">Photo shows when you’re online</div>'; return; }
+  box.innerHTML = '<div class="ip-ph">Loading photo…</div>';
+  try{ const url = await photoView(kind, ref); box.innerHTML = `<img class="ip-img" alt="Photo" src="${esc(url)}">`;
+    const im = box.querySelector("img"); im.onerror = () => { photoForget(kind, ref); box.innerHTML = '<div class="ip-ph none">Photo couldn’t load. Close and open again.</div>'; };
+  }catch(e){ box.innerHTML = `<div class="ip-ph none">${esc(e.message||"Photo couldn’t load")}</div>`; }
+}
+function itemSheet(key){
+  const g = priceCatalogue().find(x => x.key===key); if (!g) return;
+  const i = p6Item(key) || {};
+  const lead = teamLead();
+  const dlg = sheet(g.codes.join(" / "), `<p class="muted">${esc([g.name, g.packs.length ? g.packs.join("/") + " per box" : ""].filter(Boolean).join(" · "))}</p>
+    <div class="ip-photo" id="ip-photo">${i.photo ? '<div class="ip-ph">Loading photo…</div>' : '<div class="ip-ph none">No photo yet</div>'}</div>
+    <p class="muted small" id="ip-meta">${i.photo ? "Photo by " + esc(i.photo_by||"–") + " · " + esc(annSydTime(i.photo_at)) + " (Sydney)" : ""}</p>
+    <label class="btn ip-take"><input type="file" accept="image/*" capture="environment" id="ip-file" hidden>📷 ${i.photo ? "Replace photo" : "Take or upload a photo"}</label>
+    <p class="muted small">Take your own photo of the box or bag. It’s shared with the signed-in team only. Don’t save pictures from other websites.</p>
+    <div class="ip-link"><h3>Official product page</h3>${i.url ? `<a class="btn" id="ip-url" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">🔗 Open product page ↗</a>` : '<p class="muted small" id="ip-nourl">No link yet.' + (lead ? "" : " Your supervisor can add one.") + '</p>'}
+    ${lead ? `<label class="gf"><span>Link (optional, supervisors and admins)</span><input id="ip-url-in" type="url" inputmode="url" maxlength="500" placeholder="https://…" value="${esc(i.url||"")}"></label><button type="button" class="btn sm" id="ip-url-save">Save link</button>` : ""}</div>`, null);
+  const cx = dlg.querySelector("[data-dlg=cancel]"); if (cx) cx.textContent = "Close";
+  if (i.photo) p6ShowPhoto(dlg.querySelector("#ip-photo"), "item", key);
+  const file = dlg.querySelector("#ip-file");
+  file.onchange = async () => {
+    const f = file.files && file.files[0]; if (!f) return;
+    const box = dlg.querySelector("#ip-photo"), meta = dlg.querySelector("#ip-meta");
+    try{
+      if (!navigator.onLine) throw new Error("You’re offline. Add the photo when you’re back online.");
+      meta.textContent = "Making the photo smaller…";
+      const c = await p6Compress(f);
+      box.innerHTML = `<img class="ip-img" alt="Photo" src="${URL.createObjectURL(c.blob)}">`;
+      meta.textContent = "Uploading " + kb(c.blob.size) + "…";
+      const path = await photoUpload("item", key, c.blob);
+      await rpc("fr_item_photo_set", {p_key:key, p_path:path});
+      photoForget("item", key);
+      const st = p6(); st.items = st.items || {}; st.items[key] = Object.assign({}, st.items[key]||{key}, {key, photo:true, photo_at:new Date().toISOString(), photo_by:(teamUser()||{}).display_name});
+      p6Save();
+      meta.textContent = "Saved for the team · " + kb(c.blob.size) + " · " + c.w + "×" + c.h;
+      dlg.dataset.size = String(c.blob.size);
+      toast("Photo saved"); p6Sync(true);
+    }catch(e){ meta.textContent = e.message || "Photo not saved"; toast(e.message || "Photo not saved"); }
+    file.value = "";
+  };
+  const sv = dlg.querySelector("#ip-url-save");
+  if (sv) sv.onclick = async () => {
+    const v = dlg.querySelector("#ip-url-in").value.trim();
+    const er0 = dlg.querySelector("#sh-err"); if (er0) er0.textContent = "";
+    try{
+      const r = await rpc("fr_item_link_save", {p_key:key, p_url:v});
+      const st = p6(); st.items = st.items || {}; st.items[key] = Object.assign({}, st.items[key]||{key}, {key, url:(r && r.url) || null}); p6Save();
+      toast(v ? "Link saved" : "Link removed"); dlg.close(); itemSheet(key); p6Sync(true);
+    }catch(e){ const er = dlg.querySelector("#sh-err"); if (er) er.textContent = e.message; }
+  };
+}
+
+/* ---- issue reports ---- */
+let issueDraft = null, issueFilter = "open";
+function myIssueHospitals(){
+  const u = teamUser(); const me = u && u.id;
+  return teamLead() ? (T.hospitals||[]) : (T.hospitals||[]).filter(h => (h.people||[]).some(p => p.id===me) || (h.sites||[]).some(s => (T.sites||[]).includes(s)));
+}
+function hospOfSite(sid){ return ((T.hospitals||[]).find(h => (h.sites||[]).includes(sid)) || {}).id || ""; }
+function newDraft(){
+  const hs = myIssueHospitals(); let h = hospOfSite(currentSiteId());
+  if (!hs.some(x => x.id===h)) h = (hs[0]||{}).id || "";
+  return {kind:"", hospital:h, ward:"", code:"", body:"", photo:null, size:0};
+}
+function p6WardBtn(w){
+  if (!teamOn() || !teamReady() || !w) return "";
+  return `<div class="btnrow"><button type="button" class="btn sm" data-p6="issue-ward" data-wid="${esc(w.id)}">⚠️ Report an issue for this ward</button></div>`;
+}
+function issueFormHtml(){
+  const d = issueDraft || (issueDraft = newDraft());
+  const hs = myIssueHospitals();
+  const sites = ((T.hospitals||[]).find(h => h.id===d.hospital) || {}).sites || [];
+  const wards = (S.wards||[]).filter(w => sites.includes(w.siteId) && w.enabled!==false).sort((a,b) => String(a.name).localeCompare(String(b.name)));
+  const codes = priceCatalogue().map(g => g.codes[0]).filter(Boolean);
+  return `<section class="card is-form" id="is-form"><h2>⚠️ Report an issue</h2>
+    <p class="muted small">Goes to your supervisors and admins only. Works offline: it sends when you’re back online.</p>
+    <div class="is-kinds" role="radiogroup" aria-label="Type">${ISSUE_KINDS.map(([k, ic, l]) => `<button type="button" role="radio" aria-checked="${d.kind===k}" class="hchip${d.kind===k?" on":""}" data-p6="is-kind" data-k="${k}">${ic} ${esc(l)}</button>`).join("")}</div>
+    <label class="gf"><span>Hospital</span><select id="is-h" data-p6in="hospital">${hs.map(h => `<option value="${esc(h.id)}"${d.hospital===h.id?" selected":""}>${esc(h.short||h.name)}</option>`).join("")}</select></label>
+    <label class="gf"><span>Ward (optional)</span><select id="is-w" data-p6in="ward"><option value="">No ward</option>${wards.map(w => `<option value="${esc(w.id)}"${d.ward===w.id?" selected":""}>${esc(w.name)}</option>`).join("")}</select></label>
+    <label class="gf"><span>Code (optional)</span><input id="is-c" data-p6in="code" maxlength="40" list="is-codes" autocomplete="off" value="${esc(d.code)}" placeholder="e.g. 1307"><datalist id="is-codes">${codes.map(c => `<option value="${esc(c)}">`).join("")}</datalist></label>
+    <label class="gf"><span>What happened</span><textarea id="is-b" data-p6in="body" rows="3" maxlength="2000" placeholder="e.g. 3 boxes crushed on the dock">${esc(d.body)}</textarea></label>
+    <div class="is-photo">${d.photo ? `<img class="is-prev" alt="Photo to send" src="${URL.createObjectURL(d.photo)}"><div class="grow"><b>Photo added</b><small class="muted" id="is-size">${kb(d.size)}</small><button type="button" class="btn sm ghost danger" data-p6="is-photo-x">Remove photo</button></div>`
+      : `<label class="btn"><input type="file" accept="image/*" capture="environment" id="is-file" hidden>📷 Add a photo (optional)</label>`}</div>
+    <div class="btnrow"><button type="button" class="btn primary" data-p6="is-send">Send report</button></div></section>`;
+}
+function issueQueueHtml(){
+  if (!P6Q.length) return "";
+  return `<section class="card is-q"><div class="sec-h"><h2>📤 Waiting to send (${P6Q.length})</h2>${navigator.onLine ? '<button class="btn sm" data-p6="is-flush">Send now</button>' : ""}</div>
+    <p class="muted small">${navigator.onLine ? "Sending…" : "You’re offline. These send by themselves when you’re back online."}</p>
+    ${P6Q.map(x => { const k = issueKind(x.kind); return `<div class="is-row q"><b>${k[1]} ${esc(k[2])}</b><small>${esc([((T.hospitals||[]).find(h => h.id===x.hospital_id)||{}).short, x.ward_name, x.code ? "code " + x.code : ""].filter(Boolean).join(" · "))}${x.photo ? " · 📷 " + kb(x.size) : ""}</small><small class="muted">${esc(String(x.body).slice(0, 80))}</small>${x.err ? `<small class="is-err">${esc(x.fatal ? "Couldn’t send: " + x.err : "Not sent yet")}</small>${x.fatal ? `<button type="button" class="btn sm ghost danger" data-p6="is-drop" data-id="${esc(x.client_id)}">Delete</button>` : ""}` : ""}</div>`; }).join("")}</section>`;
+}
+function issueSentHtml(){
+  const s = (p6().sent||[]); if (!s.length || teamLead()) return "";
+  return `<section class="card"><h2>✅ Sent</h2><p class="muted small">Your supervisors have these. Only supervisors and admins can see reports.</p>${s.slice(0, 5).map(x => { const k = issueKind(x.kind); return `<div class="is-row"><b>${k[1]} ${esc(k[2])}</b><small class="muted">${esc([((T.hospitals||[]).find(h => h.id===x.hospital_id)||{}).short, x.ward_name].filter(Boolean).join(" · "))} · ${esc(annSydTime(x.at))}</small></div>`; }).join("")}</section>`;
+}
+function issueListHtml(){
+  if (!teamLead()) return "";
+  const list = p6().issues;
+  if (list===null || list===undefined) return navigator.onLine ? `<section class="card">${skel(3)}</section>` : '<section class="card"><p class="muted">Reports load when you’re online.</p></section>';
+  const nOpen = list.filter(r => r.status==="open").length;
+  const shown = list.filter(r => issueFilter==="all" || r.status===issueFilter);
+  const chips = [["open","Open (" + nOpen + ")"],["resolved","Resolved"],["all","All"]].map(([k, l]) => `<button type="button" class="hchip${issueFilter===k?" on":""}" data-p6="is-filter" data-f="${k}" aria-pressed="${issueFilter===k}">${esc(l)}</button>`).join("");
+  return `<section class="card is-list"><div class="sec-h"><h2>📋 Issue reports</h2></div><p class="muted small">Supervisors and admins only. Kept for 90 days.</p><div class="ros-h">${chips}</div>
+    ${shown.length ? shown.map(r => { const k = issueKind(r.kind); return `<div class="is-rep${r.status==="resolved"?" done":""}${route.arg===r.id?" hl":""}" data-id="${esc(r.id)}" id="is-${esc(r.id)}">
+      <div class="row"><b class="grow">${k[1]} ${esc(r.label||k[2])}</b><span class="pill${r.status==="open"?" warn":""}">${r.status==="open"?"Open":"Resolved"}</span></div>
+      <small>${esc([r.hospital, r.ward_name || r.ward_id, r.code ? "code " + r.code : ""].filter(Boolean).join(" · "))}</small>
+      <p>${esc(r.body).replace(/\n/g, "<br>")}</p>
+      <small class="muted">${esc(r.by||"")} · ${esc(annSydTime(r.at))} (Sydney)${r.status==="resolved" && r.resolved_by ? " · resolved by " + esc(r.resolved_by) : ""}</small>
+      ${r.photo ? `<div class="ip-photo is-ph"><button type="button" class="btn sm" data-p6="is-photo" data-id="${esc(r.id)}">📷 Show photo</button></div>` : ""}
+      <div class="btnrow"><button type="button" class="btn sm${r.status==="open"?" primary":""}" data-p6="is-status" data-id="${esc(r.id)}" data-s="${r.status==="open"?"resolved":"open"}">${r.status==="open"?"Mark resolved":"Reopen"}</button></div></div>`; }).join("")
+      : `<p class="muted">${issueFilter==="open" ? "No open reports." : "No reports."}</p>`}</section>`;
+}
+function tIssues(z){
+  p6Sync(); p6QueueLoad().then(q => { if (JSON.stringify(q)!==tIssues.lastQ){ tIssues.lastQ = JSON.stringify(q); p6Repaint(); } });
+  return issueListHtml() + issueQueueHtml() + issueFormHtml() + issueSentHtml();
+}
+async function issueSend(){
+  const d = issueDraft; if (!d) return;
+  if (!d.kind) throw new Error("Pick a type");
+  if (!d.hospital) throw new Error("Pick a hospital");
+  if (!String(d.body||"").trim()) throw new Error("Say what happened");
+  const u = teamUser(); const w = d.ward ? wardById(d.ward) : null;
+  const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10) + "-" + Math.random().toString(36).slice(2, 10));
+  await qPut({client_id:id, uid:u.id, kind:d.kind, hospital_id:d.hospital, ward_id:d.ward||"", ward_name:w ? w.name : "", code:String(d.code||"").trim(), body:String(d.body).trim(),
+    at:new Date().toISOString(), photo:d.photo||null, photo_path:null, tries:0});
+  issueDraft = null;
+  await p6QueueLoad();
+  toast(navigator.onLine ? "Sending report…" : "Report saved · it’ll send when you’re back online");
+  render({keepScroll:true});
+  if (navigator.onLine){ await p6Flush(); render({keepScroll:true}); }
+}
+document.addEventListener("input", (ev) => {
+  const t = ev.target; if (!t || !t.dataset || !t.dataset.p6in || !issueDraft) return;
+  issueDraft[t.dataset.p6in] = t.value;
+  if (t.dataset.p6in==="hospital"){ issueDraft.ward = ""; render({keepScroll:true}); }
+});
+document.addEventListener("change", async (ev) => {
+  const t = ev.target; if (!t) return;
+  if (t.dataset && t.dataset.p6in && issueDraft){ const was = issueDraft[t.dataset.p6in]; issueDraft[t.dataset.p6in] = t.value; if (t.dataset.p6in==="hospital" && was!==t.value){ issueDraft.ward = ""; render({keepScroll:true}); } return; }
+  if (t.id==="is-file"){
+    const f = t.files && t.files[0]; if (!f || !issueDraft) return;
+    try{ const c = await p6Compress(f); issueDraft.photo = c.blob; issueDraft.size = c.blob.size; render({keepScroll:true}); }
+    catch(e){ toast(e.message || "Photo not added"); }
+  }
+});
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-p6]"); if (!b) return;
+  const a = b.dataset.p6;
+  if (a==="item"){ itemSheet(b.dataset.key); return; }
+  if (a==="issue-ward"){ const w = wardById(b.dataset.wid); issueDraft = newDraft(); if (w){ const h = hospOfSite(w.siteId); if (h) issueDraft.hospital = h; issueDraft.ward = w.id; } location.hash = "#team/issues"; return; }
+  if (a==="is-kind"){ issueDraft = issueDraft || newDraft(); issueDraft.kind = b.dataset.k; return render({keepScroll:true}); }
+  if (a==="is-photo-x"){ if (issueDraft){ issueDraft.photo = null; issueDraft.size = 0; } return render({keepScroll:true}); }
+  if (a==="is-send"){ try{ b.disabled = true; await issueSend(); }catch(e){ toast(e.message); b.disabled = false; } return; }
+  if (a==="is-flush"){ await p6Flush(); return render({keepScroll:true}); }
+  if (a==="is-drop"){ if (!confirm("Delete this unsent report?")) return; await qDel(b.dataset.id); await p6QueueLoad(); return render({keepScroll:true}); }
+  if (a==="is-filter"){ issueFilter = b.dataset.f; return render({keepScroll:true}); }
+  if (a==="is-photo"){ return p6ShowPhoto(b.closest(".is-ph"), "issue", b.dataset.id); }
+  if (a==="is-status"){
+    try{ await rpc("fr_issue_status", {p_id:b.dataset.id, p_status:b.dataset.s});
+      const r = (p6().issues||[]).find(x => x.id===b.dataset.id); if (r){ r.status = b.dataset.s; r.resolved_by = b.dataset.s==="resolved" ? (teamUser()||{}).display_name : null; p6Save(); }
+      toast(b.dataset.s==="resolved" ? "Marked resolved" : "Reopened"); render({keepScroll:true}); p6Sync(true);
+    }catch(e){ toast(e.message); }
+  }
+});
+
 function renderStockDeliveryHistory(siteId){
   const hist = (S.stockDeliveries||[]).filter(d => d.siteId===siteId).slice().sort((a,b) => String(b.addedAt||"").localeCompare(String(a.addedAt||""))).slice(0,8);
   return hist.length
@@ -11307,7 +11644,7 @@ function orderMessage(d){
 function renderMore(z){
   const pop = popularity();
   return `
-    ${teamOn() && teamReady() ? `<div class="card"><h2>Team</h2><div class="btnrow" style="margin-top:0"><a class="btn" href="#team/chat">Team chat</a><a class="btn" href="#team/roster">${teamLead()?"Rosters":"My roster"}</a><a class="btn" href="#team/leave">Leave</a><a class="btn" href="#team/contacts">Contacts</a><a class="btn" href="#team/guides">Hospital guides</a><a class="btn" href="#team/prices">Fluids & Prices</a>${teamLead()?`<a class="btn" href="#team/sales">Sales report</a><a class="btn" href="#team/menu">Supervisor</a>`:""}<a class="btn" href="#team/account">My account</a></div></div>` : ""}
+    ${teamOn() && teamReady() ? `<div class="card"><h2>Team</h2><div class="btnrow" style="margin-top:0"><a class="btn" href="#team/chat">Team chat</a><a class="btn" href="#team/roster">${teamLead()?"Rosters":"My roster"}</a><a class="btn" href="#team/leave">Leave</a><a class="btn" href="#team/contacts">Contacts</a><a class="btn" href="#team/issues">${teamLead()?"Issue reports":"Report an issue"}</a><a class="btn" href="#team/guides">Hospital guides</a><a class="btn" href="#team/prices">Fluids & Prices</a>${teamLead()?`<a class="btn" href="#team/sales">Sales report</a><a class="btn" href="#team/menu">Supervisor</a>`:""}<a class="btn" href="#team/account">My account</a></div></div>` : ""}
     <div class="btnrow" style="margin-top:0">
       <a class="btn primary" href="#report" style="text-decoration:none;display:inline-flex;align-items:center">Weekly delivery report</a>
       <a class="btn" href="#history" style="text-decoration:none;display:inline-flex;align-items:center">History</a>
