@@ -1,5 +1,5 @@
 /* WDS service worker — cache-first so the app works offline after the first visit, plus web push. */
-const VERSION = 'wds-v2.2.4';
+const VERSION = 'wds-v2.2.5';
 const PRECACHE = [
   './',
   './index.html',
@@ -19,16 +19,39 @@ const PRECACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(VERSION).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+    caches.open(VERSION).then((cache) => cache.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())
   );
 });
 
+/* v2.2.5: after taking over, reload open WDS pages from before v2.2.5 onto the new version (they have no way to do it
+   themselves). Pages from v2.2.5 on answer "wds-hello" and look after their own update, so they are left alone. */
+function wdsHandlesOwnUpdate(client, ms) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+    try {
+      const ch = new MessageChannel();
+      ch.port1.onmessage = (ev) => done(!!(ev.data && ev.data.selfUpdate));
+      client.postMessage({ type: 'wds-hello' }, [ch.port2]);
+    } catch (e) { done(false); }
+    setTimeout(() => done(false), ms);
+  });
+}
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  const ready = (async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })();
+  event.waitUntil(ready);
+  /* Not inside waitUntil: a page reload has to wait for activation to finish, so it must not be awaited here. */
+  ready.then(async () => {
+    const list = await self.clients.matchAll({ type: 'window' });
+    list.forEach(async (c) => {
+      if (await wdsHandlesOwnUpdate(c, 1500)) return;
+      try { c.navigate(c.url).catch(() => {}); } catch (e) {}
+    });
+  }).catch(() => {});
 });
 
 self.addEventListener('fetch', (event) => {

@@ -1014,6 +1014,15 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .par-ea{font-size:.66rem;font-weight:700;color:var(--muted);white-space:nowrap}
 .par-ref-line{margin-top:3px;font-size:.8rem;font-weight:700;color:var(--teal-d,#1a3fae)}
 .oh-row .bring-back{margin-left:2px}
+/* v2.2.5 updating */
+.wds-updating{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(11,36,99,.35);padding:20px}
+.wds-updating.stuck{background:rgba(11,36,99,.2)}
+.wds-upd-card{background:#fff;border-radius:16px;padding:20px 22px;max-width:320px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.wds-upd-card b{display:block;font-size:1.15rem;margin:8px 0 6px;color:#0b2463}
+.wds-upd-card p{margin:0;color:#334155;font-size:.92rem;line-height:1.35}
+.wds-upd-card .btn{margin-top:12px}
+.wds-upd-spin{width:34px;height:34px;margin:0 auto;border-radius:50%;border:4px solid #dce7ff;border-top-color:#2457d6;animation:wdsspin .9s linear infinite}
+@keyframes wdsspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -1049,7 +1058,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.4";
+const VERSION = "2.2.5";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1358,7 +1367,7 @@ function teamFirst(name){ return String(name||"").trim().split(/\s+/)[0] || ""; 
 async function rpc(fn, args){
   const res = await fetch(SHARE_URL + "/rest/v1/rpc/" + fn, {
     method:"POST",
-    headers:{apikey:SHARE_ANON, Authorization:"Bearer "+SHARE_ANON, "Content-Type":"application/json", Accept:"application/json"},
+    headers:{apikey:SHARE_ANON, Authorization:"Bearer "+SHARE_ANON, "Content-Type":"application/json", Accept:"application/json", "X-WDS-Version":VERSION},
     body: JSON.stringify(Object.assign({p_token:T.token||""}, args||{}))
   });
   const text = await res.text();
@@ -1368,6 +1377,7 @@ async function rpc(fn, args){
     if (/FR_AUTH/.test(msg)){ teamSignedOut("Please sign in again."); }
     else if (/FR_FORBIDDEN/.test(msg) && T.user && T.user.role==="admin" && fn!=="fr_admin_mode"){ teamRefreshMe().then(() => { toast("Admin mode ended, you are back in staff view"); TC = {}; render({keepScroll:true}); }).catch(()=>{}); }
     else if (/FR_PWCHANGE/.test(msg)){ if (T.user){ T.user.must_change = true; saveTeam(); } showGate("change"); }
+    else if (/FR_UPDATE/.test(msg)){ wdsUpdateRequired(data); }
     const err = new Error(msg.replace(/^FR_[A-Z]+:\s*/, "")); err.code = (msg.match(/^FR_[A-Z]+/)||[""])[0]; throw err;
   }
   return data;
@@ -1426,7 +1436,7 @@ function teamPushPrices(silent){
       PRICES.teamAt = r.updated_at;
       try{ localStorage.setItem(PRICE_STORE_KEY, JSON.stringify(PRICES)); }catch(e){}
       if (r.changed && !silent) toast("Prices saved for the whole team");
-    }catch(e){ toast("Prices not saved: " + e.message); }
+    }catch(e){ if (e && e.code==="FR_UPDATE") return; toast("Prices not saved: " + e.message); }
   }, 600);
 }
 function teamPriceGuard(){
@@ -5277,6 +5287,7 @@ function migrate(s){
   autoRollUnticked((typeof zonedNow==="function" && zonedNow().iso) || "", s);
   }, s);
   s.version = Math.max(Number(s.version)||1, 2);
+  wdsTagLegacyPending(s);
   s.appVersion = VERSION;
 }
 function save(){
@@ -5822,6 +5833,8 @@ function syncChipLabel(){
   if (st==="syncing") return ["pend", "Syncing…"];
   if (st==="offline") return ["off", "Offline · saved here"];
   if (st==="error") return ["err", "Sync issue"];
+  if (st==="updating") return ["pend", "Updating WDS…"];
+  if (st==="update") return ["err", "Update needed · saved here"];
   return ["pend", "Saved · waiting"];
 }
 function syncChipHtml(){
@@ -6402,6 +6415,7 @@ async function sharePush(){
 let lastShareSave = 0;
 async function shareSync(){
   if (e2eMode()) return;
+  if (wdsUpdating || Date.now() < wdsPauseUntil) return;
   if (teamOn() && !teamReady()) return;
   if (shareBusy){ shareAgain = true; return; }
   if (typeof navigator!=="undefined" && !navigator.onLine){
@@ -6426,6 +6440,7 @@ async function shareSync(){
     if (teamOn()) teamSyncDone();
     sh.lastError = "";
     setShareStatus("synced");
+    if (sh.updateNeeded){ const was = sh.updateNeeded.from; delete sh.updateNeeded; save(); if (was && was!==VERSION) toast("WDS updated to v" + VERSION + ". Your changes are synced."); }
     if (changed || Date.now() - lastShareSave > 15000){ lastShareSave = Date.now(); save(); }
     if (changed){
       const ae = document.activeElement;
@@ -6434,8 +6449,11 @@ async function shareSync(){
     }
   }catch(e){
     const sh = ensureShare();
+    if (e && e.code==="FR_UPDATE"){ sh.lastError = ""; if (!wdsUpdating) setShareStatus("update"); }
+    else {
     sh.lastError = String((e && e.message) || e || "sync failed");
     setShareStatus(typeof navigator!=="undefined" && !navigator.onLine ? "offline" : "error");
+    }
   } finally {
     shareBusy = false;
     if (shareAgain){
@@ -11819,13 +11837,121 @@ if (historyImportSpec()){
 }
 
 if (/[?&]synctest=1(?:&|$)/.test(location.search)){
-  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards, parBoxes, onHandUnits, parRefText, orderCatalogLines, siteRO};
+  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards, parBoxes, onHandUnits, parRefText, orderCatalogLines, siteRO, wdsVerLt, wdsTagLegacyPending, collectPushTicks, shareTagRow};
 }
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
   window.__fr = {autoRollUnticked, dropDeliveredGhosts, rollSafeNow, setApplying(v){ shareApplying = !!v; }, setRollPulled(v){ rollPulledThisSession = !!v; }, applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
 }
+/* ===== v2.2.5: minimum app version =====
+   The server refuses saves from a WDS older than its minimum version (HTTP 426, FR_UPDATE). This phone then shows
+   "Updating WDS…", fetches the new version through the service worker and reloads. Nothing is cleared: changes that
+   have not synced stay in this phone's records and go out after the reload through the v2.2.2 guard. */
+var wdsUpdating = false;
+var wdsPauseUntil = 0;
+var wdsStuckShown = false;
+function wdsVerLt(a, b){
+  const pa = String(a||"0").split(".").map(n => Number(n)||0), pb = String(b||"0").split(".").map(n => Number(n)||0);
+  for (let i=0;i<Math.max(pa.length,pb.length);i++){ const x = pa[i]||0, y = pb[i]||0; if (x!==y) return x<y; }
+  return false;
+}
+/* A phone coming from a version before v2.2.2 never tagged its app-made changes (carry-over roll, clean-ups), so its
+   unsynced changes are sent as "checked against the last good sync": the server refuses any that are older than
+   what it holds, exactly like app-made changes, and accepts the rest. Runs once, on the first start after the update. */
+function wdsTagLegacyPending(s){
+  const prev = s && s.appVersion;
+  if (!s || (prev && !wdsVerLt(prev, "2.2.2"))) return;
+  const sh = ensureShare(s);
+  if (!sh || sh.legacyTagged) return;
+  const okAt = Date.parse(sh.lastOkAt||"");
+  const baseMs = Number.isFinite(okAt) ? okAt - 5*60000 : null;
+  const base = baseMs==null ? null : new Date(baseMs).toISOString();
+  if (!sh.autoAt || typeof sh.autoAt!=="object") sh.autoAt = {};
+  let n = 0;
+  SHARE_STAMP_MAPS.forEach(m => {
+    const cur = sh[m] || {};
+    Object.keys(cur).forEach(k => {
+      const at = cur[k], t = Date.parse(at||"");
+      if (!Number.isFinite(t) || (baseMs!=null && t <= baseMs)) return;
+      const bag = sh.autoAt[m] || (sh.autoAt[m] = {});
+      if (!bag[k]){ bag[k] = {at, base}; n++; }
+    });
+  });
+  sh.legacyTagged = {from: prev || "", at: new Date().toISOString(), n};
+}
+function wdsUpdateDetails(d){ try{ return JSON.parse((d && d.details) || "{}") || {}; }catch(e){ return {}; } }
+function wdsShowUpdating(text, stuck){
+  let el = document.getElementById("wds-updating");
+  if (!el){ el = document.createElement("div"); el.id = "wds-updating"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
+  el.className = "wds-updating" + (stuck ? " stuck" : "");
+  el.innerHTML = '<div class="wds-upd-card">' + (stuck ? "" : '<div class="wds-upd-spin" aria-hidden="true"></div>') +
+    '<b>' + (stuck ? "WDS update needed" : "Updating WDS\u2026") + '</b><p>' + esc(text) + '</p>' +
+    (stuck ? '<button type="button" class="btn" id="wds-upd-close">OK</button>' : "") + '</div>';
+  const b = document.getElementById("wds-upd-close");
+  if (b) b.onclick = () => el.remove();
+}
+function wdsReloadNow(){
+  try{ save(); }catch(e){}
+  try{ sessionStorage.setItem("wds-upd-reload", String(Date.now())); }catch(e){}
+  location.reload();
+}
+async function wdsUpdateRequired(d){
+  const info = wdsUpdateDetails(d);
+  try{
+    const sh = ensureShare();
+    sh.updateNeeded = {min: info.min_version || "", from: VERSION, at: new Date().toISOString()};
+    sh.lastError = "";
+    save();
+  }catch(e){}
+  if (wdsUpdating || Date.now() < wdsPauseUntil) return;
+  wdsUpdating = true;
+  setShareStatus("updating");
+  wdsShowUpdating("Getting the new version. Your changes are kept on this phone and will sync straight after.");
+  let last = 0; try{ last = Number(sessionStorage.getItem("wds-upd-reload")||0); }catch(e){}
+  const triedRecently = Date.now() - last < 10*60000;
+  let done = false;
+  const go = () => { if (done) return; done = true; wdsReloadNow(); };
+  try{
+    if ("serviceWorker" in navigator){
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg){
+        navigator.serviceWorker.addEventListener("controllerchange", go);
+        try{ await reg.update(); }catch(e){}
+        const w = reg.installing || reg.waiting;
+        if (w){
+          const onState = () => { if (w.state==="activated") setTimeout(go, 400); };
+          w.addEventListener("statechange", onState); onState();
+          setTimeout(go, 20000);
+          return;
+        }
+      }
+    }
+  }catch(e){}
+  if (!triedRecently){ setTimeout(go, 1200); return; }
+  /* Reloaded for this a moment ago and still refused: no newer version is out yet. Stop reloading, keep the changes
+     on this phone and try again in a minute (a fresh reload is tried again after 10 minutes). */
+  done = true;
+  wdsUpdating = false;
+  wdsPauseUntil = Date.now() + 60000;
+  setShareStatus("update");
+  if (!wdsStuckShown){
+    wdsStuckShown = true;
+    wdsShowUpdating("This phone can't save to the team until WDS updates. Your changes are kept on this phone and WDS keeps trying. If this stays, close WDS fully and open it again.", true);
+  } else { const el = document.getElementById("wds-updating"); if (el && !el.classList.contains("stuck")) el.remove(); }
+}
 if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
+  /* v2.2.5: the new service worker asks open pages whether they handle updates themselves; pages from before v2.2.5
+     do not answer and are reloaded onto the new version by the worker. */
+  navigator.serviceWorker.addEventListener("message", (ev) => {
+    if (ev.data && ev.data.type==="wds-hello" && ev.ports && ev.ports[0]) ev.ports[0].postMessage({selfUpdate:true, version:VERSION});
+  });
+  try{ navigator.serviceWorker.startMessages(); }catch(e){}
+  let wdsLastCheck = Date.now();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState!=="visible" || Date.now() - wdsLastCheck < 30*60000) return;
+    wdsLastCheck = Date.now();
+    navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(()=>{});
+  });
 }
 if (teamOn() && !teamReady()){ showGate(T.token && T.user && T.user.must_change ? "change" : "login"); }
 else {
