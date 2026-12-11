@@ -1058,7 +1058,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.5";
+const VERSION = "2.2.6";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1197,17 +1197,17 @@ const POW_WARD_DEFS = [
   {id:"w-pow-b4-hodc", name:"B4 HODC", building:"Bright", days:[2,4]},
   {id:"w-pow-radiology", name:"0 Radiology", building:"Bright", days:[2], notes:"EQ store 2, alarm door, back of reception. Staff card has no access."},
   {id:"w-pow-p1-west", name:"P1 West", building:"Parkes", days:[2,4], notes:"Nurse station."},
-  {id:"w-pow-p1-spinal", name:"P1 Spinal", building:"Parkes", days:[2,4], notes:"Storage at the entrance — turn right, then the right door. Code 7854."},
+  {id:"w-pow-p1-spinal", name:"P1 Spinal", building:"Parkes", days:[2,4], notes:"Storage at the entrance — turn right, then the right door. Access code: ask a supervisor."},
   {id:"w-pow-p2-west", name:"P2 West", building:"Parkes", days:[4], notes:"Ask a nurse."},
   {id:"w-pow-urology-theatre", name:"Urology Theatre", building:"Parkes", days:[1,4], notes:"Level 3 between Parkes and Dickinson. Enter the red double door on the left. Lift from Dickinson level 3."},
   {id:"w-pow-ct-icu", name:"CT ICU", building:"Campus Centre", days:[1,3,5]},
   {id:"w-pow-cc-xray", name:"0 X-ray", building:"Campus Centre", onCall:true, notes:"On call."},
   {id:"w-pow-kidney-care", name:"0 Kidney Care", building:"Dickinson", days:[2,4], notes:"Towards the cafe."},
   {id:"w-pow-perioperative", name:"1 Perioperative", building:"Dickinson", days:[2,4], notes:"Med room."},
-  {id:"w-pow-endoscopy", name:"2 Endoscopy", building:"Dickinson", days:[2,4], notes:"Dickinson North, turn left. Code 1247."},
+  {id:"w-pow-endoscopy", name:"2 Endoscopy", building:"Dickinson", days:[2,4], notes:"Dickinson North, turn left. Access code: ask a supervisor."},
   {id:"w-pow-transition-care", name:"2 Transition Care", building:"Dickinson", onCall:true, notes:"New. Red double door. They call when they need anything. Item 1307."},
   {id:"w-pow-resp-proc", name:"2 Respiratory", building:"Dickinson", onCall:true, notes:"Procedures 4 room. On call."},
-  {id:"w-pow-3-south", name:"3 South", building:"Dickinson", onCall:true, notes:"Storage. Code c0262."},
+  {id:"w-pow-3-south", name:"3 South", building:"Dickinson", onCall:true, notes:"Storage. Access code: ask a supervisor."},
   {id:"w-pow-3-north", name:"3 North", building:"Dickinson", days:[2,4], notes:"Nurse station."},
   {id:"w-pow-ccu", name:"3 Coronary Care Unit", building:"Dickinson", days:[2,4], notes:"Storage beside the nurse station."},
   {id:"w-pow-4-renal", name:"4 Renal", building:"Dickinson", days:[1,3,5], notes:"Nurse station."},
@@ -4737,7 +4737,7 @@ function remap0953Everywhere(s, idMap){
     if (s.undoMove.items) s.undoMove.items = touchLines(s.undoMove.items);
     (s.undoMove.dest||[]).forEach(d => { if (d && idMap.has(d.codeId)) d.codeId = idMap.get(d.codeId); });
   }
-  if (s.clearedMoves) s.clearedMoves = touchLines(s.clearedMoves);
+  if (Array.isArray(s.clearedMoves)) s.clearedMoves.forEach(c => retarget0953Line(c, idMap));
   (s.stockDeliveries||[]).forEach(d => {
     if (!d) return;
     if (idMap.has(d.codeId)) d.codeId = idMap.get(d.codeId);
@@ -5980,6 +5980,24 @@ function applyRemoteTick(row){
   }
   return true;
 }
+function refreshClearedFromRow(row, day, wid, cid){
+  const marker = parseMoved(row.moved_from);
+  if (!isClearedMarker(marker)) return;
+  const e = S.rounds[day] && S.rounds[day].wards && S.rounds[day].wards[wid];
+  const w = wardById(wid);
+  const from = marker.from;
+  upsertClearedMove({
+    day, wid, codeId:cid,
+    siteId:(e && e.siteId) || (w && w.siteId) || null,
+    code: marker.code || row.code || "",
+    name: marker.name || row.name || "",
+    qty: marker.qty!=null ? marker.qty : row.qty,
+    unit: marker.unit || row.unit || "box",
+    movedFrom: Array.isArray(from) ? (from.length===1 ? from[0] : from) : (from||null),
+    clearedAt: row.updated_at,
+    actor: row.actor || ""
+  });
+}
 function applyRemoteLine(row){
   const day = row.day, wid = row.ward_id, cid = remapIncoming0953Id(row.code_id);
   if (!day || !wid || !cid) return false;
@@ -5987,6 +6005,7 @@ function applyRemoteLine(row){
   const sh = ensureShare();
   if (!tsNewer(row.updated_at, sh.lineAt[key])) {
     shareRemoteAt.lines[key] = row.updated_at;
+    if (row.deleted && row.updated_at===sh.lineAt[key]) refreshClearedFromRow(row, day, wid, cid);
     return false;
   }
   sh.lineAt[key] = row.updated_at;
@@ -5995,22 +6014,7 @@ function applyRemoteLine(row){
     sh.lineGone[key] = row.updated_at;
     const e = S.rounds[day] && S.rounds[day].wards && S.rounds[day].wards[wid];
     if (e && e.lines) e.lines = e.lines.filter(l => l.codeId!==cid);
-    const marker = parseMoved(row.moved_from);
-    if (isClearedMarker(marker)){
-      const w = wardById(wid);
-      const from = marker.from;
-      upsertClearedMove({
-        day, wid, codeId:cid,
-        siteId:(e && e.siteId) || (w && w.siteId) || null,
-        code: marker.code || row.code || "",
-        name: marker.name || row.name || "",
-        qty: marker.qty!=null ? marker.qty : row.qty,
-        unit: marker.unit || row.unit || "box",
-        movedFrom: Array.isArray(from) ? (from.length===1 ? from[0] : from) : (from||null),
-        clearedAt: row.updated_at,
-        actor: row.actor || ""
-      });
-    }
+    refreshClearedFromRow(row, day, wid, cid);
     return true;
   }
   delete sh.lineGone[key];
