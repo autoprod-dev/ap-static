@@ -1090,6 +1090,32 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .rv-row small{display:block}
 .rv-n{font-size:1.15rem;flex:none}
 .rv-list{max-height:52vh;overflow:auto}
+/* v2.2.9 delivery log + organised prices */
+.dlog .dl-f{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0}
+.dlog .dl-f label{display:flex;flex-direction:column;font-size:12px;color:var(--muted,#667);gap:2px;min-width:0}
+.dlog .dl-f select{width:100%;min-width:0;padding:6px 4px;font-size:14px;border-radius:8px;border:1px solid #ccd;background:#fff}
+.dlog .dl-seg{display:flex;gap:6px;margin:6px 0}
+.dlog .dl-seg button{flex:1;padding:7px;border-radius:8px;border:1px solid #ccd;background:#fff;font-weight:600}
+.dlog .dl-seg button.on{background:#1f4e79;color:#fff;border-color:#1f4e79}
+.dlog .dl-row{padding:6px 0;border-top:1px solid #eef}
+.dlog .dl-row small{display:block;color:var(--muted,#667);font-size:12px}
+.dlog .dl-sum{margin:6px 0}
+.dlog .dl-list{max-height:420px;overflow:auto;margin-bottom:8px}
+.dlog .rc-row{border-top:1px solid #eef;padding:6px 0}
+.dlog .rc-h{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dlog .rc-h .pill{margin-left:auto}
+.dlog .rc-g{display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;font-size:13px}
+.dlog .rc-g span:nth-child(3n+1){color:var(--muted,#667)}
+.dlog .rc-g span:nth-child(3n){text-align:right}
+.dlog .rc-d{font-size:12px;color:#a35200}
+.dlog .rc-tot{border-top:2px solid #1f4e79;margin-top:4px}
+.pill.good{background:#e3f4e8;color:#1b6b34}
+.plist [hidden],.pnomatch[hidden]{display:none !important}
+.ptop .pmiss{display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600}
+.ptop .pnote{background:#fff7e6;border-radius:8px;padding:8px;margin:6px 0}
+.prow .pmeta{display:block;color:var(--muted,#778);font-size:11px}
+.prow .nop-flag{font-size:11px;height:18px;padding:0 6px}
+.pgroup h2 .n{font-weight:500;color:var(--muted,#778);font-size:13px}
 </style>
 </head>
 <body>
@@ -1125,7 +1151,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.8";
+const VERSION = "2.2.9";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1139,62 +1165,7 @@ const SITE_CH = "s-childrens";
    (line.priceSnap). Price is per box. Tiers follow the list headings in four bands. */
 const PRICE_STORE_KEY = "ward-run-prices-v1";
 const BUNDLED_LIST_ID = "2026-12-04 v3";
-const BUNDLED_PRICE_TEXT = `# Fluid price awareness list, 2026-12-04 v3
-Prices as given, per carton (box). GST neither added nor removed.
-
-## Highest cost
-| Code | Product | Price |
-|---|---|---|
-| 2B7231K | 0.9% Sodium Chloride (Slush) Solution | 944.16 |
-| AHB2026 | 0.22% NaCl & 10% Glucose 500mL | 738.90 |
-| AHB3025 | 20% Osmitrol (Mannitol) 500mL | 712.08 |
-| AHB1243 | 0.225% NaCl & 3.75% Glucose 500mL | 701.28 |
-| AHB6008 | 10mmol KCl in NaCl 100mL | 648.96 |
-| AHB0944A | Heparin Sodium 2000 IU in 0.9% NaCl 1000mL | 419.04 |
-| AHK6046 | 3% NaCl 250mL | 540.00 |
-
-## Mid range
-| Code | Product | Price |
-|---|---|---|
-| AHF7163 | Ringer's for Irrigation 500mL | 292.20 |
-| AHB1313 | 0.45% NaCl 500mL | 275.94 |
-| AHB1253 | 0.18% NaCl & 4% Glucose 500mL | 235.80 |
-| AHB1023 | 0.45% NaCl & 2.5% Glucose 500mL | 224.10 |
-| AHB2543 | Plasma-Lyte 148 500mL | 209.70 |
-| AHB1274 | 30mmol KCl in 0.9% NaCl 1000mL | 206.64 |
-| AHB0253 | 50% Glucose 500mL | 201.78 |
-| AHB6028 | 5% Glucose & 0.45% NaCl 1000mL | 188.40 |
-| AHB2304 | Ringer's IV 1000mL | 167.76 |
-| AHB1064 | 0.9% NaCl & 5% Glucose 1000mL | 161.76 |
-| AHB0164 | 10% Glucose 1000mL | 129.72 |
-| AHB1254 | 0.18% NaCl & 4% Glucose 1000mL | 124.08 |
-
-## Other notable
-| Code | Product | Price |
-|---|---|---|
-| AHB2544 | Plasma-Lyte 148 1000mL | 30.60 |
-| AHB1306A | 0.9% NaCl 50mL Single Pack | 75.00 |
-| AHB0087 | 5% Glucose 100mL Single Pack | 60.00 |
-| AHB1307 | 0.9% NaCl 100mL Single Pack | 57.60 |
-| AHB0163 | 10% Glucose 500mL | 46.26 |
-
-## Common low cost
-| Code | Product | Price |
-|---|---|---|
-| AHB7317 | 1.5% Glycine Irrigation 3000mL | 37.20 |
-| AHB7606 | Water for Irrigation 2000mL | 36.00 |
-| AHB0062 | 5% Glucose 250mL | 36.00 |
-| AHB7616 | 0.9% NaCl Irrigation 2000mL | 35.70 |
-| AHB7127 | 0.9% NaCl Irrigation 3000mL | 32.80 |
-| AHB1322 | 0.9% NaCl 250mL IV | 31.20 |
-| AHB0063 | 5% Glucose 500mL | 27.00 |
-| AHF7123 | 0.9% NaCl Irrigation 500mL | 22.50 |
-| AHF7113 | Water for Irrigation 500mL | 22.50 |
-| AHB2323 | Hartmann's 500mL | 22.50 |
-| AHB0304 | Water for Injection 1000mL | 21.60 |
-| AHB0064 | 5% Glucose 1000mL | 19.20 |
-| AHB1324 | 0.9% NaCl 1000mL IV | 17.04 |
-| AHB2324 | Hartmann's 1000mL | 17.04 |`;
+const BUNDLED_PRICE_TEXT = "";  /* v2.2.9: no prices in the public app file. They load from the signed-in team list and are kept on the phone for offline use. */
 /* Fallback only when a price has no heading. Notable vs low cannot be told from the dollar
    amount (the bands overlap), so an ungrouped price under Mid is treated as Low. */
 const PRICE_TIER_HIGH = 500;  /* AUD per box: at or above = High */
@@ -1426,7 +1397,7 @@ function canEditSite(sid){ const es = teamEditSites(); return es===null || es.in
 function teamWriteSites(){ const es = teamEditSites(); return es===null ? (teamSites()||[]) : es; }
 function siteRO(){ return teamOn() && teamReady() && !canEditSite(currentSiteId()); }
 const RO_OK = {};
-"back clear-fluid-search clear-stock-search copy-report export export-csv export-hist-xlsx export-week-xlsx export-xlsx filter-fluid filter-stock haptic hist-export-day hist-export-month hist-range hist-week-next hist-week-prev history-date jump-stock-site jump-ward open-ward print-hist print-report report-layout sales-group sales-next sales-prev sales-range sales-sites set-site share-retry sound stock-filter stock-view week-next week-prev weekly-copy weekly-next weekly-prev weekly-share weekly-sites weekly-totals ward-pane price-q order-copy order-copy-closeout order-share suggest-more set-staff-choice notify-ask toggle-unused order-toggle order-view".split(" ").forEach(k => { RO_OK[k] = 1; });
+"back clear-fluid-search clear-stock-search copy-report export export-csv export-hist-xlsx export-week-xlsx export-xlsx filter-fluid filter-stock haptic hist-export-day hist-export-month hist-range hist-week-next hist-week-prev history-date jump-stock-site jump-ward open-ward print-hist print-report report-layout sales-group sales-next sales-prev sales-range sales-sites set-site share-retry sound stock-filter stock-view week-next week-prev weekly-copy weekly-next weekly-prev weekly-share weekly-sites weekly-totals ward-pane price-q order-copy order-copy-closeout order-share suggest-more set-staff-choice notify-ask toggle-unused order-toggle order-view dl-view dl-csv dl-site dl-ward dl-code".split(" ").forEach(k => { RO_OK[k] = 1; });
 function teamReady(){ return !!(T.token && T.user && !T.user.must_change); }
 function teamSites(){ return (teamOn() && T.token && Array.isArray(T.sites)) ? T.sites : null; }
 function teamFirst(name){ return String(name||"").trim().split(/\s+/)[0] || ""; }
@@ -1482,13 +1453,14 @@ function teamApplyServerPrices(p){
     if (teamLead() && Object.keys(PRICES.byKey||{}).length) teamPushPrices(true);
     return;
   }
-  if (PRICES.teamAt===p.updated_at) return;
+  if (PRICES.teamAt===p.updated_at && (PRICES.meta || !p.meta)) return;
   teamApplyingPrices = true;
   try{
     PRICES.byKey = p.by_key || {};
     PRICES.listId = p.list_id || PRICES.listId;
     PRICES.source = "team";
     PRICES.teamAt = p.updated_at;
+    PRICES.meta = p.meta || {};
     PRICES.updatedAt = new Date().toISOString();
     try{ localStorage.setItem(PRICE_STORE_KEY, JSON.stringify(PRICES)); }catch(e){}
   } finally { teamApplyingPrices = false; }
@@ -1501,6 +1473,10 @@ function teamPushPrices(silent){
     try{
       const r = await rpc("fr_prices_save", {p_by_key: PRICES.byKey||{}, p_list_id: PRICES.listId||null});
       PRICES.teamAt = r.updated_at;
+      if (r.meta){
+        PRICES.meta = r.meta;
+        document.querySelectorAll(".plist .prow[data-key]").forEach(el => { const m = el.querySelector(".pmeta"); if (m) m.textContent = priceMetaText(el.dataset.key); });
+      }
       try{ localStorage.setItem(PRICE_STORE_KEY, JSON.stringify(PRICES)); }catch(e){}
       if (r.changed && !silent) toast("Prices saved for the whole team");
     }catch(e){ if (e && e.code==="FR_UPDATE") return; toast("Prices not saved: " + e.message); }
@@ -1566,8 +1542,13 @@ function teamAfterSync(){
 }
 
 /* ---- gate: sign in and first-login password ---- */
+function clearCachedPrices(){
+  /* v2.2.9: prices are only for signed-in staff, so a signed-out phone keeps none */
+  try{ PRICES = {byKey:{}, updatedAt:null}; localStorage.removeItem(PRICE_STORE_KEY); }catch(e){}
+}
 function showGate(mode){
   teamGateMode = mode;
+  if (mode==="login" && !(T && T.token)) clearCachedPrices();
   document.body.classList.add("gated");
   let g = document.getElementById("gate");
   if (!g){ g = document.createElement("div"); g.id = "gate"; document.body.appendChild(g); }
@@ -1650,6 +1631,7 @@ function teamSignedOut(msg){
   const last = T.lastUserId;
   T = {token:null, user:null, sites:null, hospitals:[], unread:0, seenNotif:0, lastUserId:last, signedOutMsg:msg||""};
   saveTeam(); TC = {};
+  clearCachedPrices();
   showGate("login");
 }
 async function teamRefreshMe(){
@@ -2108,20 +2090,72 @@ function tRoster(z){
 
 /* ---- Fluids & Prices ---- */
 let tpQuery = "";
-function tPrices(){
-  const cat = priceCatalogue();
-  const lead = teamLead();
-  const q = tpQuery.trim().toLowerCase();
-  const rows = cat.filter(g => !q || (g.codes.join(" ")+" "+(g.name||"")+" "+g.key).toLowerCase().includes(q))
-    .sort((a,b) => (b.price||0)-(a.price||0) || String(a.key).localeCompare(String(b.key), undefined, {numeric:true}));
-  const n = cat.filter(g => g.price!=null).length;
-  return `<section class="card"><h2>Fluids & Prices</h2><p class="muted">${n} of ${cat.length} fluids priced · per box (carton) · ${PRICES.source==="team"?"team list":"this phone"}${PRICES.teamAt?" · updated "+esc(ago(PRICES.teamAt)):""}.
-    ${lead ? "Changes save for the whole team. Deliveries already made keep the price they were delivered at." : "Set by your supervisor."}</p>
-    <input class="search" type="search" placeholder="Search code or name" value="${esc(tpQuery)}" data-tinput="tpq" aria-label="Search fluids"></section>
-    <section class="card plist">${rows.map(g => `<div class="prow"><div class="grow"><b>${esc(g.codes.join(" / "))}</b><small>${esc(g.name||"")}${g.packs.length?" · "+esc(g.packs.join("/"))+" per box":""} · ${esc(g.sites.join(" & "))}</small></div>
-      ${lead ? `<label class="pin-in"><span>$</span><input inputmode="decimal" value="${g.price!=null?esc(Number(g.price).toFixed(2)):""}" placeholder="—" data-tprice="${esc(g.key)}" aria-label="Price per box for ${esc(g.codes[0])}"></label>`
-             : `<span class="pval${g.price==null?" none":""}">${g.price!=null?aud(g.price):"no price"}</span>`}</div>`).join("") || `<p class="muted">No match.</p>`}</section>`;
+/* v2.2.9 prices organised: grouped by category, searchable, missing-only filter, last updated / changed by */
+let tpMissing = false;
+const PRICE_CATS = ["Saline","Glucose","Plasma-Lyte/Hartmann's","KCl premixed","Irrigation","Heparin/anticoagulant","Other"];
+function priceCategory(g){
+  const t = ((g && g.name) || "") + " " + ((g && g.listName) || "") + " " + ((g && g.codes) || []).join(" ");
+  const x = t.toLowerCase();
+  if (/heparin|anticoag|citrate/.test(x)) return "Heparin/anticoagulant";
+  if (/\bkcl\b|potassium/.test(x)) return "KCl premixed";
+  if (/irrig|glycine/.test(x)) return "Irrigation";
+  if (/plasma-?lyte|plasmalyte|hartmann|ringer/.test(x)) return "Plasma-Lyte/Hartmann's";
+  if (/glucose|dextrose/.test(x)) return "Glucose";
+  if (/nacl|sodium chloride|saline|slush/.test(x)) return "Saline";
+  return "Other";
 }
+function priceSydDate(ts){
+  try{ return new Date(ts).toLocaleDateString("en-AU", {timeZone:"Australia/Sydney", day:"numeric", month:"short", year:"numeric"}); }catch(e){ return "–"; }
+}
+function priceMetaText(key){
+  const m = (PRICES && PRICES.meta && PRICES.meta[key]) || null;
+  if (!m || !m.at) return "Updated – · by –";
+  return "Updated " + priceSydDate(m.at) + " · by " + (m.by || "–");
+}
+function tpShow(q, missing){
+  const qq = String(tpQuery||"").trim().toLowerCase();
+  return (!qq || q.includes(qq)) && (!tpMissing || missing);
+}
+function priceRowHtml(g, editable, catName){
+  const q = (g.codes.join(" ") + " " + (g.name||"") + " " + g.key + " " + catName + (g.price==null ? " no price" : "")).toLowerCase();
+  const miss = g.price==null;
+  const val = editable
+    ? `<label class="pin-in"><span>$</span><input inputmode="decimal" value="${!miss?esc(Number(g.price).toFixed(2)):""}" placeholder="—" data-tprice="${esc(g.key)}" aria-label="Price per box for ${esc(g.codes[0])}"></label>`
+    : (miss ? "" : `<span class="pval">${aud(g.price)}</span>`);
+  return {shown:tpShow(q, miss), html:`<div class="prow${miss?" nop":""}" data-key="${esc(g.key)}" data-q="${esc(q)}" data-missing="${miss?1:0}"${tpShow(q, miss)?"":" hidden"}><div class="grow"><b>${esc(g.codes.join(" / "))}</b>${miss?' <span class="pill warn nop-flag">No price</span>':""}<small>${esc(g.name||"")}${g.packs.length?" · "+esc(g.packs.join("/"))+" per box":""}${g.sites.length?" · "+esc(g.sites.join(" & ")):""}</small><small class="pmeta">${esc(priceMetaText(g.key))}</small></div>${val}</div>`};
+}
+function priceOrgHtml(editable){
+  const cat = priceCatalogue();
+  const n = cat.filter(g => g.price!=null).length;
+  const signedOut = teamOn() && !(T && T.token);
+  const none = !Object.keys((PRICES && PRICES.byKey) || {}).length;
+  let anyShown = false;
+  const groups = PRICE_CATS.map(name => {
+    const items = cat.filter(g => priceCategory(g)===name)
+      .sort((a,b) => String(a.codes[0]||a.key).localeCompare(String(b.codes[0]||b.key), undefined, {numeric:true}));
+    if (!items.length) return "";
+    const rows = items.map(g => priceRowHtml(g, editable, name));
+    const shown = rows.filter(r => r.shown).length;
+    if (shown) anyShown = true;
+    return `<section class="card pgroup" data-cat="${esc(name)}"${shown?"":" hidden"}><h2>${esc(name)} <span class="n">${items.length}</span></h2>${rows.map(r => r.html).join("")}</section>`;
+  }).join("");
+  return `<section class="card ptop"><h2>Fluids & Prices</h2><p class="muted">${n} of ${cat.length} fluids priced · per box (carton)${PRICES.teamAt?" · list updated "+esc(priceSydDate(PRICES.teamAt)):""}.
+    ${editable ? "Changes save for the whole team and record who changed them. Deliveries already made keep the price they were delivered at." : "Set by your supervisor."}</p>
+    ${none ? `<p class="pnote">${signedOut ? "Sign in to see prices." : "No prices on this phone yet. They load from the team list when you’re signed in and online, then work offline."}</p>` : ""}
+    <input class="search" type="search" placeholder="Search code, name or group" value="${esc(tpQuery)}" data-tinput="tpq" aria-label="Search fluids">
+    <label class="pmiss"><input type="checkbox" data-tinput="tpmiss"${tpMissing?" checked":""}> Missing prices only</label></section>
+    <div class="plist">${groups}</div><p class="muted pnomatch"${anyShown?" hidden":""}>No match.</p>`;
+}
+function tpFilter(){
+  let any = false;
+  document.querySelectorAll(".plist .pgroup").forEach(sec => {
+    let vis = 0;
+    sec.querySelectorAll(".prow").forEach(r => { const show = tpShow(r.dataset.q||"", r.dataset.missing==="1"); r.hidden = !show; if (show) vis++; });
+    sec.hidden = !vis; if (vis) any = true;
+  });
+  const nm = document.querySelector(".pnomatch"); if (nm) nm.hidden = any;
+}
+function tPrices(){ return priceOrgHtml(teamLead()); }
 
 /* ---- Sales report ---- */
 let tSalesRange = "week", salesFrom = null, salesTo = null;
@@ -2671,7 +2705,8 @@ document.addEventListener("submit", async (ev) => {
 });
 document.addEventListener("input", (ev) => {
   const t = ev.target;
-  if (t.dataset && t.dataset.tinput==="tpq"){ tpQuery = t.value; document.querySelectorAll(".plist .prow").forEach(r => { r.hidden = tpQuery && !r.textContent.toLowerCase().includes(tpQuery.toLowerCase()); }); }
+  if (t.dataset && t.dataset.tinput==="tpq"){ tpQuery = t.value; tpFilter(); }
+  if (t.dataset && t.dataset.tinput==="tpmiss"){ tpMissing = !!t.checked; tpFilter(); }
   if (t.id==="chat-in"){ t.style.height = "auto"; t.style.height = Math.min(140, t.scrollHeight) + "px"; if (route.arg) chatDraft[route.arg] = t.value; }
 });
 document.addEventListener("change", (ev) => {
@@ -3738,6 +3773,167 @@ function renderHistorySheet(z){
       ${body}
       ${rangeTot}
     </div>`;
+}
+/* ===== v2.2.9 delivery log per hospital, ward and day: filters, CSV (admins and supervisors), reconcile ===== */
+let dlSite = "all", dlWard = "all", dlCode = "all", dlView = "log";
+const dlSales = {};
+const DL_CSV_HEAD = ["date","hospital","ward","code","name","boxes","EA","unit price","value","recorded by","time"];
+function canExportLog(){
+  if (!teamOn()) return true;
+  const u = teamUser();
+  return !!(u && (teamLead() || u.is_admin));
+}
+function dlClock24(ts){
+  if (!ts) return "";
+  try{ return dtf({timeZone:TZ, hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(ts)); }catch(e){ return ""; }
+}
+function deliveryLogAll(z){
+  const sh = ensureShare();
+  const out = [];
+  historyRangeDays(z).forEach(iso => {
+    const rp = dayReport(iso, dlSite);
+    rp.wards.forEach(w => {
+      (w.lines||[]).forEach(l => {
+        const key = iso + "|" + w.id + "|" + l.codeId;
+        const rc = recordedOfLine(l);
+        const v = lineValue(l);
+        const at = (sh.lineAt && sh.lineAt[key]) || w.savedAt || "";
+        out.push({date:iso, siteId:w.siteId||"", hospital:w.siteName||"", wardId:w.id, ward:w.name, code:l.code||"", codeId:l.codeId, name:l.name||"",
+          boxes:rc.box||0, ea:rc.ea||0, unitPrice:(l.priceSnap && l.priceSnap.box!=null) ? Number(l.priceSnap.box) : null,
+          value:v.kind==="ok" ? v.v : null, by:(sh.lineBy && sh.lineBy[key]) || "", at, time:dlClock24(at)});
+      });
+    });
+  });
+  return out;
+}
+function deliveryLogRows(z){
+  return deliveryLogAll(z).filter(r => (dlWard==="all" || r.wardId===dlWard) && (dlCode==="all" || r.code===dlCode));
+}
+function dlCsvCell(v){
+  const t = v==null ? "" : String(v);
+  return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function deliveryLogCsv(z){
+  const lines = [DL_CSV_HEAD.join(",")];
+  deliveryLogRows(z).forEach(r => {
+    lines.push([r.date, r.hospital, r.ward, r.code, r.name, r.boxes, r.ea, r.unitPrice==null ? "" : r.unitPrice.toFixed(2), r.value==null ? "" : r.value.toFixed(2), r.by || "–", r.time].map(dlCsvCell).join(","));
+  });
+  return lines.join("\r\n") + "\r\n";
+}
+function dlFileName(z){
+  const site = dlSite==="all" ? "all" : String((siteById(dlSite)||{}).name || dlSite).replace(/[^A-Za-z0-9]+/g, "-");
+  return "WDS-delivery-log-" + site + "-" + historyRangeFileStamp(z) + ".csv";
+}
+function dlRangeDates(z){
+  const kind = historyRangeKind();
+  const anchor = historyAnchor(z);
+  if (kind==="week"){ const mon = mondayOf(anchor); return [mon, isoAdd(mon, 6)]; }
+  if (kind==="month"){ const all = daysInMonth(monthOf(anchor)); return [all[0], all[all.length-1]]; }
+  return [anchor, anchor];
+}
+function dlLoadSales(site, from, to){
+  const k = site + "|" + from + "|" + to;
+  const cur = dlSales[k];
+  if (cur && (cur.loading || cur.data || Date.now() - (cur.t||0) < 20000)) return cur;
+  if (!(teamOn() && teamReady()) || (typeof navigator!=="undefined" && navigator.onLine===false)){ dlSales[k] = {error:"offline", t:Date.now()}; return dlSales[k]; }
+  dlSales[k] = {loading:true, t:Date.now()};
+  rpc("fr_sales_items", {p_from:from, p_to:to, p_site:site})
+    .then(d => { dlSales[k] = {data:d, t:Date.now()}; if (route.page==="history" && dlView==="rec") renderSoon(); })
+    .catch(e => { dlSales[k] = {error:String((e && e.message) || e), t:Date.now()}; if (route.page==="history" && dlView==="rec") renderSoon(); });
+  return dlSales[k];
+}
+function reconcileData(z, salesData){
+  const [from, to] = dlRangeDates(z);
+  const by = {};
+  const get = (code, name) => { const k = String(code||"?"); if (!by[k]) by[k] = {code:k, name:name||"", del:{boxes:0, ea:0, v:0}, sale:null, ord:null}; if (!by[k].name && name) by[k].name = name; return by[k]; };
+  deliveryLogAll(z).filter(r => dlCode==="all" || r.code===dlCode).forEach(r => { const x = get(r.code, r.name); x.del.boxes += r.boxes; x.del.ea += r.ea; x.del.v = round2(x.del.v + (r.value||0)); });
+  (S.orders||[]).forEach(o => {
+    if (o.siteId!==dlSite) return;
+    const d = o.expectedDelivery || o.date;
+    if (!d || d < from || d > to) return;
+    (o.lines||[]).forEach(l => {
+      if (l.unit==="ea") return;
+      const c = codeById(l.codeId); const code = c ? displayCode(c) : String(l.codeId||"?");
+      if (dlCode!=="all" && code!==dlCode) return;
+      const x = get(code, c ? c.name : "");
+      x.ord = x.ord || {boxes:0, v:0, unpriced:0};
+      const q = qtyNum(l.qty); const n = q==null ? 1 : q;
+      x.ord.boxes += n;
+      const p = c ? priceOfCode(c) : null;
+      if (p!=null) x.ord.v = round2(x.ord.v + n * p); else x.ord.unpriced += n;
+    });
+  });
+  if (salesData && salesData.items){
+    salesData.items.forEach(i => { if (dlCode!=="all" && i.code!==dlCode) return; const x = get(i.code, i.name); x.sale = {boxes:Number(i.boxes)||0, ea:Number(i.each)||0, v:Number(i.total)||0}; });
+    Object.values(by).forEach(x => { if (!x.sale) x.sale = {boxes:0, ea:0, v:0}; });
+  }
+  const rows = Object.values(by).sort((a,b) => String(a.code).localeCompare(String(b.code), undefined, {numeric:true}));
+  const tot = {del:{boxes:0, ea:0, v:0}, sale:salesData ? {boxes:0, ea:0, v:0} : null, ord:{boxes:0, v:0}};
+  const sgn = n => (n > 0 ? "+" : "") + n;
+  rows.forEach(x => {
+    tot.del.boxes += x.del.boxes; tot.del.ea += x.del.ea; tot.del.v = round2(tot.del.v + x.del.v);
+    if (tot.sale && x.sale){ tot.sale.boxes += x.sale.boxes; tot.sale.ea += x.sale.ea; tot.sale.v = round2(tot.sale.v + x.sale.v); }
+    if (x.ord){ tot.ord.boxes += x.ord.boxes; tot.ord.v = round2(tot.ord.v + x.ord.v); }
+    const diffs = [];
+    if (x.sale){
+      if (x.sale.boxes!==x.del.boxes) diffs.push("sales Boxes " + sgn(x.sale.boxes - x.del.boxes));
+      if (x.sale.ea!==x.del.ea) diffs.push("sales Each " + sgn(x.sale.ea - x.del.ea));
+      if (Math.abs(x.sale.v - x.del.v) >= 0.005) diffs.push("sales " + (x.sale.v > x.del.v ? "+" : "−") + aud(Math.abs(x.sale.v - x.del.v)));
+    }
+    if (x.ord && x.ord.boxes!==x.del.boxes) diffs.push("ordered Boxes " + sgn(x.ord.boxes - x.del.boxes));
+    x.diffs = diffs; x.match = !diffs.length; x.status = diffs.length ? "Differs" : (salesData ? "Match" : "Sales n/a");
+  });
+  tot.matches = salesData ? rows.filter(x => x.match).length : 0; tot.differs = rows.filter(x => !x.match).length;
+  return {from, to, rows, tot};
+}
+function dlBE(b, e){ const p = []; if (b) p.push("Boxes " + b); if (e) p.push("Each " + e); return p.join(" · ") || "0"; }
+function renderReconcile(z){
+  if (dlSite==="all") return `<p class="muted dl-msg">Pick one hospital to reconcile.</p>`;
+  const [from, to] = dlRangeDates(z);
+  const st = dlLoadSales(dlSite, from, to);
+  const R = reconcileData(z, st.data || null);
+  const salesNote = st.data ? "" : (st.loading ? `<p class="muted dl-msg">Loading sales…</p>` : `<p class="muted dl-msg">Sales figures need sign-in and a connection${st.error && st.error!=="offline" ? " (" + esc(st.error) + ")" : ""}. Showing delivered and ordered only.</p>`);
+  const row = x => `<div class="rc-row ${x.match?"ok":"diff"}" data-code="${esc(x.code)}"><div class="rc-h"><b>${esc(x.code)}</b> <small>${esc(x.name||"")}</small><span class="pill ${x.status==="Match"?"good":"warn"}">${x.status}</span></div>
+      <div class="rc-g"><span>Delivered</span><span>${dlBE(x.del.boxes, x.del.ea)}</span><span>${aud(x.del.v)}</span>
+      <span>Sales</span><span>${x.sale ? dlBE(x.sale.boxes, x.sale.ea) : "–"}</span><span>${x.sale ? aud(x.sale.v) : "–"}</span>
+      <span>Ordered</span><span>${x.ord ? dlBE(x.ord.boxes, 0) : "–"}</span><span>${x.ord ? aud(x.ord.v) + (x.ord.unpriced ? "*" : "") : "–"}</span></div>
+      ${x.diffs.length ? `<div class="rc-d">${esc(x.diffs.join("; "))}</div>` : ""}</div>`;
+  const T0 = R.tot;
+  return `<p class="muted dl-msg">${esc(prettyDate(R.from))}${R.from!==R.to ? " – " + esc(prettyDate(R.to)) : ""} · whole hospital. Delivered = this phone’s history. Sales = team sales (ticked lines). Ordered = orders due in this period, at today’s prices.</p>
+    ${salesNote}
+    <div class="rc-list">${R.rows.map(row).join("") || `<p class="muted">Nothing delivered, sold or ordered in this period.</p>`}</div>
+    <div class="rc-row rc-tot" data-code="TOTAL"><div class="rc-h"><b>Totals</b><span class="pill ${T0.differs || !T0.sale?"warn":"good"}">${T0.sale ? T0.matches + " match · " + T0.differs + " differ" : "Sales n/a" + (T0.differs ? " · " + T0.differs + " differ from orders" : "")}</span></div>
+      <div class="rc-g"><span>Delivered</span><span>${dlBE(T0.del.boxes, T0.del.ea)}</span><span>${aud(T0.del.v)}</span>
+      <span>Sales</span><span>${T0.sale ? dlBE(T0.sale.boxes, T0.sale.ea) : "–"}</span><span>${T0.sale ? aud(T0.sale.v) : "–"}</span>
+      <span>Ordered</span><span>${dlBE(T0.ord.boxes, 0)}</span><span>${aud(T0.ord.v)}</span></div></div>`;
+}
+function renderDeliveryLog(z){
+  const sites = (S.sites||[]).filter(si => !si.retired);
+  if (dlSite!=="all" && !sites.some(si => si.id===dlSite)) dlSite = "all";
+  const all = deliveryLogAll(z);
+  const wards = {}; all.forEach(r => { wards[r.wardId] = r.ward + (dlSite==="all" && r.hospital ? " (" + r.hospital + ")" : ""); });
+  if (dlWard!=="all" && !wards[dlWard]) dlWard = "all";
+  const codes = Array.from(new Set(all.filter(r => dlWard==="all" || r.wardId===dlWard).map(r => r.code).filter(Boolean))).sort((a,b) => a.localeCompare(b, undefined, {numeric:true}));
+  if (dlCode!=="all" && !codes.includes(dlCode)) dlCode = "all";
+  const opt = (v, lab, cur) => `<option value="${esc(v)}"${v===cur?" selected":""}>${esc(lab)}</option>`;
+  const filters = `<div class="dl-f">
+      <label>Hospital<select data-act="dl-site">${opt("all","All",dlSite)}${sites.map(si => opt(si.id, si.name, dlSite)).join("")}</select></label>
+      <label>Ward<select data-act="dl-ward">${opt("all","All",dlWard)}${Object.keys(wards).sort((a,b) => wards[a].localeCompare(wards[b])).map(id => opt(id, wards[id], dlWard)).join("")}</select></label>
+      <label>Code<select data-act="dl-code">${opt("all","All",dlCode)}${codes.map(c => opt(c, c, dlCode)).join("")}</select></label>
+    </div>`;
+  const seg = `<div class="seg dl-seg"><button type="button" data-act="dl-view" data-id="log" class="${dlView==="log"?"on":""}">Log</button><button type="button" data-act="dl-view" data-id="rec" class="${dlView==="rec"?"on":""}">Reconcile</button></div>`;
+  let body = "";
+  if (dlView==="rec") body = renderReconcile(z);
+  else {
+    const rows = deliveryLogRows(z);
+    const tb = rows.reduce((a, r) => { a.b += r.boxes; a.e += r.ea; a.v = round2(a.v + (r.value||0)); if (r.value==null) a.nv++; return a; }, {b:0, e:0, v:0, nv:0});
+    const shown = rows.slice(0, 200);
+    body = `<p class="dl-sum"><b>${rows.length}</b> line${rows.length===1?"":"s"} · ${dlBE(tb.b, tb.e)} · ${aud(tb.v)}${tb.nv ? " (" + tb.nv + " not valued)" : ""}</p>
+      <div class="dl-list">${shown.map(r => `<div class="dl-row"><div><b>${esc(r.code)}</b> ${esc(r.name)}</div><small>${esc(prettyDate(r.date))} · ${esc(r.hospital)} · ${esc(r.ward)}</small><small>${dlBE(r.boxes, r.ea)}${r.unitPrice!=null ? " · " + aud(r.unitPrice) + "/bx" : ""} · ${r.value!=null ? aud(r.value) : "not valued"} · ${esc(r.by || "–")}${r.time ? " · " + esc(r.time) : ""}</small></div>`).join("") || `<p class="muted">No deliveries match.</p>`}</div>
+      ${rows.length > shown.length ? `<p class="muted">Showing the first ${shown.length}. The CSV has all ${rows.length}.</p>` : ""}
+      ${canExportLog() ? `<button type="button" class="btn primary" data-act="dl-csv"${rows.length?"":" disabled"}>Download CSV</button>` : `<p class="muted dl-msg">Only admins and supervisors can download the log.</p>`}`;
+  }
+  return `<div class="card noprint dlog" id="dlog"><h2>Delivery log</h2><p class="muted">${esc(historyRangeLabel(historyRangeKind()))} · uses the range above · Sydney time</p>${filters}${seg}${body}</div>`;
 }
 function renderHistExport(z){
   const kind = historyRangeKind();
@@ -5874,6 +6070,7 @@ function shareTouchLine(day, wid, cid, gone){
   const key = day+"|"+wid+"|"+cid;
   const at = shareNow();
   sh.lineAt[key] = at;
+  if (!gone){ sh.lineBy = sh.lineBy || {}; sh.lineBy[key] = staffName() || ""; }
   if (gone) sh.lineGone[key] = at;
   else {
     delete sh.lineGone[key];
@@ -6228,6 +6425,7 @@ function applyRemoteLine(row){
   }
   sh.lineAt[key] = row.updated_at;
   shareRemoteAt.lines[key] = row.updated_at;
+  if (!row.deleted && row.actor){ sh.lineBy = sh.lineBy || {}; sh.lineBy[key] = row.actor; }
   if (row.deleted){
     sh.lineGone[key] = row.updated_at;
     const e = S.rounds[day] && S.rounds[day].wards && S.rounds[day].wards[wid];
@@ -9175,7 +9373,7 @@ function priceRecord(key){ return key ? ((PRICES && PRICES.byKey)||{})[key] || n
 function priceOfCode(c){
   if (!c || c.tickOnly || !c.code) return null;
   const r = priceRecord(priceKey(c.code));
-  const n = r ? Number(r.price) : NaN;
+  const n = (r && r.price!=null && r.price!=="") ? Number(r.price) : NaN;
   return Number.isFinite(n) ? n : null;
 }
 function priceTier(p){
@@ -9208,7 +9406,7 @@ function priceGroupTier(heading){
 function tierOfRecord(r){
   if (!r) return null;
   if (r.group==="high" || r.group==="mid" || r.group==="notable" || r.group==="low" || r.group==="other") return r.group;
-  const n = Number(r.price);
+  const n = (r.price!=null && r.price!=="") ? Number(r.price) : NaN;
   return Number.isFinite(n) ? priceTier(n) : null;
 }
 function tierOfCode(c){
@@ -9295,6 +9493,7 @@ function isManualPriceSource(src){
   return src==="import" || src==="link" || src==="edit";
 }
 function shouldApplyBundledPrices(){
+  if (!BUNDLED_PRICE_TEXT) return false;
   const p = PRICES || {byKey:{}};
   if (p.source==="team" && Object.keys(p.byKey||{}).length) return false;
   if (!Object.keys((p.byKey)||{}).length) return true;
@@ -9369,7 +9568,7 @@ function priceCatalogue(){
   });
   return [...map.values()].map(g => {
     const r = priceRecord(g.key);
-    const n = r ? Number(r.price) : NaN;
+    const n = (r && r.price!=null && r.price!=="") ? Number(r.price) : NaN;
     return {key:g.key, codes:[...g.codes], name:g.name, note:g.note, listName:(r && r.name) || "", listNote:(r && r.note) || "", flags: priceFlagList(r), tier: tierOfRecord(r), sites:[...g.sites], packs:[...g.packs], price: Number.isFinite(n) ? n : null};
   }).sort((a,b) => String(a.key).localeCompare(String(b.key), undefined, {numeric:true}));
 }
@@ -9482,6 +9681,7 @@ function priceListStatusBit(){
   return " · " + esc([lab, id].filter(Boolean).join(" · "));
 }
 function renderPrices(){
+  if (teamOn()) return priceOrgHtml(teamLead());
   const cat = priceCatalogue();
   const q = priceQuery.trim().toLowerCase();
   const n = Object.keys(PRICES.byKey||{}).length;
@@ -9532,7 +9732,7 @@ function renderSetupPrices(){
       <input class="search" style="margin:0" type="number" min="0" step="0.01" inputmode="decimal" data-act="price-edit" data-key="${esc(g.key)}" value="${g.price==null ? "" : esc(String(g.price))}" placeholder="no price" aria-label="Price per box for ${esc(g.codes[0]||g.key)}">
     </div>`).join("");
   return `<div class="card" id="setup-prices"><h2>Prices (this phone only)</h2>
-      <p class="muted">This app includes the fluid price list <b>${esc(BUNDLED_LIST_ID)}</b>, which loads on this phone automatically if it has no prices or only an older list. A list you import by hand or with a private link is kept if it is newer than that bundled list. Paste a list — one fluid per line as <b>code | name | price</b> (a table from the price-list file is fine; its headings set the tier) — then tap Replace all prices or Add / update. Prices stay on this phone and are not synced. A delivered line keeps the price it was delivered at, so editing a price later does not change recorded values. Price is per box. ${esc(tierRuleText())}</p>
+      <p class="muted">Prices are not built into the app. They load from the team list after you sign in and are kept on this phone so they work offline. Paste a list — one fluid per line as <b>code | name | price</b> (a table from the price-list file is fine; its headings set the tier) — then tap Replace all prices or Add / update. Prices stay on this phone and are not synced. A delivered line keeps the price it was delivered at, so editing a price later does not change recorded values. Price is per box. ${esc(tierRuleText())}</p>
       <p class="muted"><b>${n ? n + " price" + (n===1?"":"s") + " on this phone" : "No prices on this phone yet"}</b>${priceListStatusBit()}</p>
       <textarea id="price-paste" class="notesbox" rows="5" placeholder="CODE | Fluid name | price per box"></textarea>
       <div class="btnrow">
@@ -10467,7 +10667,7 @@ function renderHistory(z, pop){
 
   const note = `<p class="phone-note noprint">Day and week records are shared with the signed-in team, including past weeks. A copy stays on this phone for offline use.</p>`;
   const todayNote = (historyRangeKind()==="day" && historyAnchor(z)===z.iso) ? `<p class="phone-note noprint">Today’s list is still editable on the Round tab. This view is read-only.</p>` : "";
-  const exportUi = `${renderWeeklyCopy(z)}${note}${renderHistExport(z)}${todayNote}${renderHistorySheet(z)}`;
+  const exportUi = `${renderWeeklyCopy(z)}${note}${renderHistExport(z)}${renderDeliveryLog(z)}${todayNote}${renderHistorySheet(z)}`;
 
   if (route.day && historyRangeKind()==="day"){
     return `
@@ -11437,6 +11637,14 @@ document.addEventListener("click", (ev) => {
     openScanner(ward.siteId, (c) => { addCodeToWard(ward.id, c.id); toast("Added " + displayCode(c) + " to " + ward.name); }, "Scan for " + ward.name);
     return;
   }
+  if (act==="dl-view"){ dlView = b.dataset.id==="rec" ? "rec" : "log"; renderSoon(); return; }
+  if (act==="dl-csv"){
+    if (!canExportLog()){ toast("Only admins and supervisors can download the log"); return; }
+    const z = zonedNow();
+    downloadBlob(new Blob(["\ufeff" + deliveryLogCsv(z)], {type:"text/csv;charset=utf-8"}), dlFileName(z));
+    toast("Delivery log downloaded");
+    return;
+  }
   if (act==="scan-count"){
     const sid = b.dataset.site || currentSiteId();
     scanTally(sid, true); save();
@@ -12021,6 +12229,12 @@ document.addEventListener("change", (ev) => {
       location.hash = "history/" + v;
     }
   }
+  if (t && t.dataset && (t.dataset.act==="dl-site" || t.dataset.act==="dl-ward" || t.dataset.act==="dl-code")){
+    if (t.dataset.act==="dl-site"){ dlSite = t.value || "all"; dlWard = "all"; dlCode = "all"; }
+    else if (t.dataset.act==="dl-ward"){ dlWard = t.value || "all"; dlCode = "all"; }
+    else dlCode = t.value || "all";
+    renderSoon();
+  }
   if (t && t.dataset && t.dataset.act==="hist-export-day"){
     const v = String(t.value||"");
     if (/^\d{4}-\d{2}-\d{2}$/.test(v)){
@@ -12120,7 +12334,7 @@ if (historyImportSpec()){
 }
 
 if (/[?&]synctest=1(?:&|$)/.test(location.search)){
-  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards, parBoxes, onHandUnits, parRefText, orderCatalogLines, siteRO, scanFeed(raw){ if (!scanSessionDone) return false; scanSessionDone(raw); return true; }, scanTally, tallySave, matchScan, isHalfParOrLess, codeById, wdsVerLt, wdsTagLegacyPending, collectPushTicks, shareTagRow};
+  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards, parBoxes, onHandUnits, parRefText, orderCatalogLines, siteRO, priceCategory, priceCatalogue, get PRICES(){ return PRICES; }, deliveryLogRows, deliveryLogCsv, reconcileData, canExportLog, dlRangeDates, setDl(o){ if (o.site!=null) dlSite = o.site; if (o.ward!=null) dlWard = o.ward; if (o.code!=null) dlCode = o.code; if (o.view!=null) dlView = o.view; }, scanFeed(raw){ if (!scanSessionDone) return false; scanSessionDone(raw); return true; }, scanTally, tallySave, matchScan, isHalfParOrLess, codeById, wdsVerLt, wdsTagLegacyPending, collectPushTicks, shareTagRow};
 }
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
   window.__fr = {autoRollUnticked, dropDeliveredGhosts, rollSafeNow, setApplying(v){ shareApplying = !!v; }, setRollPulled(v){ rollPulledThisSession = !!v; }, applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
