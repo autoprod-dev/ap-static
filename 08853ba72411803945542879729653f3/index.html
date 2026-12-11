@@ -1178,6 +1178,22 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .swaps .swap .btnrow{margin-top:6px}
 .swaps .swap.st-approved .swap-st{color:#0b6b2e;font-weight:750}
 .swap-attn{display:block;margin:4px 0 8px;padding:9px 12px;border-radius:10px;background:#fff4e0;color:#8a5a00;font-weight:800;text-decoration:none}
+/* v2.3.2 contacts, handovers, guides, access notes */
+.ho-banner{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 12px;border:1px solid #e0b25c;border-radius:12px;background:#fff8e8;color:#6b4500;font:inherit}
+.ho-banner b{display:block;font-size:.9rem}.ho-banner span{display:block;font-size:.84rem}
+.ho-card textarea{width:100%;box-sizing:border-box}
+.ho-body{background:#fff8e8;border-left:4px solid #e0b25c;border-radius:8px;padding:8px 10px;margin:6px 0;white-space:normal}
+.acc-card .row{display:flex;align-items:center;gap:8px}
+.acc-note{margin-top:8px;padding:8px 10px;border-radius:8px;background:#eef2fb;font-weight:700}
+.ct-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--line);background:transparent;font:inherit;color:inherit;text-decoration:none}
+.ct-row small{display:block}
+.ct-h{margin:12px 0 2px;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.ct-acts{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.ct-acts .btn{justify-content:center;text-decoration:none}
+.ct-empty{text-align:center;padding:18px 6px}
+.guide .gsec{border-top:1px solid var(--line);padding:8px 0}
+.guide .gsec h3{margin:0 0 4px;font-size:.95rem}
+.acc-list{margin-top:6px}
 </style>
 </head>
 <body>
@@ -1213,7 +1229,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.3.1";
+const VERSION = "2.3.2";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1581,6 +1597,7 @@ function teamAfterSync(){
   if (!teamReady()) return;
   annFlush();
   expSync();
+  p5Sync();
   const sites = teamWriteSites();
   const z = zonedNow();
   (S.sites||[]).forEach(s => {
@@ -1607,6 +1624,8 @@ function teamAfterSync(){
 
 /* ---- gate: sign in and first-login password ---- */
 function clearCachedPrices(){
+  /* v2.3.2: contacts, guides, ward access notes and handover notes are behind sign-in too */
+  try{ p5Wipe(); }catch(e){}
   /* v2.2.9: prices are only for signed-in staff, so a signed-out phone keeps none */
   try{ PRICES = {byKey:{}, updatedAt:null}; localStorage.removeItem(PRICE_STORE_KEY); }catch(e){}
   /* v2.3.0: nor cached posts or expiry dates (those are behind sign-in too) */
@@ -1722,6 +1741,7 @@ async function teamSignOut(){
   try{ await shareSync(); }catch(e){}
   try{ await expPush(); }catch(e){}
   try{ await annFlush(); }catch(e){}
+  try{ await hoFlush(); }catch(e){}
   try{ await rpc("fr_logout"); }catch(e){}
   teamSignedOut("");
 }
@@ -1979,7 +1999,7 @@ function ring(done, total, size){
 function teamParse(parts){
   return {page:"team", sub:parts[1]||"menu", arg:parts.slice(2).map(decodeURIComponent).join("/")||null, wardId:null, day:null, week:null};
 }
-const TEAM_TITLES = {menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
+const TEAM_TITLES = {contacts:"Contacts", guides:"Hospital guides", guide:"Hospital guide", menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
   leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock", office:"Low-stock alerts", ann:"Announcement", updates:"Fluid updates"};
 function teamTitle(){
   if (route.page==="home") return APP_NAME;
@@ -2000,7 +2020,7 @@ function renderTeam(z){
   const leadOnly = {menu:1, activity:1, users:1};
   if (s==="ownact" && !teamOwner()) return '<div class="card"><h2>Not available</h2><p class="muted">This page isn\u2019t available on your login.</p><a class="btn primary" href="#home">Go Home</a></div>';
   if (leadOnly[s] && !teamLead()) return `<div class="card"><h2>Supervisor only</h2><p class="muted">This page is for Ryan and the admin.</p><a class="btn primary" href="#home">Go Home</a></div>`;
-  const fns = {home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
+  const fns = {contacts:tContacts, guides:tGuides, guide:tGuide, home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
     chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements, office:tOffice, ann:tAnn, updates:tUpdates};
   const f = fns[s] || tHome;
   return `<div class="tpage tp-${esc(s)}">` + f(z) + `</div>` + (s==="chat" && route.arg ? "" : brandFoot());
@@ -2129,7 +2149,7 @@ function adminEntryCard(){
 }
 function supGrid(){
   const items = [["#team/hospitals","🏥","Hospitals"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
-    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"],["#team/updates","📰","Fluid updates"]];
+    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"],["#team/updates","📰","Fluid updates"],["#team/contacts","📇","Contacts"],["#team/guides","🗺️","Hospital guides"]];
   return `<div class="sgrid">${items.map(i => `<a class="stile" href="${i[0]}"><span aria-hidden="true">${i[1]}</span>${esc(i[2])}</a>`).join("")}</div>`;
 }
 function hospState(h, z){
@@ -2191,7 +2211,7 @@ function tHospital(z){
   if (!h) return hosp===undefined ? skel(4) : `<div class="card"><p>Hospital not found or not assigned to you.</p></div>`;
   const notes = tget("ho:"+id, "fr_handovers", {p_hospital:id});
   return `<section class="card"><h2>${esc(h.name)}</h2><p class="muted">👤 ${(h.people||[]).length ? esc(h.people.map(p => p.name).join(", ")) : "Unassigned"}</p>
-    <div class="btnrow"><button class="btn sm primary" data-tact="open-site" data-id="${esc((h.sites||[])[0]||"")}">Open round</button>${teamLead()?`<button class="btn sm" data-tact="assign" data-id="${esc(h.id)}">Assign</button>`:""}</div></section>
+    <div class="btnrow"><button class="btn sm primary" data-tact="open-site" data-id="${esc((h.sites||[])[0]||"")}">Open round</button><a class="btn sm" href="#team/guide/${encodeURIComponent(h.id)}">Guide</a><a class="btn sm" href="#team/contacts/${encodeURIComponent(h.id)}">Contacts</a>${teamLead()?`<button class="btn sm" data-tact="assign" data-id="${esc(h.id)}">Assign</button>`:""}</div></section>
     <section class="card"><h2>📝 Shift handover notes</h2>
     ${canEditSite((h.sites||[])[0]) ? "" : `<p class="muted">👁 View only. You can read this hospital’s notes, but only the people who handle it can add one.</p>`}<form class="compose" data-tform="handover" data-id="${esc(id)}"${canEditSite((h.sites||[])[0]) ? "" : " hidden"}><textarea id="ho-body" rows="3" maxlength="2000" placeholder="What does the next person need to know? e.g. 4 West needs a recount, POW storeroom key with security." required></textarea>
     <button class="btn primary" type="submit">Add note</button></form>
@@ -8541,6 +8561,7 @@ function renderRoundWard(z){
   const notesMeta = w.building||w.onCall||Array.isArray(w.days)||w.notes ? `<div class="card notesbox" style="min-height:0;padding:10px 12px">${w.building?`<div class="muted">${esc(w.building)}</div>`:""}<div><span class="daychip">${esc(fmtDays(w))}</span></div>${w.notes?`<div class="wardnote" style="margin-top:6px">${esc(w.notes)}</div>`:""}</div>`:"";
   const notesPane = `
     ${notesMeta}
+    ${p5WardHtml(w)}
     <div class="privbox"><label for="priv-note">Private note (stays on this phone)</label>
       <textarea id="priv-note" data-act="ward-private" data-id="${esc(w.id)}" rows="2" placeholder="Optional">${esc(w.privateNote||"")}</textarea>
     </div>
@@ -8551,6 +8572,7 @@ function renderRoundWard(z){
     ${renderUsualNeeds(w.id, z.iso, true)}
   `;
   const codesPane = `
+    ${p5WardBanner(w)}
     ${renderQuickTaps(w)}
     <div class="card" style="margin-top:12px"><h2>This ward</h2>${lineHtml}</div>
     <button type="button" class="scanbtn" data-act="scan-ward" data-wid="${esc(w.id)}"><span aria-hidden="true">📷</span>Scan barcode</button>
@@ -10714,6 +10736,244 @@ function openExpiryEditor(site, cid){
     renderSoon();
   }, "Save");
 }
+
+/* ===== v2.3.2 Phase 5 =====
+   Contacts, shared ward handover notes, hospital guides and members-only ward access notes all live on the server behind
+   sign-in (fr_* functions). This phone keeps a copy for offline use while signed in (wds-p5-v1) and wipes it on sign-out.
+   Handover notes are offline-first: written here first, queued, and sent when there is a connection. */
+const P5_KEY = "wds-p5-v1";
+function p5Empty(uid){ return {uid:uid||null, contacts:null, access:null, guides:null, ho:{}, hoPending:{}}; }
+function p5Load(){ try{ const o = JSON.parse(localStorage.getItem(P5_KEY)||"null"); if (o && o.ho && o.hoPending) return o; }catch(e){} return p5Empty(null); }
+let P5 = p5Load();
+function p5(){ const u = teamUser(); const uid = u && u.id; if (uid && P5.uid!==uid){ P5 = p5Empty(uid); p5Save(); } return P5; }
+function p5Save(){ try{ if (P5.uid) localStorage.setItem(P5_KEY, JSON.stringify(P5)); }catch(e){} }
+function p5Wipe(){ P5 = p5Empty(null); try{ localStorage.removeItem(P5_KEY); }catch(e){} }
+let p5Busy = false, p5At = -1e9, hoBusy = false;
+function p5Repaint(){ if (/^#(team\/(contacts|guides?)|round\/)/.test(location.hash)) renderSoon({bg:true}); }
+async function hoFlush(){
+  if (!teamOn() || !teamReady() || !navigator.onLine || hoBusy) return;
+  const st = p5(); const rows = Object.values(st.hoPending||{});
+  if (!rows.length) return;
+  hoBusy = true;
+  try{
+    await rpc("fr_ward_handover_save", {p_rows: rows.map(r => ({ward_id:r.ward_id, site_id:r.site_id, body:r.body||"", at:r.at}))});
+    rows.forEach(r => {
+      const cur = st.hoPending[r.ward_id]; if (cur && cur.at===r.at) delete st.hoPending[r.ward_id];
+      st.ho[r.ward_id] = {ward_id:r.ward_id, site_id:r.site_id, body:r.body||null, cleared:!r.body, by:r.by, at:r.at};
+    });
+    p5Save();
+  }catch(e){}
+  hoBusy = false;
+}
+async function p5Sync(force){
+  if (!teamOn() || !teamReady() || !navigator.onLine || p5Busy) return;
+  if (!force && performance.now() - p5At < 60000) return;
+  p5Busy = true; p5At = performance.now();
+  try{
+    await hoFlush();
+    const st = p5();
+    const res = await Promise.all(["fr_contacts", "fr_ward_access", "fr_guides", "fr_ward_handovers"].map(fn => rpc(fn).catch(() => undefined)));
+    const before = JSON.stringify([st.contacts, st.access, st.guides, st.ho]);
+    if (Array.isArray(res[0])) st.contacts = res[0];
+    if (Array.isArray(res[1])) st.access = res[1];
+    if (Array.isArray(res[2])) st.guides = res[2];
+    if (Array.isArray(res[3])){ const m = {}; res[3].forEach(r => { m[r.ward_id] = r; }); st.ho = m; }
+    p5Save();
+    if (JSON.stringify([st.contacts, st.access, st.guides, st.ho]) !== before) p5Repaint();
+  }catch(e){}
+  p5Busy = false;
+}
+window.addEventListener("online", () => { hoFlush(); });
+
+/* ---- shared ward handover note + members-only access note (ward screen, Notes / Record) ---- */
+function hoView(wid){
+  const st = p5();
+  const p = st.hoPending[wid];
+  if (p) return p.body ? Object.assign({}, p, {pending:true}) : null;
+  const r = st.ho[wid];
+  return r && r.body && !r.cleared ? r : null;
+}
+let hoEditing = null;
+function p5WardOn(w){ return teamOn() && teamReady() && w && canEditSite(w.siteId); }
+function p5WardBanner(w){
+  if (!p5WardOn(w)) return "";
+  p5Sync();
+  const h = hoView(w.id); if (!h) return "";
+  const t = String(h.body).replace(/\s+/g, " ");
+  return `<button type="button" class="ho-banner" data-p5="ho-open"><b>📝 Handover from ${esc(h.by||"someone")}</b><span>${esc(t.length>90 ? t.slice(0,88)+"…" : t)}</span></button>`;
+}
+function p5WardHtml(w){
+  if (!p5WardOn(w)) return "";
+  p5Sync();
+  const st = p5();
+  const h = hoView(w.id);
+  const editing = hoEditing===w.id || !h;
+  const hosp = ((T.hospitals||[]).find(x => (x.sites||[]).includes(w.siteId)) || {}).short || "this hospital";
+  const ho = `<section class="card ho-card" id="ho-card" data-wid="${esc(w.id)}"><h2>📝 Shared handover note</h2>
+    <p class="muted small">Everyone who works at ${esc(hosp)} sees this. It stays until someone clears it. Your private note below stays on this phone.</p>
+    ${h && !editing ? `<div class="ho-body">${esc(h.body).replace(/\n/g,"<br>")}</div>
+      <p class="muted small ho-meta">— ${esc(h.by||"")} · ${esc(annSydTime(h.at))} (Sydney)${h.pending?' · <span class="pill warn">not sent yet</span>':""}</p>
+      <div class="btnrow"><button type="button" class="btn sm" data-p5="ho-edit">Edit</button><button type="button" class="btn sm ghost danger" data-p5="ho-clear">Clear note</button></div>`
+    : `<textarea id="ho-text" rows="3" maxlength="2000" placeholder="e.g. 2 boxes of 1307 left by the storeroom door">${esc(h ? h.body : "")}</textarea>
+      <div class="btnrow"><button type="button" class="btn sm primary" data-p5="ho-save">Save handover</button>${h?'<button type="button" class="btn sm" data-p5="ho-cancel">Cancel</button>':""}</div>`}</section>`;
+  const acc = (st.access||[]).find(a => a.ward_id===w.id);
+  const lead = teamLead();
+  const accHtml = acc || lead ? `<section class="card acc-card"><div class="row"><div class="grow"><b>🔐 Access note</b><div class="muted small">Members only · not stored in the app file</div></div>
+      ${acc ? '<button type="button" class="btn sm" data-p5="acc-show" aria-expanded="false">Show</button>' : ""}${lead ? `<button type="button" class="btn sm ghost" data-p5="acc-edit">${acc?"Edit":"+ Add"}</button>` : ""}</div>
+      ${acc ? `<div class="acc-note" hidden>${esc(acc.note)}</div>` : ""}</section>` : "";
+  return accHtml + ho;
+}
+function hoSet(w, body){
+  const st = p5(); const u = teamUser();
+  st.hoPending[w.id] = {ward_id:w.id, site_id:w.siteId, body:body, at:new Date().toISOString(), by:(u && u.display_name) || ""};
+  p5Save(); hoEditing = null; hoFlush().then(() => { if (/^#round\//.test(location.hash)) renderSoon({bg:true}); });
+}
+
+/* ---- contacts ---- */
+const CONTACT_KINDS = {staff:"Staff", driver:"Driver", hospital:"Hospital personnel"};
+let contactsHosp = "all", contactsQ = "";
+function telHref(p){ return String(p||"").replace(/[^\d+]/g, ""); }
+function contactsList(){ return p5().contacts; }
+function tContacts(z){
+  p5Sync();
+  if (route.arg){ contactsHosp = route.arg; }
+  const list = contactsList();
+  const lead = teamLead();
+  if (list===null) return navigator.onLine ? `<section class="card">${skel(4)}</section>` : `<section class="card"><p class="muted">Contacts load the first time you’re signed in and online, then work offline.</p></section>`;
+  const me = (teamUser()||{}).id;
+  const hs = lead ? (T.hospitals||[]) : (T.hospitals||[]).filter(h => (h.people||[]).some(p => p.id===me) || list.some(c => c.hospital_id===h.id));
+  if (contactsHosp!=="all" && !hs.some(h => h.id===contactsHosp)) contactsHosp = "all";
+  const q = contactsQ.trim().toLowerCase();
+  const shown = list.filter(c => (contactsHosp==="all" || c.hospital_id===contactsHosp) && (!q || [c.name, c.role, c.hospital, c.phone, c.email, CONTACT_KINDS[c.kind]].join(" ").toLowerCase().includes(q)));
+  const chips = hs.length>1 ? `<div class="ros-h">${[["all","All"]].concat(hs.map(h => [h.id, h.short||h.name])).map(([id,l]) => `<button type="button" class="hchip${contactsHosp===id?" on":""}" data-p5="ct-hosp" data-h="${esc(id)}" aria-pressed="${contactsHosp===id}">${esc(l)}</button>`).join("")}</div>` : "";
+  const groups = {};
+  shown.forEach(c => { (groups[c.hospital_id] = groups[c.hospital_id] || []).push(c); });
+  const body = !list.length ? `<div class="ct-empty"><p><b>No contacts yet.</b></p><p class="muted">${lead ? "Tap + Add contact to add staff, drivers and hospital personnel." : "Your supervisor adds them. They’ll show here."}</p></div>`
+    : !shown.length ? '<p class="muted">No match.</p>'
+    : Object.keys(groups).map(hid => `<h3 class="ct-h">${esc(groups[hid][0].hospital||hid)}</h3>${groups[hid].map(c => `<button type="button" class="ct-row" data-p5="ct-open" data-id="${esc(c.id)}">
+        ${avatar(c.name)}<span class="grow"><b>${esc(c.name)}</b><small>${esc([c.role, CONTACT_KINDS[c.kind]||c.kind].filter(Boolean).join(" · "))}</small><small class="muted">${esc([c.phone, c.email].filter(Boolean).join(" · "))}</small></span><span class="chev">›</span></button>`).join("")}`).join("");
+  return `<section class="card ct-card"><div class="sec-h"><h2>📇 Contacts</h2>${lead?'<button class="btn sm primary" data-p5="ct-new">+ Add contact</button>':""}</div>
+    <p class="muted small">${lead ? "All hospitals. Tap a contact to call, text, email or edit." : "Contacts for your hospitals. Tap one to call, text or email."}</p>
+    ${chips}<input class="search" type="search" id="ct-q" placeholder="Search name, role or number" value="${esc(contactsQ)}" aria-label="Search contacts">
+    <div id="ct-list">${body}</div></section>`;
+}
+function contactSheet(c){
+  const lead = teamLead();
+  const tel = telHref(c.phone);
+  const acts = [
+    tel ? `<a class="btn big ct-act" data-kind="call" href="tel:${esc(tel)}">📞 Call ${esc(c.phone)}</a>` : "",
+    tel ? `<a class="btn big ct-act" data-kind="sms" href="sms:${esc(tel)}">💬 Text (SMS)</a>` : "",
+    c.email ? `<a class="btn big ct-act" data-kind="email" href="mailto:${esc(c.email)}">✉️ Email ${esc(c.email)}</a>` : ""].join("");
+  const dlg = sheet(c.name, `<p class="muted">${esc([c.role, CONTACT_KINDS[c.kind], c.hospital].filter(Boolean).join(" · "))}</p>${c.note?`<p>${esc(c.note)}</p>`:""}
+    <div class="ct-acts">${acts}</div>${lead?`<div class="btnrow"><button type="button" class="btn" id="ct-edit">Edit</button><button type="button" class="btn ghost danger" id="ct-del">Delete</button></div>`:""}`, null);
+  if (lead){
+    dlg.querySelector("#ct-edit").onclick = () => { dlg.close(); contactEditor(c); };
+    dlg.querySelector("#ct-del").onclick = async () => {
+      if (!confirm("Delete " + c.name + "?")) return;
+      try{ await rpc("fr_contact_save", {p:{id:c.id, delete:true}}); dlg.close(); toast("Contact deleted"); await p5Sync(true); render({keepScroll:true}); }catch(e){ toast(e.message); }
+    };
+  }
+}
+function contactEditor(c){
+  c = c || {kind:"staff", hospital_id: contactsHosp!=="all" ? contactsHosp : ""};
+  const hs = T.hospitals||[];
+  sheet(c.id ? "Edit contact" : "Add contact", `<label class="gf"><span>Name</span><input id="ce-n" required maxlength="120" value="${esc(c.name||"")}"></label>
+    <label class="gf"><span>Role</span><input id="ce-r" maxlength="120" placeholder="e.g. NUM, storeman, driver" value="${esc(c.role||"")}"></label>
+    <label class="gf"><span>Type</span><select id="ce-k">${Object.keys(CONTACT_KINDS).map(k => `<option value="${k}"${c.kind===k?" selected":""}>${CONTACT_KINDS[k]}</option>`).join("")}</select></label>
+    <label class="gf"><span>Hospital</span><select id="ce-h" required><option value="">Pick a hospital</option>${hs.map(h => `<option value="${esc(h.id)}"${c.hospital_id===h.id?" selected":""}>${esc(h.short||h.name)}</option>`).join("")}</select></label>
+    <label class="gf"><span>Phone</span><input id="ce-p" type="tel" inputmode="tel" maxlength="20" value="${esc(c.phone||"")}"></label>
+    <label class="gf"><span>Email</span><input id="ce-e" type="email" maxlength="120" value="${esc(c.email||"")}"></label>
+    <label class="gf"><span>Note (optional)</span><input id="ce-o" maxlength="300" value="${esc(c.note||"")}"></label>`, async (dlg) => {
+    const v = (id) => dlg.querySelector(id).value.trim();
+    if (!v("#ce-p") && !v("#ce-e")) throw new Error("Enter a phone number or an email");
+    await rpc("fr_contact_save", {p:{id:c.id||null, name:v("#ce-n"), role:v("#ce-r"), kind:v("#ce-k"), hospital_id:v("#ce-h"), phone:v("#ce-p"), email:v("#ce-e"), note:v("#ce-o")}});
+    toast(c.id ? "Contact saved" : "Contact added"); await p5Sync(true); render({keepScroll:true});
+  });
+}
+
+/* ---- hospital guides ---- */
+const GUIDE_SECTIONS = [["access_parking","🚗","Access and parking","Where to park, which entrance, after-hours access"],
+  ["loading_dock","🚚","Loading dock","Dock location, bay, who to call, trolley lift"],
+  ["storeroom","📦","Storeroom location","Where the fluid storeroom is and how to get there"],
+  ["ward_route","🧭","Ward order and route","Best order to do the wards and the route between them"],
+  ["door_access","🚪","Door and access notes","Swipe cards, doors, keys (ward door codes are on each ward’s card, members only)"],
+  ["contacts","📇","Contacts","Who to call; the full list is in Contacts"],
+  ["tips","💡","Tips","Anything else that helps on the run"]];
+function guidesList(){ return p5().guides; }
+function tGuides(z){
+  p5Sync();
+  const g = guidesList();
+  if (g===null) return navigator.onLine ? `<section class="card">${skel(3)}</section>` : '<section class="card"><p class="muted">Guides load the first time you’re signed in and online, then work offline.</p></section>';
+  if (!g.length) return '<section class="card"><p class="muted">No hospital guides for you yet. You’ll see the guides for the hospitals you work at.</p></section>';
+  return `<section class="card"><h2>🗺️ Hospital guides</h2>${g.map(x => { const n = Object.keys(x.sections||{}).length; return `<a class="ct-row" href="#team/guide/${encodeURIComponent(x.hospital_id)}"><span class="grow"><b>${esc(x.name||x.short)}</b><small class="muted">${n ? n + " of 7 sections written" + (x.at ? " · updated " + esc(annSydTime(x.at)) : "") : "Not written yet"}</small></span><span class="chev">›</span></a>`; }).join("")}</section>`;
+}
+function tGuide(z){
+  p5Sync();
+  const g = guidesList();
+  if (g===null) return `<section class="card">${skel(4)}</section>`;
+  const x = g.find(y => y.hospital_id===route.arg);
+  if (!x) return '<section class="card"><p>This guide isn’t available to you. Members see the guides for the hospitals they work at.</p></section>';
+  const lead = teamLead(), sec = x.sections||{};
+  const st = p5();
+  const sites = ((T.hospitals||[]).find(h => h.id===x.hospital_id) || {}).sites || [];
+  const acc = (st.access||[]).filter(a => sites.includes(a.site_id));
+  const wardName = (id) => { const w = wardById(id); return w ? w.name : id; };
+  const body = GUIDE_SECTIONS.map(([k, ic, label]) => {
+    let extra = "";
+    if (k==="contacts") extra = `<a class="linkbtn" href="#team/contacts/${encodeURIComponent(x.hospital_id)}">📇 ${esc(x.short||x.name)} contacts ›</a>`;
+    if (k==="door_access" && acc.length) extra = `<div class="acc-list"><button type="button" class="btn sm" data-p5="acc-show" aria-expanded="false">Show ward access notes (${acc.length})</button><div class="acc-note" hidden>${acc.map(a => `<div><b>${esc(wardName(a.ward_id))}</b>: ${esc(a.note)}</div>`).join("")}</div></div>`;
+    return `<section class="gsec" data-sec="${k}"><h3>${ic} ${esc(label)}</h3>${sec[k] ? `<p>${esc(sec[k]).replace(/\n/g,"<br>")}</p>` : '<p class="muted">Not written yet.</p>'}${extra}</section>`;
+  }).join("");
+  return `<section class="card guide"><div class="sec-h"><h2>${esc(x.name||x.short)}</h2>${lead?'<button class="btn sm primary" data-p5="guide-edit">Edit guide</button>':""}</div>
+    <p class="muted small">${x.at ? "Updated " + esc(annSydTime(x.at)) + (x.by ? " by " + esc(x.by) : "") : "Not written yet"}${lead ? "" : " · Written by your supervisor"}</p>${body}</section>`;
+}
+function guideEditor(x){
+  const sec = x.sections||{};
+  sheet("Guide: " + (x.short||x.name), GUIDE_SECTIONS.map(([k, ic, label, hint]) => `<label class="gf"><span>${ic} ${esc(label)}</span><textarea data-gk="${k}" rows="3" maxlength="4000" placeholder="${esc(hint)}">${esc(sec[k]||"")}</textarea></label>`).join("")
+    + '<p class="muted small">Don’t put door codes here: add them to the ward’s access note (members only).</p>', async (dlg) => {
+    const out = {}; dlg.querySelectorAll("[data-gk]").forEach(t => { out[t.dataset.gk] = t.value; });
+    await rpc("fr_guide_save", {p_hospital:x.hospital_id, p_sections:out});
+    toast("Guide saved"); await p5Sync(true); render({keepScroll:true});
+  }, "Save guide");
+}
+
+document.addEventListener("input", (ev) => {
+  const t = ev.target;
+  if (t && t.id==="ct-q"){ contactsQ = t.value; const box = document.getElementById("ct-list"); if (box){ const keep = t.selectionStart; render({keepScroll:true}); const n = document.getElementById("ct-q"); if (n){ n.focus(); try{ n.setSelectionRange(keep, keep); }catch(e){} } } }
+});
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-p5]"); if (!b) return;
+  const a = b.dataset.p5;
+  const w = route && route.wardId ? wardById(route.wardId) : null;
+  if (a==="acc-show"){
+    const box = b.closest(".acc-card, .acc-list"); const n = box && box.querySelector(".acc-note"); if (!n) return;
+    n.hidden = !n.hidden; b.setAttribute("aria-expanded", String(!n.hidden)); b.textContent = n.hidden ? (b.closest(".acc-list") ? "Show ward access notes" : "Show") : "Hide"; return;
+  }
+  if (a==="acc-edit" && w){
+    const cur = ((p5().access||[]).find(x => x.ward_id===w.id) || {}).note || "";
+    return sheet("Access note · " + w.name, `<label class="gf"><span>Members only (door / storeroom code, key)</span><textarea id="acc-t" rows="3" maxlength="500">${esc(cur)}</textarea></label><p class="muted small">Only people who work at this hospital, supervisors and admins see it. Leave empty to remove.</p>`, async (dlg) => {
+      await rpc("fr_ward_access_save", {p_ward:w.id, p_site:w.siteId, p_note:dlg.querySelector("#acc-t").value});
+      toast("Access note saved"); await p5Sync(true); render({keepScroll:true});
+    });
+  }
+  if (a==="ho-open"){ wardPane = "notes"; return render(); }
+  if (a==="ho-edit"){ hoEditing = w && w.id; render({keepScroll:true}); const t = document.getElementById("ho-text"); if (t) t.focus(); return; }
+  if (a==="ho-cancel"){ hoEditing = null; return render({keepScroll:true}); }
+  if (a==="ho-save" && w){
+    const t = document.getElementById("ho-text"); const v = t ? t.value.trim() : "";
+    if (!v){ toast("Write the handover first"); return; }
+    hoSet(w, v); toast(navigator.onLine ? "Handover saved for the team" : "Handover saved · it’ll send when you’re back online"); return render({keepScroll:true});
+  }
+  if (a==="ho-clear" && w){
+    if (!confirm("Clear the handover note for everyone?")) return;
+    hoSet(w, ""); toast("Handover cleared"); return render({keepScroll:true});
+  }
+  if (a==="ct-hosp"){ contactsHosp = b.dataset.h || "all"; if (route.arg){ location.hash = "#team/contacts"; return; } return render({keepScroll:true}); }
+  if (a==="ct-open"){ const c = (contactsList()||[]).find(x => x.id===b.dataset.id); if (c) contactSheet(c); return; }
+  if (a==="ct-new"){ return contactEditor(null); }
+  if (a==="guide-edit"){ const x = (guidesList()||[]).find(y => y.hospital_id===route.arg); if (x) guideEditor(x); return; }
+});
+
 function renderStockDeliveryHistory(siteId){
   const hist = (S.stockDeliveries||[]).filter(d => d.siteId===siteId).slice().sort((a,b) => String(b.addedAt||"").localeCompare(String(a.addedAt||""))).slice(0,8);
   return hist.length
@@ -11047,7 +11307,7 @@ function orderMessage(d){
 function renderMore(z){
   const pop = popularity();
   return `
-    ${teamOn() && teamReady() ? `<div class="card"><h2>Team</h2><div class="btnrow" style="margin-top:0"><a class="btn" href="#team/chat">Team chat</a><a class="btn" href="#team/roster">${teamLead()?"Rosters":"My roster"}</a><a class="btn" href="#team/leave">Leave</a><a class="btn" href="#team/prices">Fluids & Prices</a>${teamLead()?`<a class="btn" href="#team/sales">Sales report</a><a class="btn" href="#team/menu">Supervisor</a>`:""}<a class="btn" href="#team/account">My account</a></div></div>` : ""}
+    ${teamOn() && teamReady() ? `<div class="card"><h2>Team</h2><div class="btnrow" style="margin-top:0"><a class="btn" href="#team/chat">Team chat</a><a class="btn" href="#team/roster">${teamLead()?"Rosters":"My roster"}</a><a class="btn" href="#team/leave">Leave</a><a class="btn" href="#team/contacts">Contacts</a><a class="btn" href="#team/guides">Hospital guides</a><a class="btn" href="#team/prices">Fluids & Prices</a>${teamLead()?`<a class="btn" href="#team/sales">Sales report</a><a class="btn" href="#team/menu">Supervisor</a>`:""}<a class="btn" href="#team/account">My account</a></div></div>` : ""}
     <div class="btnrow" style="margin-top:0">
       <a class="btn primary" href="#report" style="text-decoration:none;display:inline-flex;align-items:center">Weekly delivery report</a>
       <a class="btn" href="#history" style="text-decoration:none;display:inline-flex;align-items:center">History</a>
