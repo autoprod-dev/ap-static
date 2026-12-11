@@ -1116,6 +1116,37 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .prow .pmeta{display:block;color:var(--muted,#778);font-size:11px}
 .prow .nop-flag{font-size:11px;height:18px;padding:0 6px}
 .pgroup h2 .n{font-weight:500;color:var(--muted,#778);font-size:13px}
+/* v2.3.0 receipts, fluid updates, expiry */
+.ann{cursor:pointer}
+.ann .ann-tap{color:var(--p,#2457c5);font-weight:700;font-size:.86rem}
+.ann .ann-rc{display:inline-block;margin-top:6px;font-size:.8rem;font-weight:700;color:var(--p,#2457c5);text-decoration:none}
+.ann .ucat{font-size:.7rem;font-weight:800;padding:2px 7px;border-radius:99px;background:#eef3ff;color:#1f4e79;white-space:nowrap}
+.ann .ucat.c-discontinued{background:#eceff3;color:#44505f}
+.ann .ucat.c-price_change{background:#fff1dd;color:#8a4b00}
+.ann .ucat.c-new_code{background:#e3f4e8;color:#1b6b34}
+.ann .ucat.c-recall{background:#c62828;color:#fff}
+.ann.recall{border:2px solid #c62828;background:linear-gradient(90deg,#fdecea,#fff 75%)}
+.recall-banner{margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.recall-banner .rb-item{display:block;background:#c62828;color:#fff;border-radius:14px;padding:12px 14px;text-decoration:none;box-shadow:0 6px 18px rgba(198,40,40,.25)}
+.recall-banner .rb-k{display:block;font-size:.75rem;font-weight:900;letter-spacing:.06em}
+.recall-banner b{display:block;font-size:1.02rem}
+.recall-banner small{opacity:.9}
+.upd-badge{background:#c62828 !important;color:#fff !important}
+.ann-receipts h3{margin:10px 0 4px;font-size:.92rem}
+.ann-receipts h3 .n{color:var(--muted,#778);font-weight:600}
+.ann-receipts .rc-p{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #eef}
+.ann-receipts .rc-p time{color:var(--muted,#667);font-size:.8rem;text-align:right}
+.ann-receipts .rc-p.unread b{color:#8a4b00}
+.exp-line{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center}
+.exp-chip{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:99px}
+.exp-chip.exp-warn{background:#fff1dd;color:#8a4b00}
+.exp-chip.exp-bad{background:#fdecea;color:#b3261e}
+.exp-btn{font-size:.75rem;font-weight:700;border:1px solid #ccd;background:#fff;border-radius:99px;padding:2px 9px;color:#1f4e79}
+.exp-card{border:1px solid #f3c9a8}
+.exp-row{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #eef}
+.exp-row small{display:block;font-size:.78rem}
+.exp-row.exp-bad small{color:#b3261e;font-weight:700}
+.exp-row.exp-warn small{color:#8a4b00;font-weight:700}
 </style>
 </head>
 <body>
@@ -1151,7 +1182,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.2.9";
+const VERSION = "2.3.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1517,6 +1548,8 @@ function ensureTeamSites(){
 let teamStatusSent = {}, teamLowSent = {};
 function teamAfterSync(){
   if (!teamReady()) return;
+  annFlush();
+  expSync();
   const sites = teamWriteSites();
   const z = zonedNow();
   (S.sites||[]).forEach(s => {
@@ -1545,6 +1578,8 @@ function teamAfterSync(){
 function clearCachedPrices(){
   /* v2.2.9: prices are only for signed-in staff, so a signed-out phone keeps none */
   try{ PRICES = {byKey:{}, updatedAt:null}; localStorage.removeItem(PRICE_STORE_KEY); }catch(e){}
+  /* v2.3.0: nor cached posts or expiry dates (those are behind sign-in too) */
+  try{ localStorage.removeItem(ANN_CACHE_KEY); EXP = {rows:{}, pending:{}, checked:{}}; localStorage.removeItem(EXP_KEY); }catch(e){}
 }
 function showGate(mode){
   teamGateMode = mode;
@@ -1654,6 +1689,8 @@ async function teamEnter(){
 }
 async function teamSignOut(){
   try{ await shareSync(); }catch(e){}
+  try{ await expPush(); }catch(e){}
+  try{ await annFlush(); }catch(e){}
   try{ await rpc("fr_logout"); }catch(e){}
   teamSignedOut("");
 }
@@ -1912,7 +1949,7 @@ function teamParse(parts){
   return {page:"team", sub:parts[1]||"menu", arg:parts.slice(2).map(decodeURIComponent).join("/")||null, wardId:null, day:null, week:null};
 }
 const TEAM_TITLES = {menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
-  leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock", office:"Low-stock alerts"};
+  leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock", office:"Low-stock alerts", ann:"Announcement", updates:"Fluid updates"};
 function teamTitle(){
   if (route.page==="home") return APP_NAME;
   if (route.sub==="leave" && teamLead()) return "Leave requests";
@@ -1933,7 +1970,7 @@ function renderTeam(z){
   if (s==="ownact" && !teamOwner()) return '<div class="card"><h2>Not available</h2><p class="muted">This page isn\u2019t available on your login.</p><a class="btn primary" href="#home">Go Home</a></div>';
   if (leadOnly[s] && !teamLead()) return `<div class="card"><h2>Supervisor only</h2><p class="muted">This page is for Ryan and the admin.</p><a class="btn primary" href="#home">Go Home</a></div>`;
   const fns = {home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
-    chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements, office:tOffice};
+    chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements, office:tOffice, ann:tAnn, updates:tUpdates};
   const f = fns[s] || tHome;
   return `<div class="tpage tp-${esc(s)}">` + f(z) + `</div>` + (s==="chat" && route.arg ? "" : brandFoot());
 }
@@ -1944,7 +1981,10 @@ function noHospitalCard(){
 /* ---- Home ---- */
 function tHome(z){
   const u = teamUser();
-  const ann = tget("ann", "fr_announcements");
+  annCacheSeed();
+  const annAll = tget("ann", "fr_announcements");
+  const ann = annAll===undefined ? undefined : annAll.filter(a => !a.category);
+  const upd = annAll===undefined ? undefined : annAll.filter(a => a.category);
   const hosp = tget("hosp", "fr_hospitals", {p_day:z.iso});
   const ros = tget("ros-home", "fr_roster", {p_from:z.iso, p_to:isoAdd(z.iso, 13)});
   const alerts = tget("alerts", "fr_stock_alerts");
@@ -1952,7 +1992,7 @@ function tHome(z){
   const hr = Number(new Date().toLocaleString("en-AU", {hour:"numeric", hour12:false, timeZone:TZ}));
   const greet = hr<12 ? "Good morning" : hr<17 ? "Good afternoon" : "Good evening";
   const unreadChat = (chats||[]).reduce((a,c) => a + (Number(c.unread)||0), 0);
-  const newAnn = (ann||[]).filter(a => !a.read);
+  const newAnn = (ann||[]).filter(a => !annIsRead(a));
   /* announcement board */
   const annHtml = ann===undefined ? skel(2) : !ann.length ? `<p class="muted empty">No announcements yet.</p>` :
     ann.slice(0, 3).map(a => annCard(a)).join("") + (ann.length>3 ? `<a class="linkbtn" href="#team/announcements">See all ${ann.length}</a>` : "");
@@ -1983,22 +2023,80 @@ function tHome(z){
   teamRefreshPushState();
   const pushCard = pushCardHtml();
   return `<section class="whero"><p class="hero-k">${esc(greet)},</p><h2 class="hero-n">${esc(teamFirst(u.display_name))}</h2><p class="hero-s">${esc(roleLabel(u))}${mine.length && !teamLead() ? " · " + esc(mine.map(h => h.short).join(", ")) : ""}</p></section>`
-    + board + pushCard + ownActCard() + quick + sup + hospHtml + rosHtml;
+    + recallBanner(upd) + board + updatesCard(upd) + pushCard + ownActCard() + quick + sup + hospHtml + rosHtml;
 }
+const UPD_CATS = {new_code:["New code","🆕"], discontinued:["Discontinued","⛔"], price_change:["Price change","💲"], recall:["Recall","⚠️"], general:["General","💧"]};
 function annCard(a){
-  return `<article class="ann${a.read?"":" unread"}${a.pinned?" pinned":""}" data-ann="${esc(a.id)}">
-    <div class="ann-h">${a.pinned?`<span class="pin" title="Pinned">📌</span>`:""}<b>${esc(a.title)}</b>${a.read?"":`<span class="pill new">New</span>`}</div>
-    ${a.body?`<p>${esc(a.body).replace(/\n/g,"<br>")}</p>`:""}
+  const read = annIsRead(a);
+  const open = read || annOpenIds[a.id];
+  const cat = a.category && UPD_CATS[a.category];
+  const recall = a.category==="recall";
+  const lead = teamLead();
+  const hasRc = lead && Array.isArray(a.receipts) && Array.isArray(a.unread_by);
+  return `<article class="ann${read?"":" unread"}${a.pinned?" pinned":""}${recall?" recall":""}${cat?" upd":""}" data-ann="${esc(a.id)}" data-tact="ann-open" role="button" tabindex="0" aria-expanded="${open?"true":"false"}">
+    <div class="ann-h">${a.pinned?`<span class="pin" title="Pinned">📌</span>`:""}${cat?`<span class="ucat c-${esc(a.category)}">${cat[1]} ${esc(recall?"RECALL":cat[0])}</span>`:""}<b>${esc(a.title)}</b>${read?"":`<span class="pill new">New</span>`}</div>
+    ${open ? (a.body?`<p>${esc(a.body).replace(/\n/g,"<br>")}</p>`:"") : `<p class="ann-tap">Tap to read</p>`}
     <div class="ann-f"><span>${esc(a.by||"")} · ${esc(ago(a.at))}</span>
-    ${teamLead()?`<span><button class="linkbtn" data-tact="ann-pin" data-id="${esc(a.id)}" data-pin="${a.pinned?"0":"1"}">${a.pinned?"Unpin":"Pin"}</button> <button class="linkbtn danger" data-tact="ann-del" data-id="${esc(a.id)}">Remove</button></span>`:""}</div></article>`;
+    ${lead?`<span><button class="linkbtn" data-tact="ann-pin" data-id="${esc(a.id)}" data-pin="${a.pinned?"0":"1"}">${a.pinned?"Unpin":"Pin"}</button> <button class="linkbtn danger" data-tact="ann-del" data-id="${esc(a.id)}">Remove</button></span>`:""}</div>
+    ${hasRc ? `<a class="ann-rc" href="#team/ann/${encodeURIComponent(a.id)}" data-tact="ann-rc">👁 Read by ${a.receipts.length} of ${a.receipts.length + a.unread_by.length} · See who</a>` : ""}
+  </article>`;
 }
+function annSydTime(ts){
+  try{ return new Date(ts).toLocaleString("en-AU", {timeZone:"Australia/Sydney", weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit", hour12:true}); }catch(e){ return ""; }
+}
+function tAnn(){
+  annCacheSeed();
+  const ann = tget("ann", "fr_announcements");
+  if (ann===undefined) return `<section class="card">${skel(3)}</section>`;
+  const a = ann.find(x => x.id===route.arg);
+  if (!a) return `<section class="card"><h2>Post not found</h2><p class="muted">It may have been removed.</p><a class="btn primary" href="#home">Go Home</a></section>`;
+  annOpenIds[a.id] = 1;
+  if (!annIsRead(a)) setTimeout(() => { annMarkOpened(a.id, "open"); renderSoon({bg:true}); }, 0);
+  let rec = "";
+  if (teamLead() && Array.isArray(a.receipts)){
+    const un = a.unread_by || [];
+    rec = `<section class="card ann-receipts"><h2>Read receipts</h2>
+      <h3>Read <span class="n">${a.receipts.length}</span></h3>
+      <div class="rc-people">${a.receipts.map(r => `<div class="rc-p" data-uid="${esc(r.id)}"><b>${esc(r.name)}</b><time>${esc(annSydTime(r.at))}${r.how==="home"?" · seen on Home (before v2.3.0)":""}</time></div>`).join("") || `<p class="muted">Nobody has opened it yet.</p>`}</div>
+      <h3>Not read yet <span class="n">${un.length}</span></h3>
+      <div class="rc-people">${un.map(p => `<div class="rc-p unread" data-uid="${esc(p.id)}"><b>${esc(p.name)}</b></div>`).join("") || `<p class="muted">Everyone has read it.</p>`}</div>
+      <p class="muted">Sydney time. A post counts as read when the person opens or taps it. Only supervisors and admins see this.</p></section>`;
+  }
+  return `<section class="card ann-board">${annCard(a)}</section>` + rec;
+}
+/* ---- v2.3.0 Fluid updates from main office ---- */
+function updSort(list){
+  const rk = a => (a.category==="recall" && !annIsRead(a)) ? 1 : 0;
+  return list.slice().sort((a,b) => rk(b)-rk(a) || (b.pinned?1:0)-(a.pinned?1:0) || String(b.at).localeCompare(String(a.at)));
+}
+function updNew(upd){ return (upd||[]).filter(a => !annIsRead(a)).length; }
+function recallBanner(upd){
+  const r = (upd||[]).filter(a => a.category==="recall" && !annIsRead(a));
+  if (!r.length) return "";
+  return `<section class="recall-banner" role="alert">${r.map(a => `<a class="rb-item" href="#team/ann/${encodeURIComponent(a.id)}"><span class="rb-k">⚠️ RECALL</span><b>${esc(a.title)}</b><small>Tap to read</small></a>`).join("")}</section>`;
+}
+function updatesCard(upd, all){
+  if (upd===undefined) return "";
+  const n = updNew(upd);
+  const list = all ? updSort(upd) : updSort(upd).slice(0, 3);
+  return `<section class="card ann-board upd-board" id="upd-board"><div class="sec-h"><h2 id="upd-h">💧 Fluid updates from main office ${n?`<span class="pill new upd-badge">${n} new</span>`:""}</h2>${teamLead()?`<button class="btn sm primary" data-tact="upd-new">+ Post</button>`:""}</div>
+    ${upd.length ? list.map(annCard).join("") + (!all && upd.length>3 ? `<a class="linkbtn" href="#team/updates">See all ${upd.length}</a>` : "") : `<p class="muted empty">No fluid updates yet.</p>`}</section>`;
+}
+function tUpdates(){
+  annCacheSeed();
+  const all = tget("ann", "fr_announcements");
+  if (all===undefined) return `<section class="card">${skel(4)}</section>`;
+  const upd = all.filter(a => a.category);
+  return recallBanner(upd) + updatesCard(upd, true);
+}
+
 function adminEntryCard(){
   const u = teamUser(); if (!u || !u.is_admin || u.role==="admin") return "";
   return `<section class="card admin-entry"><div class="sec-h"><h2>🛡️ Admin area</h2></div><p class="muted">Full control of every hospital, for up to 60 minutes.</p><div class="btnrow"><button class="btn primary" data-tact="admin-on">Open Admin area</button></div></section>`;
 }
 function supGrid(){
   const items = [["#team/hospitals","🏥","Hospitals"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
-    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"]];
+    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"],["#team/updates","📰","Fluid updates"]];
   return `<div class="sgrid">${items.map(i => `<a class="stile" href="${i[0]}"><span aria-hidden="true">${i[1]}</span>${esc(i[2])}</a>`).join("")}</div>`;
 }
 function hospState(h, z){
@@ -2022,7 +2120,9 @@ function shiftRow(s, lead){
 }
 
 function tAnnouncements(){
-  const ann = tget("ann", "fr_announcements");
+  annCacheSeed();
+  const annAll = tget("ann", "fr_announcements");
+  const ann = annAll===undefined ? undefined : annAll.filter(a => !a.category);
   if (ann===undefined) return `<section class="card">${skel(4)}</section>`;
   return `<section class="card ann-board"><div class="sec-h"><h2>📣 All announcements</h2>${teamLead()?`<button class="btn sm primary" data-tact="ann-new">+ Post</button>`:""}</div>${ann.length ? ann.map(annCard).join("") : `<p class="muted empty">No announcements yet.</p>`}</section>`;
 }
@@ -2280,7 +2380,7 @@ function chatPaint(){
 const ACT_LABEL = {hospital_renamed:"renamed a hospital", admin_mode_on:"opened the Admin area", admin_mode_off:"left the Admin area", login:"signed in", password_changed:"set a new password", user_created:"added a team member", user_updated:"updated a team member", password_reset:"reset a password",
   assigned:"changed who handles", assignment_changed:"changed hospitals for", roster_added:"added a shift", roster_changed:"changed a shift", roster_removed:"removed a shift", leave_requested:"requested leave",
   leave_approved:"approved leave", leave_declined:"declined leave", leave_cancelled:"cancelled leave", leave_recorded:"recorded leave", announcement_posted:"posted an announcement",
-  announcement_removed:"removed an announcement", prices_changed:"changed prices", round_complete:"finished the round", low_stock:"flagged low stock", handover_note:"added a handover note"};
+  announcement_removed:"removed an announcement", prices_changed:"changed prices", round_complete:"finished the round", low_stock:"flagged low stock", handover_note:"added a handover note", expiry_recorded:"recorded expiry dates", expiry_alert:"sent an expiry alert"};
 function actDetail(a){
   const d = a.detail||{};
   if (a.action==="prices_changed") return (d.changes||[]).slice(0,4).map(c => c.key+": "+(c.from!=null?aud(c.from):"none")+" → "+(c.to!=null?aud(c.to):"none")).join(", ");
@@ -2418,7 +2518,7 @@ function tNotifications(){
   const pushRow = pushRowHtml();
   if (!d) return pushRow + `<section class="card">${skel(5)}</section>`;
   const items = d.items||[];
-  const ico = {announcement:"📣", roster:"🗓️", leave:"🌴", chat:"💬", assignment:"🏥", stock:"📦", handover:"📝", test:"🔔"};
+  const ico = {announcement:"📣", roster:"🗓️", leave:"🌴", chat:"💬", assignment:"🏥", stock:"📦", handover:"📝", test:"🔔", expiry:"⏳"};
   return pushRow + `<section class="card"><div class="sec-h"><h2>Recent</h2>${d.unread?`<button class="linkbtn" data-tact="notif-all">Mark all read</button>`:""}</div>
     ${items.length ? items.map(n => `<a class="nrow${n.read?"":" unread"}" href="${esc(n.link||"#home")}" data-tact="notif-open" data-id="${n.id}"><span class="ni" aria-hidden="true">${ico[n.kind]||"🔔"}</span><div class="grow"><b>${esc(n.title)}</b><small>${esc(n.body||"")}</small></div><time>${esc(ago(n.at))}</time></a>`).join("") : `<div class="empty-state"><div class="es-ico" aria-hidden="true">✅</div><h2>You’re all caught up</h2></div>`}</section>`;
 }
@@ -2538,6 +2638,19 @@ document.addEventListener("click", async (ev) => {
       const t = dlg.querySelector("#an-t").value.trim(); if (!t) throw new Error("Add a title");
       await rpc("fr_announce", {p:{title:t, body:dlg.querySelector("#an-b").value, pinned:dlg.querySelector("#an-p").checked}});
       tdrop("ann"); toast("Announcement posted"); render({keepScroll:true});
+    }, "Post");
+  }
+  if (a==="ann-open"){ const id = b.dataset.ann; if (!id) return; annOpenIds[id] = 1; annMarkOpened(id, "tap"); render({keepScroll:true}); return; }
+  if (a==="ann-rc"){ location.hash = b.getAttribute("href"); return; }
+  if (a==="upd-new"){
+    if (!teamLead()) return;
+    return sheet("New fluid update", `<label class="gf"><span>Category</span><select id="up-c">${Object.keys(UPD_CATS).map(k => `<option value="${k}">${UPD_CATS[k][1]} ${esc(UPD_CATS[k][0])}</option>`).join("")}</select></label>
+      <label class="gf"><span>Title</span><input id="up-t" maxlength="120" required placeholder="e.g. 1324 now supplied as AHB1324"></label>
+      <label class="gf"><span>Details</span><textarea id="up-b" rows="4" maxlength="4000" placeholder="What changes for the team"></textarea></label>
+      <p class="muted">Everyone gets a notification. A recall is pinned and shown in red at the top of Home until each person opens it.</p>`, async (dlg) => {
+      const t = dlg.querySelector("#up-t").value.trim(); if (!t) throw new Error("Add a title");
+      await rpc("fr_announce", {p:{title:t, body:dlg.querySelector("#up-b").value, category:dlg.querySelector("#up-c").value}});
+      tdrop("ann"); toast("Fluid update posted"); render({keepScroll:true});
     }, "Post");
   }
   if (a==="ann-pin"){ rpc("fr_announce", {p:{id:b.dataset.id, pinned:b.dataset.pin==="1"}}).then(() => { tdrop("ann"); render({keepScroll:true}); }); return; }
@@ -2723,16 +2836,52 @@ if ("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("message", (ev) => { if (ev.data && ev.data.type==="wds-push"){ teamPollNotif(); tdrop("ann","chans"); } if (ev.data && ev.data.type==="wds-push-resub"){ pushServerSynced = ""; teamReconcilePush(); } if (ev.data && ev.data.type==="wds-open" && ev.data.url){ location.hash = ev.data.url.replace(/^.*#/, "#"); } });
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState==="visible" && teamReady()) teamReconcilePush(); });
-/* mark visible announcements as read once Home has shown them */
-let annReadTimer = 0;
-function teamMarkAnnRead(){
-  clearTimeout(annReadTimer);
-  annReadTimer = setTimeout(() => {
-    const ann = TC.ann && TC.ann.data; if (!ann || route.page!=="home") return;
-    const ids = ann.filter(a => !a.read).map(a => a.id); if (!ids.length) return;
-    rpc("fr_announce_read", {p_ids:ids}).then(() => { ann.forEach(a => { if (ids.includes(a.id)) a.seenLocal = true; }); teamPollNotif(); }).catch(()=>{});
-  }, 4000);
+/* v2.3.0: a post counts as read only when the person opens or taps it (no auto-read on Home). Opens are queued on the
+   phone with the time they happened and sent to fr_ann_open when there is a connection, so it works offline. */
+const ANN_Q_KEY = "wds-ann-reads-v1", ANN_CACHE_KEY = "wds-ann-cache-v1";
+function annQLoad(){ try{ const o = JSON.parse(localStorage.getItem(ANN_Q_KEY)||"null"); if (o && Array.isArray(o.q) && o.seen) return o; }catch(e){} return {q:[], seen:{}, uid:null}; }
+let ANNQ = annQLoad();
+function annQ(){
+  const uid = (T && T.user && T.user.id) || null;
+  if (uid && ANNQ.uid!==uid){ ANNQ = {q:[], seen:{}, uid}; annQSave(); }
+  return ANNQ;
 }
+function annQSave(){ try{ localStorage.setItem(ANN_Q_KEY, JSON.stringify(ANNQ)); }catch(e){} }
+function annIsRead(a){ return !!(a && (a.read || annQ().seen[a.id])); }
+let annOpenIds = {};
+function annMarkOpened(id, how){
+  if (!id) return;
+  const q = annQ();
+  const a = ((TC.ann && TC.ann.data)||[]).find(x => x.id===id);
+  if (!q.seen[id] && !(a && a.read)){
+    q.seen[id] = new Date().toISOString();
+    q.q.push({id, at:q.seen[id], how:how==="tap"?"tap":"open"});
+    annQSave();
+  }
+  if (a) a.read = true;
+  annFlush();
+}
+let annFlushing = false;
+async function annFlush(){
+  const q = annQ();
+  if (annFlushing || !q.q.length || !teamOn() || !teamReady() || (typeof navigator!=="undefined" && navigator.onLine===false)) return;
+  annFlushing = true;
+  const batch = q.q.slice(0, 50); const ids = new Set(batch.map(x => x.id + "|" + x.at));
+  try{
+    await rpc("fr_ann_open", {p_reads:batch});
+    q.q = q.q.filter(x => !ids.has(x.id + "|" + x.at)); annQSave();
+    teamPollNotif();
+  }catch(e){}
+  finally{ annFlushing = false; }
+}
+function annCacheSeed(){
+  const uid = (T && T.user && T.user.id) || null;
+  try{
+    if (TC.ann && TC.ann.data && TC.ann.at){ localStorage.setItem(ANN_CACHE_KEY, JSON.stringify({uid, data:TC.ann.data})); return; }
+    if (!TC.ann){ const c = JSON.parse(localStorage.getItem(ANN_CACHE_KEY)||"null"); if (c && c.uid===uid && Array.isArray(c.data)) TC.ann = {data:c.data, at:0}; }
+  }catch(e){}
+}
+function teamMarkAnnRead(){ annFlush(); }
 
 /* ---- Setup page in team mode: hospitals/sites are team-wide, so they are not edited from a phone's Setup ---- */
 function renderSetup(){
@@ -10242,7 +10391,7 @@ function renderOnHandSite(siteId, opts){
     if (!isFluidUsedAt(siteId, c.id)){
       const row = `<div class="oh-row unused" data-cid="${esc(c.id)}" data-name="${esc(nm)}"${hideSearch?' style="display:none"':""}>
         <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
-          <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>${negStockBadge(u)}</div>
+          <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>${expiryChips(siteId, c)}${negStockBadge(u)}</div>
         ${boxEachStockCells(u)}
         ${parColCell(siteId, c)}
         ${bringBackBtn(siteId, c.id)}
@@ -10261,6 +10410,7 @@ function renderOnHandSite(siteId, opts){
       <div class="grow"><div class="code">${esc(displayCode(c))} ${kclBadge(c)}</div>
         <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>
         ${flag}
+        ${expiryChips(siteId, c)}
         ${negStockBadge(u)}
       </div>
       ${boxEachStockCells(u)}
@@ -10288,6 +10438,111 @@ function renderOnHandSite(siteId, opts){
     ${(empty || (!orderRows.length && !rows.length && !showRest)) ? `<div class="muted sx-empty">${emptyMsg}</div>` : ""}
     <div class="muted sx-nomatch" hidden>No matching codes.</div>
   </div>`;
+}
+/* ===== v2.3.0 expiry tracking =====
+   Members record an expiry date (and an optional batch) per code per hospital storeroom from the Stock count line.
+   Kept on the phone first (works offline) and sent to fr_expiry_save when there is a connection; the server alerts that
+   hospital's members and the leads once per item and batch per day when it is within 30 days of expiry or past it. */
+const EXP_KEY = "wds-expiry-v1";
+function expLoad(){ try{ const o = JSON.parse(localStorage.getItem(EXP_KEY)||"null"); if (o && o.rows) return Object.assign({pending:{}, checked:{}}, o); }catch(e){} return {rows:{}, pending:{}, checked:{}}; }
+let EXP = expLoad();
+function expSave(){ try{ localStorage.setItem(EXP_KEY, JSON.stringify(EXP)); }catch(e){} }
+function expKey(site, code, batch){ return site + "|" + code + "|" + (batch||""); }
+function expAll(){ const o = Object.assign({}, EXP.rows, EXP.pending); return Object.values(o).filter(r => r && !r.deleted && r.expires); }
+function expDays(iso){ const t = zonedNow().iso; return Math.round((Date.parse(iso + "T12:00:00Z") - Date.parse(t + "T12:00:00Z")) / 86400000); }
+function expDm(iso){ try{ return new Date(iso + "T12:00:00Z").toLocaleDateString("en-AU", {day:"numeric", month:"short", year:iso.slice(0,4)!==zonedNow().iso.slice(0,4)?"numeric":undefined, timeZone:"UTC"}); }catch(e){ return iso; } }
+function expLabel(r){
+  const d = expDays(r.expires);
+  if (d < 0) return "Expired " + (-d) + " day" + (d===-1?"":"s") + " ago (" + expDm(r.expires) + ")";
+  if (d === 0) return "Expires today (" + expDm(r.expires) + ")";
+  if (d <= 30) return "Expires in " + d + " day" + (d===1?"":"s") + " (" + expDm(r.expires) + ")";
+  return "Expires " + expDm(r.expires);
+}
+function expCls(r){ const d = expDays(r.expires); return d <= 0 ? "exp-bad" : d <= 30 ? "exp-warn" : "exp-ok"; }
+function expRowsFor(site, code){ return expAll().filter(r => r.site===site && r.code===code).sort((a,b) => String(a.expires).localeCompare(String(b.expires)) || String(a.batch).localeCompare(String(b.batch))); }
+function expCanEdit(site){ return !teamOn() || (teamReady() && canEditSite(site)); }
+function expiryChips(site, c){
+  const code = displayCode(c);
+  return expRowsFor(site, code).filter(r => expDays(r.expires) <= 30)
+    .map(r => `<span class="exp-chip ${expCls(r)}" data-exp="${esc(r.batch||"")}">⏳ ${r.batch ? "Batch " + esc(r.batch) + " · " : ""}${esc(expLabel(r))}</span>`).join("");
+}
+function expiryLine(site, c){
+  const rows = expRowsFor(site, displayCode(c));
+  const edit = expCanEdit(site) ? `<button type="button" class="exp-btn" data-act="exp-edit" data-site="${esc(site)}" data-cid="${esc(c.id)}">⏳ Expiry${rows.length ? " · " + rows.length : ""}</button>` : "";
+  return `<div class="exp-line">${expiryChips(site, c)}${edit}</div>`;
+}
+function expSet(site, code, name, batch, expires, del){
+  const b = String(batch||"").trim().slice(0, 40);
+  const k = expKey(site, code, b);
+  const prev = EXP.pending[k] || EXP.rows[k] || {};
+  EXP.pending[k] = {site, code, name:name||prev.name||"", batch:b, expires:expires || prev.expires || null, deleted:!!del, at:new Date().toISOString(), by:staffName()||""};
+  expSave();
+  expPush();
+}
+let expBusy = false, expSyncAt = 0;
+async function expPush(){
+  if (!teamOn() || !teamReady() || expBusy || (typeof navigator!=="undefined" && navigator.onLine===false)) return;
+  expBusy = true;
+  try{
+    const today = zonedNow().iso;
+    const sites = teamWriteSites();
+    const bySite = {};
+    Object.entries(EXP.pending).forEach(([k, r]) => { (bySite[r.site] = bySite[r.site] || []).push([k, r]); });
+    sites.forEach(s => { if (!bySite[s] && EXP.checked[s]!==today && expAll().some(r => r.site===s && expDays(r.expires) <= 30)) bySite[s] = []; });
+    for (const s of Object.keys(bySite)){
+      const list = bySite[s];
+      if (!sites.includes(s)){ list.forEach(([k]) => { delete EXP.pending[k]; }); expSave(); continue; }
+      await rpc("fr_expiry_save", {p_site:s, p_rows:list.map(([k, r]) => ({code:r.code, name:r.name, batch:r.batch, expires:r.expires, deleted:r.deleted, at:r.at}))});
+      list.forEach(([k, r]) => { if (EXP.pending[k] && EXP.pending[k].at===r.at){ EXP.rows[k] = r; delete EXP.pending[k]; } });
+      EXP.checked[s] = today; expSave();
+    }
+  }catch(e){}
+  finally{ expBusy = false; }
+}
+async function expPull(){
+  if (!teamOn() || !teamReady() || (typeof navigator!=="undefined" && navigator.onLine===false)) return;
+  try{
+    const list = await rpc("fr_expiry_list");
+    const rows = {};
+    (list||[]).forEach(r => { rows[expKey(r.site, r.code, r.batch||"")] = {site:r.site, code:r.code, name:r.name||"", batch:r.batch||"", expires:r.expires, deleted:!!r.deleted, at:r.at, by:r.by||""}; });
+    const sig = JSON.stringify(rows)!==JSON.stringify(EXP.rows);
+    EXP.rows = rows; expSave();
+    if (sig && route.page==="stock") renderSoon({bg:true});
+  }catch(e){}
+}
+function expSync(){
+  if (Date.now() - expSyncAt < 60000){ expPush(); return; }
+  expSyncAt = Date.now();
+  expPull().then(() => expPush());
+}
+window.addEventListener("online", () => { try{ expPush(); annFlush(); }catch(e){} });
+function renderExpiringSoon(siteId){
+  const rows = expAll().filter(r => r.site===siteId && expDays(r.expires) <= 30)
+    .sort((a,b) => String(a.expires).localeCompare(String(b.expires)) || String(a.code).localeCompare(String(b.code)));
+  if (!rows.length) return "";
+  const site = siteById(siteId);
+  const can = expCanEdit(siteId);
+  return `<div class="card exp-card" id="exp-soon"><h2>⏳ Expiring soon <span class="chip warn">${rows.length}</span></h2>
+    <p class="muted">Within 30 days or expired · ${esc(site ? site.name : siteId)} storeroom. Use these first, or remove them when they’re gone.</p>
+    ${rows.map(r => `<div class="exp-row ${expCls(r)}" data-code="${esc(r.code)}" data-batch="${esc(r.batch||"")}"><div class="grow"><b>${esc(r.code)}</b> <span class="muted">${esc(r.name||"")}</span><small>${r.batch ? "Batch " + esc(r.batch) + " · " : ""}${esc(expLabel(r))}</small></div>
+      ${can ? `<button type="button" class="btn ghost sm" data-act="exp-del" data-site="${esc(r.site)}" data-code="${esc(r.code)}" data-batch="${esc(r.batch||"")}">Remove</button>` : ""}</div>`).join("")}
+  </div>`;
+}
+function openExpiryEditor(site, cid){
+  const c = codeById(cid); if (!c) return;
+  const code = displayCode(c);
+  const rows = expRowsFor(site, code);
+  sheet("Expiry · " + code, `<p class="muted">${esc(c.name||"")} · ${esc((siteById(site)||{}).name || site)} storeroom</p>
+    ${rows.length ? `<div class="exp-list">${rows.map(r => `<div class="exp-row ${expCls(r)}"><div class="grow"><b>${r.batch ? "Batch " + esc(r.batch) : "No batch"}</b><small>${esc(expLabel(r))}</small></div><button type="button" class="btn ghost sm" data-act="exp-del" data-site="${esc(site)}" data-code="${esc(code)}" data-batch="${esc(r.batch||"")}">Remove</button></div>`).join("")}</div>` : ""}
+    <label class="gf"><span>Expiry date</span><input type="date" id="ex-d" required value=""></label>
+    <label class="gf"><span>Batch (optional)</span><input id="ex-b" maxlength="40" autocomplete="off" placeholder="Leave blank if there’s no batch"></label>
+    <p class="muted">A warning shows from 30 days before expiry. The hospital team gets one alert a day per item and batch. Saving the same batch again replaces its date.</p>`, async (dlg) => {
+    const d = String(dlg.querySelector("#ex-d").value||"");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error("Pick the expiry date");
+    expSet(site, code, c.name||"", dlg.querySelector("#ex-b").value, d, false);
+    toast("Expiry saved" + (expDays(d) <= 30 ? " · " + expLabel({expires:d}) : ""));
+    renderSoon();
+  }, "Save");
 }
 function renderStockDeliveryHistory(siteId){
   const hist = (S.stockDeliveries||[]).filter(d => d.siteId===siteId).slice().sort((a,b) => String(b.addedAt||"").localeCompare(String(a.addedAt||""))).slice(0,8);
@@ -10320,6 +10575,7 @@ function renderStockCountForm(siteId){
         <div class="muted">${meta?esc(meta):""}${c.note?" · "+esc(c.note):""}</div>
         ${parRefLine(siteId, c)}
         ${half?halfParBadge("Order – half par or less"):""}
+        ${expiryLine(siteId, c)}
         ${dim?bringBackBtn(siteId, c.id):""}
       </div>
       <div class="count-ins">
@@ -10412,7 +10668,7 @@ function renderStock(){
     ${tabs}
     ${v==="onhand"?chips:""}
   </div>`;
-  return `<div id="par-stock" class="stock-page sx">${tools}${renderStockSite(siteId)}` + brandFoot() + `</div>`;
+  return `<div id="par-stock" class="stock-page sx">${tools}${renderExpiringSoon(siteId)}${renderStockSite(siteId)}` + brandFoot() + `</div>`;
 }
 function syncStockGroups(){
   const page = document.querySelector(".stock-page.sx");
@@ -11637,6 +11893,13 @@ document.addEventListener("click", (ev) => {
     openScanner(ward.siteId, (c) => { addCodeToWard(ward.id, c.id); toast("Added " + displayCode(c) + " to " + ward.name); }, "Scan for " + ward.name);
     return;
   }
+  if (act==="exp-edit"){ openExpiryEditor(b.dataset.site, b.dataset.cid); return; }
+  if (act==="exp-del"){
+    if (!expCanEdit(b.dataset.site)) return;
+    expSet(b.dataset.site, b.dataset.code, "", b.dataset.batch||"", null, true);
+    const dlg = document.getElementById("dlg"); if (dlg && dlg.open){ dlg.close(); dlg.innerHTML = ""; }
+    toast("Expiry removed"); renderSoon(); return;
+  }
   if (act==="dl-view"){ dlView = b.dataset.id==="rec" ? "rec" : "log"; renderSoon(); return; }
   if (act==="dl-csv"){
     if (!canExportLog()){ toast("Only admins and supervisors can download the log"); return; }
@@ -12334,7 +12597,7 @@ if (historyImportSpec()){
 }
 
 if (/[?&]synctest=1(?:&|$)/.test(location.search)){
-  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards, parBoxes, onHandUnits, parRefText, orderCatalogLines, siteRO, priceCategory, priceCatalogue, get PRICES(){ return PRICES; }, deliveryLogRows, deliveryLogCsv, reconcileData, canExportLog, dlRangeDates, setDl(o){ if (o.site!=null) dlSite = o.site; if (o.ward!=null) dlWard = o.ward; if (o.code!=null) dlCode = o.code; if (o.view!=null) dlView = o.view; }, scanFeed(raw){ if (!scanSessionDone) return false; scanSessionDone(raw); return true; }, scanTally, tallySave, matchScan, isHalfParOrLess, codeById, wdsVerLt, wdsTagLegacyPending, collectPushTicks, shareTagRow};
+  window.__frSync = {get S(){ return S; }, get T(){ return T; }, shareTouchLine, shareTouchTick, shareTouchWard, tickKey, save, shareKick, matchNoteToCatalogue, noteQty, noteWords, noteVolumes, noteCodeVolumes, addNoteAsItem, collectPushLines, collectPushWards, parBoxes, onHandUnits, parRefText, orderCatalogLines, siteRO, expSet, expAll, expDays, expPush, expPull, get EXP(){ return EXP; }, annIsRead, get ANNQ(){ return ANNQ; }, priceCategory, priceCatalogue, get PRICES(){ return PRICES; }, deliveryLogRows, deliveryLogCsv, reconcileData, canExportLog, dlRangeDates, setDl(o){ if (o.site!=null) dlSite = o.site; if (o.ward!=null) dlWard = o.ward; if (o.code!=null) dlCode = o.code; if (o.view!=null) dlView = o.view; }, scanFeed(raw){ if (!scanSessionDone) return false; scanSessionDone(raw); return true; }, scanTally, tallySave, matchScan, isHalfParOrLess, codeById, wdsVerLt, wdsTagLegacyPending, collectPushTicks, shareTagRow};
 }
 if (/[?&]e2e=1(?:&|$)/.test(location.search)){
   window.__fr = {autoRollUnticked, dropDeliveredGhosts, rollSafeNow, setApplying(v){ shareApplying = !!v; }, setRollPulled(v){ rollPulledThisSession = !!v; }, applyRemoteWard, applyRemoteLine, applyRemoteTick, renamePlain0953, remapIncoming0953Id, remapIncoming0953Code, remapIncoming0953UnitKey, applyRemoteStocktake, applyRemoteBaseline, applyRemoteTickedSave, applyRemoteDelivery, applyRemoteRestored, applyRemotePar, applyRemoteCloseout, applyStocktakeDraft, onHandUnits, weeklyCopyText, formatWeeklyCodeLine, historyExportRows, stocktakeRows, setStockDraft, setStockDraftEa, stocktakeDraftIds, fmtBE, fmtBEbag, unitsFromStock, tierOfCode, tierOfRecord, priceKey, parsePriceList, importPriceList, priceImportFragment, priceImportPayload, maybeConsumePriceImport, shouldApplyBundledPrices, applyBundledPricesIfNeeded, parsePriceListId, BUNDLED_LIST_ID, setPrice, priceOfCode, priceTier, priceCatalogue, unmatchedPriceRows, lineValue, valueOfLines, isSlushCode, historyExportRows, findRoundLine, getPrices(){ return PRICES; }, setFluidUse, onHandUnits, formatStockQty, tickItem, applyStocktakeDraft, tickKey, ensureShare, stockTickTotals, negStockBadge, applyRemoteTick, applyRemoteLine, applyRemoteStocktake, applyRemoteBaseline, applyRemoteBarcode, linkBarcode, renderOrderCloseoutText, zonedNow, bLoad, bSave, latestCloseout, saveDailyCloseout, missingBarcodeCodes, render, save, codeById, setCodePar, unusedCodes, usedStockCodes, stockCodes, isFluidUsedAt, getFluidUse, isFirstOrder, isHalfParOrLess, onHandBoxCount, suggestedOrderQty, orderLineReason, parBoxes, weeklyCopyText, weeklyCopyMon, weeklyCopySiteIds, weeklyCopyRangeLabel, applyHistoryMerge, historyDayPresent, isHistoryMerge, historyMergeSummary, reportPlainText, weekSheetRows, formatRecorded, itemUnitRows, isCarriedLine, splitCarriedLines, collectPushLines, viewOnlyMode, salesRangeDays, salesDeliveredRows, weeklyCopyDeliveredLines, wardDeliveryProgress, isDeliveryTicked, markLineEntered, tickItem, isTrolleyLoaded, setTrolleyLoaded, isSuggestedLine, beginQuickLoad, buildQuickLoadDraft, confirmQuickLoad, assumedNeedsForWard, notNeededSuggested, getQuickLoadDraft(){ return quickLoadDraft; }, S, patch(fn){ fn(S, G); save(); }, clearDraft(){ draftOrder=null; S.draftOrder=null; }, setWeeklyCopy(mon, filter, totals){ if(mon) weeklyCopyMonday=mon; if(filter!=null) weeklyCopyFilter=filter; if(totals!=null) weeklyCopyTotals=!!totals; }, setHistRange(kind, anchor){ if(kind) histRange=kind; if(anchor) histAnchor=anchor; }, setSalesRange(kind, anchor, group, sites){ if(kind) salesRange=kind; if(anchor) salesAnchor=anchor; if(group) salesGroup=group; if(sites) salesSites=sites; }, setReport(mon, layout){ if(mon) route.week=mon; if(layout) reportLayout=layout; }};
