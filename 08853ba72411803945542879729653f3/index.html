@@ -1218,6 +1218,29 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .is-rep .row{display:flex;align-items:center;gap:8px}
 .is-rep.done{opacity:.7}.is-rep.hl{background:#fff8e8;border-radius:10px;padding:10px 8px}
 .is-ph{justify-content:flex-start;background:transparent;min-height:0}
+/* v2.3.4 check-in, summary, push nudge */
+.ci-card .ci-pick select{width:100%;min-height:44px}
+.ci-one{margin:6px 0}
+.ci-go{min-height:48px;font-size:1rem}
+.ci-res{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#eef3ff}
+.ci-res.pass{background:#e8f7ee;color:#11633a}.ci-res.flag{background:#fff4e0;color:#8a4b00}
+.ci-res.err{background:#fdecea;color:#b42318}.ci-res.unset{background:#f2f2f2;color:#555}
+.ci-consent{margin:8px 0 0;font-size:.85rem}
+.ci-row{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:8px 0}.ci-row small{display:block}
+.ci-row .pill.ok{background:#e8f7ee;color:#11633a}.ci-row .pill.warn{background:#fff4e0;color:#8a4b00}
+.p7-consent p{margin:8px 0}
+.p7-nudge{position:relative}.p7-nudge .row{padding-right:26px}
+.nudge-x{position:absolute;top:4px;right:4px;width:36px;height:36px;border:0;background:transparent;font-size:1.3rem;line-height:1;color:var(--muted);cursor:pointer}
+.push-who .pw-list{display:flex;flex-wrap:wrap;gap:6px}
+.pw{border-radius:999px;padding:5px 10px;font-size:.85rem;border:1px solid var(--line)}
+.pw.on{background:#e8f7ee;border-color:#bfe5cd;color:#11633a}.pw.off{background:#f6f6f6;color:#666}
+.sum-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sum-nav .btn{min-width:44px;justify-content:center;text-decoration:none}
+.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.sum-st{background:#f3f6fc;border-radius:12px;padding:10px 6px;text-align:center}.sum-st b{display:block;font-size:1.3rem}.sum-st small{font-size:.75rem;color:var(--muted)}
+.sum-st.warn{background:#fff4e0}
+.sum-h,.sum-i{border-top:1px solid var(--line);padding:8px 0}.sum-h small,.sum-i small{display:block}
+.sum-i.gone{color:#b42318}
 </style>
 </head>
 <body>
@@ -1253,7 +1276,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.3.3";
+const VERSION = "2.3.4";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1649,6 +1672,8 @@ function teamAfterSync(){
 
 /* ---- gate: sign in and first-login password ---- */
 function clearCachedPrices(){
+  /* v2.3.4: last check-in result is per sign-in (consent choices stay, they are per person) */
+  try{ p7Last = null; p7Sel = null; }catch(e){}
   /* v2.3.3: item photo list, issue reports and the unsent-report queue are behind sign-in too */
   try{ p6Wipe(); }catch(e){}
   /* v2.3.2: contacts, guides, ward access notes and handover notes are behind sign-in too */
@@ -1952,7 +1977,7 @@ async function teamDisablePush(){
   await teamRefreshPushState();
   toast("Notifications off on this phone"); renderStay();
 }
-function pushCardHtml(){
+function pushCardHtmlBase(){
   const ps = TC.pushState || pushHint();
   if (ps==="on") return "";
   const ios = pushIsIOS();
@@ -2027,7 +2052,7 @@ function ring(done, total, size){
 function teamParse(parts){
   return {page:"team", sub:parts[1]||"menu", arg:parts.slice(2).map(decodeURIComponent).join("/")||null, wardId:null, day:null, week:null};
 }
-const TEAM_TITLES = {issues:"Issue reports", contacts:"Contacts", guides:"Hospital guides", guide:"Hospital guide", menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
+const TEAM_TITLES = {summary:"Daily summary", checkins:"Check-ins", issues:"Issue reports", contacts:"Contacts", guides:"Hospital guides", guide:"Hospital guide", menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
   leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock", office:"Low-stock alerts", ann:"Announcement", updates:"Fluid updates"};
 function teamTitle(){
   if (route.page==="home") return APP_NAME;
@@ -2045,10 +2070,10 @@ function teamSub(z){
 function renderTeam(z){
   if (!teamReady()) return skel(4);
   const s = route.page==="home" ? "home" : route.sub;
-  const leadOnly = {menu:1, activity:1, users:1};
+  const leadOnly = {menu:1, activity:1, users:1, summary:1};
   if (s==="ownact" && !teamOwner()) return '<div class="card"><h2>Not available</h2><p class="muted">This page isn\u2019t available on your login.</p><a class="btn primary" href="#home">Go Home</a></div>';
   if (leadOnly[s] && !teamLead()) return `<div class="card"><h2>Supervisor only</h2><p class="muted">This page is for Ryan and the admin.</p><a class="btn primary" href="#home">Go Home</a></div>`;
-  const fns = {issues:tIssues, contacts:tContacts, guides:tGuides, guide:tGuide, home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
+  const fns = {summary:tSummary, checkins:tCheckins, issues:tIssues, contacts:tContacts, guides:tGuides, guide:tGuide, home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
     chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements, office:tOffice, ann:tAnn, updates:tUpdates};
   const f = fns[s] || tHome;
   return `<div class="tpage tp-${esc(s)}">` + f(z) + `</div>` + (s==="chat" && route.arg ? "" : brandFoot());
@@ -2105,7 +2130,7 @@ function tHome(z){
   teamRefreshPushState();
   const pushCard = pushCardHtml();
   return `<section class="whero"><p class="hero-k">${esc(greet)},</p><h2 class="hero-n">${esc(teamFirst(u.display_name))}</h2><p class="hero-s">${esc(roleLabel(u))}${mine.length && !teamLead() ? " · " + esc(mine.map(h => h.short).join(", ")) : ""}</p></section>`
-    + recallBanner(upd) + board + updatesCard(upd) + pushCard + ownActCard() + quick + sup + hospHtml + rosHtml;
+    + recallBanner(upd) + board + updatesCard(upd) + pushCard + checkinCardHtml() + ownActCard() + quick + sup + hospHtml + rosHtml;
 }
 const UPD_CATS = {new_code:["New code","🆕"], discontinued:["Discontinued","⛔"], price_change:["Price change","💲"], recall:["Recall","⚠️"], general:["General","💧"]};
 function annCard(a){
@@ -2178,7 +2203,7 @@ function adminEntryCard(){
 }
 function supGrid(){
   const items = [["#team/hospitals","🏥","Hospitals"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
-    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"],["#team/updates","📰","Fluid updates"],["#team/contacts","📇","Contacts"],["#team/guides","🗺️","Hospital guides"],["#team/issues","⚠️","Issue reports"]];
+    ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"],["#team/updates","📰","Fluid updates"],["#team/contacts","📇","Contacts"],["#team/guides","🗺️","Hospital guides"],["#team/issues","⚠️","Issue reports"],["#team/summary","📋","Daily summary"],["#team/checkins","📍","Check-ins"]];
   return `<div class="sgrid">${items.map(i => `<a class="stile" href="${i[0]}"><span aria-hidden="true">${i[1]}</span>${esc(i[2])}</a>`).join("")}</div>`;
 }
 function hospState(h, z){
@@ -2554,7 +2579,7 @@ function actDetail(a){
   if (d.day) return tDmy(d.day) + (d.wards ? " · " + d.wards + " wards" : "");
   return "";
 }
-function tActivity(){
+function tActivityBase(){
   const d = tget("act", "fr_activity", null, 15000);
   if (d===undefined) return `<section class="card">${skel(8)}</section>` + terr("act");
   return `<section class="card"><p class="muted">Who changed what, newest first. Only Ryan and the admin can see this.</p>${d.filter(a => a.action!=="login").map(a => `<div class="act"><span class="adot a-${esc(a.action.split("_")[0])}"></span><div class="grow"><b>${esc(a.who||(a.action==="assignment_changed"?"Set up in database":"System"))}</b> ${esc(ACT_LABEL[a.action]||a.action.replace(/_/g," "))}${a.hospital && a.action!=="assignment_changed"?" · <b>"+esc(a.hospital)+"</b>":""}
@@ -2656,7 +2681,7 @@ function expCard(){
 }
 
 /* ---- Team members ---- */
-function tUsers(){
+function tUsersBase(){
   const d = tget("users", "fr_users");
   if (d===undefined) return `<section class="card">${skel(5)}</section>` + terr("users");
   const hn = (id) => ((T.hospitals||[]).find(h => h.id===id)||{}).short || id;
@@ -2674,11 +2699,11 @@ function tNotifications(){
   const pushRow = pushRowHtml();
   if (!d) return pushRow + `<section class="card">${skel(5)}</section>`;
   const items = d.items||[];
-  const ico = {announcement:"📣", roster:"🗓️", leave:"🌴", chat:"💬", assignment:"🏥", stock:"📦", handover:"📝", test:"🔔", expiry:"⏳", issue:"⚠️"};
+  const ico = {announcement:"📣", roster:"🗓️", leave:"🌴", chat:"💬", assignment:"🏥", stock:"📦", handover:"📝", test:"🔔", expiry:"⏳", issue:"⚠️", summary:"📋"};
   return pushRow + `<section class="card"><div class="sec-h"><h2>Recent</h2>${d.unread?`<button class="linkbtn" data-tact="notif-all">Mark all read</button>`:""}</div>
     ${items.length ? items.map(n => `<a class="nrow${n.read?"":" unread"}" href="${esc(n.link||"#home")}" data-tact="notif-open" data-id="${n.id}"><span class="ni" aria-hidden="true">${ico[n.kind]||"🔔"}</span><div class="grow"><b>${esc(n.title)}</b><small>${esc(n.body||"")}</small></div><time>${esc(ago(n.at))}</time></a>`).join("") : `<div class="empty-state"><div class="es-ico" aria-hidden="true">✅</div><h2>You’re all caught up</h2></div>`}</section>`;
 }
-function tAccount(){
+function tAccountBase(){
   const u = teamUser();
   return `<section class="card"><div class="row">${avatar(u.display_name)}<div class="grow"><h2>${esc(u.display_name)}</h2><div class="muted">@${esc(u.username)} · ${esc(roleLabel(u))}</div></div></div>
     <div class="btnrow">${u.is_admin && u.role!=="admin" ? `<button class="btn primary" data-tact="admin-on">Open Admin area</button>` : ""}${u.role==="admin" ? `<button class="btn" data-tact="admin-off">Leave Admin area</button>` : ""}<button class="btn" data-tact="pw-change">Change password</button><a class="btn" href="#team/notifications">Notifications</a><button class="btn ghost danger" data-tact="signout">Sign out</button></div></section>`;
@@ -11309,6 +11334,178 @@ document.addEventListener("click", async (ev) => {
       toast(b.dataset.s==="resolved" ? "Marked resolved" : "Reopened"); render({keepScroll:true}); p6Sync(true);
     }catch(e){ toast(e.message); }
   }
+});
+
+
+/* ===== v2.3.4 Phase 7 =====
+   "I'm on site": one location reading, only when the button is tapped (getCurrentPosition, never watchPosition, nothing in
+   the background). The reading goes to fr_checkin, which works out the distance to the hospital's public address and
+   stores only the time, hospital, pass/flag and a distance band. The position itself is never stored, here or on the server.
+   Consent is asked the first time and remembered per person on this phone (withdraw any time).
+   Daily summary (#team/summary/<day>): what the 7pm weekday push opens. Push nudge: the "Turn on notifications" card can be
+   hidden for 7 days; it is gone for good once notifications are on. */
+const P7_KEY = "wds-p7-v1", P7_NUDGE_DAYS = 7;
+function p7Load(){ try{ const o = JSON.parse(localStorage.getItem(P7_KEY)||"null"); if (o && o.users) return o; }catch(e){} return {users:{}}; }
+let P7 = p7Load(), p7Last = null, p7Busy = false, p7Sel = null, p7Filter = "all";
+function p7(){ const u = teamUser(); if (!u) return {consent:null, nudgeX:null}; return P7.users[u.id] || (P7.users[u.id] = {consent:null, nudgeX:null}); }
+function p7Save(){ try{ localStorage.setItem(P7_KEY, JSON.stringify(P7)); }catch(e){} }
+function sydToday(){ return new Date().toLocaleDateString("en-CA", {timeZone:TZ}); }
+function p7When(ts){ return annSydTime(ts); }
+
+/* ---- push nudge ---- */
+function pushCardHtml(){
+  const h = pushCardHtmlBase();
+  if (!h) return "";
+  const x = p7().nudgeX;
+  if (x && Date.now() - x < P7_NUDGE_DAYS*864e5) return "";
+  return h.replace('<section class="card push-card">', '<section class="card push-card p7-nudge"><button type="button" class="nudge-x" data-p7="nudge-x" aria-label="Hide for a week" title="Hide for a week">×</button>');
+}
+
+/* ---- check-in ---- */
+function p7Hosps(){
+  const u = teamUser(); const all = T.hospitals || [];
+  const mine = all.filter(h => (h.people||[]).some(p => p.id===u.id));
+  return teamLead() ? mine.concat(all.filter(h => !mine.includes(h))) : mine;
+}
+function p7Settings(){ return tget("p7set", "fr_checkin_settings", null, 300000); }
+function checkinCardHtml(){
+  const u = teamUser(); if (!u) return "";
+  const hs = p7Hosps(); if (!hs.length) return "";
+  const st = p7Settings(); const located = st ? st.located : null;
+  const ok = (h) => !located || located.includes(h.id);
+  if (!p7Sel || !hs.some(h => h.id===p7Sel)) p7Sel = (hs.find(ok) || hs[0]).id;
+  const cur = hs.find(h => h.id===p7Sel); const notSet = !ok(cur);
+  const pick = hs.length > 1
+    ? `<label class="gf ci-pick"><span>Hospital</span><select id="ci-h" data-p7="ci-h">${hs.map(h => `<option value="${esc(h.id)}"${h.id===p7Sel?" selected":""}>${esc(h.short)}${ok(h)?"":" — location not set"}</option>`).join("")}</select></label>`
+    : `<p class="ci-one"><b>${esc(cur.short)}</b>${notSet?" · location not set":""}</p>`;
+  const last = p7Last ? (p7Last.err ? `<p class="ci-res err" role="alert">${esc(p7Last.err)}</p>`
+    : `<p class="ci-res ${p7Last.result}" role="status">${p7Last.result==="pass" ? "✅ Checked in at " : "⚠️ Checked in (flagged) at "}<b>${esc(p7Last.hospital)}</b> · ${esc(p7Last.band)} from the hospital${p7Last.result==="pass"?"":" (over " + esc(p7Last.radius) + " m)"} · ${esc(hhmm(p7Last.at))}</p>`) : "";
+  const c = p7().consent;
+  return `<section class="card ci-card"><div class="sec-h"><h2>📍 I’m on site</h2><a class="linkbtn" href="#team/checkins">${teamLead()?"Check-ins":"My check-ins"} ›</a></div>
+    <p class="muted">Checks your phone’s location once, only when you tap. Saves the time, hospital and whether you were within ${esc(st ? st.radius : 300)} m — never your location.</p>
+    ${pick}
+    ${notSet ? `<p class="ci-res unset">Location not set for ${esc(cur.short)} yet, so check-in can’t be used there.</p>` : ""}
+    <div class="btnrow"><button type="button" class="btn primary ci-go${p7Busy?" busy":""}" data-p7="ci-go"${notSet||p7Busy?" disabled":""}>${p7Busy?"Checking location…":"📍 I’m on site"}</button></div>
+    ${last}
+    <p class="muted ci-consent">${c ? `Location allowed for check-in · <button type="button" class="linkbtn" data-p7="consent-x">Withdraw</button>` : "You’ll be asked once before WDS uses your location."}</p></section>`;
+}
+function p7Consent(then){
+  const st = p7Settings(); const rad = st ? st.radius : 300;
+  sheet("Check-in uses your location", `<div class="p7-consent"><p>When you tap <b>I’m on site</b>, WDS asks your phone for its location <b>once</b> and compares it with the hospital’s public address. Within ${esc(rad)} m is a pass; further away still checks you in, but it’s flagged for your supervisor.</p>
+    <p><b>What’s saved:</b> the time, the hospital, pass or flagged, and a rough distance band such as “100–300 m”. Your location itself is never saved, and WDS never tracks you in the background.</p>
+    <p><b>Who sees it:</b> you, supervisors and admins. Check-ins are deleted after 90 days.</p>
+    <p class="muted">You can withdraw this any time on the check-in card or in My account.</p></div>`, async () => {
+      p7().consent = {at:new Date().toISOString()}; p7Save(); setTimeout(then, 0);
+    }, "I agree");
+}
+async function p7Go(){
+  const hid = p7Sel;
+  if (!hid) return;
+  if (!p7().consent) return p7Consent(() => p7Go());
+  if (!navigator.geolocation){ p7Last = {err:"This phone can’t share its location."}; return render({keepScroll:true}); }
+  p7Busy = true; p7Last = null; render({keepScroll:true});
+  let pos = null;
+  try{ pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, {enableHighAccuracy:true, timeout:15000, maximumAge:0})); }
+  catch(e){
+    p7Busy = false;
+    p7Last = {err: e && e.code===1 ? "Location is blocked for WDS. Allow it in your browser’s site settings, then try again." : "Couldn’t get your location. Try again near a window or outside."};
+    return render({keepScroll:true});
+  }
+  try{
+    const r = await rpc("fr_checkin", {p_hospital:hid, p_lat:pos.coords.latitude, p_lng:pos.coords.longitude});
+    p7Last = r; tdrop("p7ci");
+    toast(r.result==="pass" ? "Checked in ✓" : "Checked in — flagged");
+  }catch(e){ p7Last = {err:e.message}; }
+  pos = null; p7Busy = false; render({keepScroll:true});
+}
+function p7Withdraw(){
+  if (!confirm("Withdraw location consent? WDS will ask again before the next check-in. Past check-ins stay for 90 days.")) return;
+  p7().consent = null; p7Save(); toast("Location consent withdrawn"); render({keepScroll:true});
+}
+function ciRow(c, lead){
+  return `<div class="ci-row ${esc(c.result)}"><span class="ci-ic" aria-hidden="true">${c.result==="pass"?"✅":"⚠️"}</span><div class="grow">${lead?`<b>${esc(c.who||"Someone")}</b> · `:""}<b>${esc(c.hospital||c.hospital_id)}</b> <span class="pill ${c.result==="pass"?"ok":"warn"}">${c.result==="pass"?"On site":"Flagged"}</span>
+    <small>${esc(p7When(c.at))} · ${esc(c.band)}</small></div></div>`;
+}
+function tCheckins(){
+  const lead = teamLead();
+  const d = tget("p7ci", "fr_checkins", {p_days:14}, 15000);
+  const st = p7Settings();
+  if (d===undefined) return (lead ? "" : checkinCardHtml()) + `<section class="card">${skel(5)}</section>` + terr("p7ci");
+  const nFlag = d.filter(c => c.result==="flag").length;
+  const list = lead && p7Filter==="flag" ? d.filter(c => c.result==="flag") : d;
+  const chips = lead ? `<div class="is-kinds">${[["all","All (" + d.length + ")"],["flag","Flagged (" + nFlag + ")"]].map(([k, l]) => `<button type="button" class="hchip${p7Filter===k?" on":""}" data-p7="ci-filter" data-f="${k}" aria-pressed="${p7Filter===k}">${esc(l)}</button>`).join("")}</div>` : "";
+  return (lead ? "" : checkinCardHtml()) + `<section class="card"><h2>${lead?"Team check-ins":"My check-ins"} · last 14 days</h2>
+    <p class="muted">${lead?"Everyone’s check-ins. ":"Only you, supervisors and admins see these. "}Pass = within ${esc(st ? st.radius : 300)} m of the hospital. Kept 90 days. No locations are stored.</p>
+    ${chips}${list.map(c => ciRow(c, lead)).join("") || `<p class="muted empty">No check-ins yet.</p>`}</section>`;
+}
+function checkinsActCard(){
+  const d = tget("p7ci", "fr_checkins", {p_days:14}, 15000);
+  const st = p7Settings();
+  const admin = st && st.can_edit;
+  return `<section class="card ci-act"><div class="sec-h"><h2>📍 Check-ins</h2><a class="linkbtn" href="#team/checkins">All ›</a></div>
+    <p class="muted">Pass radius: <b>${esc(st ? st.radius : "…")} m</b>${admin ? ` <button type="button" class="linkbtn" data-p7="radius">Change radius</button>` : " · only the admin can change it"}</p>
+    ${d===undefined ? skel(3) + terr("p7ci") : d.slice(0, 6).map(c => ciRow(c, true)).join("") || `<p class="muted">No check-ins in the last 14 days.</p>`}</section>`;
+}
+function tActivity(){ return checkinsActCard() + tActivityBase(); }
+function p7Radius(){
+  const st = p7Settings();
+  sheet("Check-in radius", `<p class="muted">A check-in passes when the phone is within this distance of the hospital’s address. Further away still checks in, but is flagged.</p><label class="gf"><span>Radius in metres (50–2000)</span><input id="ci-r" type="number" inputmode="numeric" min="50" max="2000" step="10" value="${esc(st ? st.radius : 300)}" required></label>`, async (dlg) => {
+    const m = Number(dlg.querySelector("#ci-r").value);
+    if (!(m >= 50 && m <= 2000)) throw new Error("Pick 50 to 2000 m");
+    await rpc("fr_checkin_radius_save", {p_m:Math.round(m)});
+    TC.p7set = {data:Object.assign({}, st||{}, {radius:Math.round(m)}), at:Date.now()}; toast("Radius set to " + Math.round(m) + " m"); setTimeout(() => render({keepScroll:true}), 0);
+  }, "Save radius");
+}
+
+/* ---- who has push on (leads, Team members page) ---- */
+function pushStatusCard(){
+  if (!teamLead()) return "";
+  const d = tget("p7push", "fr_push_status", null, 60000);
+  if (d===undefined) return `<section class="card">${skel(2)}</section>` + terr("p7push");
+  const on = d.filter(x => x.phones > 0);
+  return `<section class="card push-who"><h2>🔔 Phone notifications · ${on.length} of ${d.length} on</h2>
+    <p class="muted">People with notifications off miss alerts when the app is closed. The app reminds them on Home.</p>
+    <div class="pw-list">${d.map(x => `<span class="pw ${x.phones>0?"on":"off"}">${esc(teamFirst(x.name))} · ${x.phones>0 ? "On" + (x.phones>1 ? " (" + x.phones + " phones)" : "") : "Off"}</span>`).join("")}</div></section>`;
+}
+function tUsers(){ return pushStatusCard() + tUsersBase(); }
+function tAccount(){
+  const c = teamUser() ? p7().consent : null;
+  return tAccountBase() + `<section class="card"><div class="row"><span class="qi">📍</span><div class="grow"><b>Location for check-in</b><div class="muted">${c ? "Allowed on this phone since " + esc(p7When(c.at)) + ". Used once per tap; never stored." : "Not allowed yet. You’ll be asked the first time you tap I’m on site."}</div></div>${c ? `<button type="button" class="btn sm ghost" data-p7="consent-x">Withdraw</button>` : ""}</div></section>`;
+}
+
+/* ---- daily summary page ---- */
+function tSummary(){
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(route.arg||"") ? route.arg : sydToday();
+  const d = tget("p7sum:" + day, "fr_summary", {p_day:day}, 60000);
+  const nav = `<div class="sum-nav"><a class="btn sm" href="#team/summary/${isoAdd(day, -1)}" aria-label="Previous day">‹</a><b>${esc(tDmy(day, {year:"numeric"}))}</b>${day < sydToday() ? `<a class="btn sm" href="#team/summary/${isoAdd(day, 1)}" aria-label="Next day">›</a>` : `<span class="btn sm ghost" aria-hidden="true">›</span>`}</div>`;
+  if (d===undefined) return `<section class="card">${nav}${skel(6)}</section>` + terr("p7sum:" + day);
+  const hs = d.hospitals || []; const t = d.totals || {}; const ck = d.checkins || {pass:0, flag:0};
+  const busy = hs.filter(h => h.lines || h.total || h.low || h.expiring || h.expired || h.issues || h.checkins_pass || h.checkins_flag);
+  const stat = (n, l, cls) => `<div class="sum-st${cls&&n?" "+cls:""}"><b>${esc(n)}</b><small>${esc(l)}</small></div>`;
+  return `<section class="card sum-card">${nav}
+    <p class="muted">${d.sent_at ? "Sent to supervisors and admins at " + esc(hhmm(d.sent_at)) + "." : "The summary goes to supervisors and admins at 7pm on weekdays."}</p>
+    <div class="sum-grid">${stat(t.lines||0, "delivery lines")}${stat(t.low||0, "low stock", "warn")}${stat(t.expiring||0, "expiring ≤30 days", "warn")}${stat(d.issues_open||0, "open issues", "warn")}${stat((ck.pass||0)+(ck.flag||0), "check-ins")}${stat((d.recalls||[]).length, "recalls unread", "warn")}</div></section>
+  <section class="card"><h2>🚚 Deliveries by hospital</h2>${busy.length ? busy.map(h => `<div class="sum-h"><b>${esc(h.short)}</b><small>${h.lines ? esc(h.lines + " line" + (h.lines==1?"":"s") + " · " + h.boxes + " box" + (h.boxes==1?"":"es") + (h.each ? " + " + h.each + " EA" : "") + " · " + h.wards + " ward" + (h.wards==1?"":"s")) : "No deliveries ticked"}${h.total ? " · " + esc(h.done + "/" + h.total) + " wards done" : ""}</small>
+      <small class="muted">${[h.low ? h.low + " low" : "", h.expiring ? h.expiring + " expiring" : "", h.expired ? h.expired + " expired" : "", h.issues ? h.issues + " open issue" + (h.issues==1?"":"s") : "", (h.checkins_pass||h.checkins_flag) ? (h.checkins_pass + h.checkins_flag) + " check-in" + ((h.checkins_pass + h.checkins_flag)==1?"":"s") + (h.checkins_flag ? " (" + h.checkins_flag + " flagged)" : "") : ""].filter(Boolean).map(esc).join(" · ")}</small></div>`).join("") : `<p class="muted empty">Nothing recorded this day.</p>`}</section>
+  <section class="card"><div class="sec-h"><h2>📦 Low stock (${(d.low_items||[]).length})</h2><a class="linkbtn" href="#team/alerts">Low stock ›</a></div>${(d.low_items||[]).slice(0, 30).map(i => `<div class="sum-i"><b>${esc(i.hospital)}</b> · ${esc(i.code)} ${esc(i.name||"")}<small>${esc(i.on_hand)} on hand · par ${esc(i.par)}</small></div>`).join("") || `<p class="muted">None.</p>`}</section>
+  <section class="card"><h2>⏳ Expiring within 30 days (${(d.expiring_items||[]).length})</h2>${(d.expiring_items||[]).slice(0, 30).map(i => `<div class="sum-i${i.expires < day ? " gone" : ""}"><b>${esc(i.hospital)}</b> · ${esc(i.code)} ${esc(i.name||"")}<small>${i.expires < day ? "Expired " : "Expires "}${esc(tDmy(i.expires))}</small></div>`).join("") || `<p class="muted">None.</p>`}</section>
+  <section class="card"><div class="sec-h"><h2>⚠️ Open issue reports (${d.issues_open||0})</h2><a class="linkbtn" href="#team/issues">Issues ›</a></div></section>
+  <section class="card"><div class="sec-h"><h2>📍 Check-ins: ${esc(ck.pass||0)} on site, ${esc(ck.flag||0)} flagged</h2><a class="linkbtn" href="#team/checkins">Check-ins ›</a></div></section>
+  <section class="card"><div class="sec-h"><h2>⚠️ Recall posts not read by everyone</h2><a class="linkbtn" href="#team/updates">Updates ›</a></div>${(d.recalls||[]).map(r => `<div class="sum-i"><b>${esc(r.title)}</b><small>${esc(r.unread)} not read yet · posted ${esc(ago(r.at))}</small></div>`).join("") || `<p class="muted">Everyone has read the recent recalls.</p>`}</section>`;
+}
+
+document.addEventListener("change", (ev) => {
+  const s = ev.target.closest("[data-p7=ci-h]"); if (!s) return;
+  p7Sel = s.value; p7Last = null; render({keepScroll:true});
+});
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-p7]"); if (!b || b.tagName==="SELECT") return;
+  const a = b.dataset.p7;
+  if (a==="ci-go"){ ev.preventDefault(); return p7Go(); }
+  if (a==="consent-x"){ return p7Withdraw(); }
+  if (a==="nudge-x"){ p7().nudgeX = Date.now(); p7Save(); toast("Hidden for a week. Turn on any time in Notifications."); return render({keepScroll:true}); }
+  if (a==="radius"){ return p7Radius(); }
+  if (a==="ci-filter"){ p7Filter = b.dataset.f; return render({keepScroll:true}); }
 });
 
 function renderStockDeliveryHistory(siteId){
