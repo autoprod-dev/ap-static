@@ -74,6 +74,17 @@
       "activeOrder": 6
     },
     {
+      "id": "account-radar",
+      "name": "Account Radar",
+      "description": "Renewals, upsell, quotes and pipeline for a Microsoft CSP account manager (sample data).",
+      "status": "Test",
+      "category": "Business",
+      "url": "https://autoprod-dev.github.io/ap-static/5be6a7eae03718488ecb3f4de724b22c/account-radar/?notrack=1",
+      "icon": "📡",
+      "accent": "#ff6a1a",
+      "added": "2026-12-14"
+    },
+    {
       "id": "prepline-team",
       "name": "Prepline Team",
       "description": "Full Prepline, set up for the team to use together.",
