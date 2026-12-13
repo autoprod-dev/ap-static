@@ -21,5 +21,5 @@ Account Radar is a simple app that keeps all your account work in one place: who
 ## Please remember
 - Your data stays **on this device, in this browser**. Nothing is uploaded and nothing is sent to anyone.
 - Because of that, please press **Settings, Download backup** once a week and keep the file safe. If you clear your browser data or change phone, you can use **Restore backup**.
-- The first screens use made-up sample companies so you can try everything. When you are ready, use Settings, **Clear everything**, then Smart Import your real files.
+- The first screens use made-up sample companies so you can try everything. You do not need to clear them yourself: the sample data clears itself the first time you import, paste or restore your own data. You will see "Sample data removed, your data imported", and **Undo** brings the samples back if you need them. Your settings are kept.
 - Prices in the price list are only examples. Please replace them with your own in Settings.

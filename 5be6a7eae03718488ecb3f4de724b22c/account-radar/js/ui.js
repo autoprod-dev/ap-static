@@ -19,7 +19,7 @@ AR.render=()=>{
 };
 AR.chrome=cur=>{
   const alerts=AR.db.subs.filter(s=>AR.isActive(s)).map(AR.subInfo).filter(i=>i.win||i.bucket==='b1').length;
-  const item=(n,cls)=>'<a class="nl'+(cur===n[0]?' on':'')+'" href="#/'+n[0]+'" '+(cur===n[0]?'aria-current="page"':'')+'><span class="ic">'+n[2]+'</span><span>'+n[1]+'</span>'+(n[0]==='renewals'&&alerts?'<span class="bd" title="Cancel windows open or renewals within '+AR.db.settings.thresholds[0]+' days">'+alerts+'</span>':'')+'</a>';
+  const item=(n,cls)=>'<a class="nl'+(cur===n[0]?' on':'')+'" href="#/'+n[0]+'" '+(cur===n[0]?'aria-current="page"':'')+'><span class="ic">'+n[2]+(n[0]==='renewals'&&alerts?'<span class="bd" aria-label="'+alerts+' alerts" title="Cancel windows open or renewals within '+AR.db.settings.thresholds[0]+' days">'+(alerts>99?'99+':alerts)+'</span>':'')+'</span><span>'+n[1]+'</span>'+'</a>';
   $('#nav').innerHTML=NAV.map(item).join('');
   const main=NAV.filter(n=>n[3]);const moreOn=!main.some(n=>n[0]===cur);
   $('#tabbar').innerHTML=main.map(item).join('')+'<button class="nl'+(moreOn?' on':'')+'" data-act="more" aria-label="More sections"><span class="ic">⋯</span><span>More</span></button>';
