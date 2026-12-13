@@ -1,0 +1,29 @@
+{
+ "name": "Account Radar by Autoprod",
+ "short_name": "Account Radar",
+ "description": "Renewals, upsell, quotes and pipeline for a Microsoft CSP account manager (sample data).",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#071418",
+ "theme_color": "#071418",
+ "lang": "en-AU",
+ "icons": [
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+Customer Name,Customer Domain Name,Offer Name,Quantity,Assigned Licenses,Term,Billing Frequency,Start Date,Commitment End Date,Status,Unit Price
+Subic Bay Marine Services (sample),subic-marine.example,Microsoft 365 Business Standard,30,24,P1Y,Monthly,18/02/2026,18/02/2027,Active,"₱810.00"
+Subic Bay Marine Services (sample),subic-marine.example,Microsoft Defender for Business,30,,P1Y,Monthly,18/02/2026,18/02/2027,Active,220
+Pasig Harbour Logistics (sample),pasig-harbour-logistics.example,Microsoft 365 Business Standard,66,52,P1Y,Monthly,2026-01-07T00:00:00Z,2027-01-07T00:00:00Z,Active,780
+Pasig Harbour Logistics (sample),pasig-harbour-logistics.example,Microsoft 365 Business Basic,20,11,P1M,Monthly,2026-11-23,2026-12-23,Active,360
+Naga Coffee Roasters (sample),naga-coffee.example,Copilot for Microsoft 365,6,2,P1Y,Monthly,12/12/2026,12/12/2027,Active,1780
+Naga Coffee Roasters (sample),naga-coffee.example,Microsoft 365 Business Premium,38,31,P1Y,Monthly,05/03/2026,05/03/2027,Active,1380
+Naga Coffee Roasters (sample),naga-coffee.example,Microsoft 365 Business Basic,abc,,P1Y,Monthly,05/03/2026,05/03/2027,Active,360
+Naga Coffee Roasters (sample),naga-coffee.example,Microsoft Entra ID P1,38,,P1Y,Monthly,05/03/2026,,Active,420
