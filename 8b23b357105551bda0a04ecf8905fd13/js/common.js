@@ -206,5 +206,57 @@
     document.body.appendChild(host); setTimeout(() => host.remove(), 4500);
   }
 
-  window.L = { C, sb, CATEGORIES, SLOTS, SLOT_START, STATUS, $, $$, esc, peso, photoUrl, toast, manilaNow, manilaDateStr, slotStart, fmtDate, fmtDateTime, loadSettings, loadDishes, loadUsage, remaining, fileToJpeg, dataUrlToBlob, uploadPhoto, icon, IC, applyBrand, logoSrc, DEFAULT_LOGO, dishArt, plateSvg, confetti, mixHex, VERSION: '1.2.0' };
+
+  // ---------- v1.3.0 Booking Calendar & 5-day preorder helpers (Asia/Manila) ----------
+  function formatLeadTime(hours) {
+    const h = Math.max(0, Math.round(Number(hours || 0)));
+    if (h < 24) return h + 'h';
+    const d = Math.floor(h / 24), rem = h % 24;
+    if (rem === 0) return d + (d === 1 ? ' day' : ' days') + ' (' + h + 'h)';
+    return d + 'd ' + rem + 'h (' + h + 'h)';
+  }
+  function leadLabel(hours) { return formatLeadTime(hours); }
+  function leadBadge(hours) { return 'Order ' + formatLeadTime(hours) + ' ahead'; }
+  function blockedMap(raw) {
+    const out = {};
+    if (!raw) return out;
+    if (Array.isArray(raw)) { raw.forEach((x) => { if (typeof x === 'string') out[x] = ''; else if (x && x.date) out[x.date] = x.reason || ''; }); return out; }
+    if (typeof raw === 'object') { Object.keys(raw).forEach((k) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) out[k] = String(raw[k] ?? ''); }); }
+    return out;
+  }
+  function isBlocked(settings, dateStr) { return Object.prototype.hasOwnProperty.call(blockedMap(settings?.blocked_dates), dateStr); }
+  function blockedReason(settings, dateStr) { return blockedMap(settings?.blocked_dates)[dateStr] || ''; }
+  function dateHasSlot(settings, dateStr) {
+    const lead = (settings?.lead_time_hours ?? 120) * 3600e3;
+    return SLOTS.some((sl) => slotStart(dateStr, sl).getTime() >= Date.now() + lead);
+  }
+  function earliestAvailableDate(settings) {
+    for (let i = 0; i < 180; i++) {
+      const ds = manilaDateStr(new Date(Date.now() + i * 86400e3));
+      if (dateHasSlot(settings, ds) && !isBlocked(settings, ds)) return ds;
+    }
+    return manilaDateStr(new Date(Date.now() + 5 * 86400e3));
+  }
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function parseYM(dateStr) {
+    const [y, m] = (dateStr || manilaDateStr()).split('-').map(Number);
+    return { year: y, month: m };
+  }
+  function addMonths(ym, delta) {
+    const d = new Date(Date.UTC(ym.year, ym.month - 1 + delta, 1));
+    return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 };
+  }
+  function monthGrid(year, month) {
+    const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) cells.push(null);
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      cells.push({ dateStr, day });
+    }
+    return { year, month, label: MONTHS[month - 1] + ' ' + year, cells };
+  }
+
+  window.L = { C, sb, CATEGORIES, SLOTS, SLOT_START, STATUS, $, $$, esc, peso, photoUrl, toast, manilaNow, manilaDateStr, slotStart, fmtDate, fmtDateTime, loadSettings, loadDishes, loadUsage, remaining, fileToJpeg, dataUrlToBlob, uploadPhoto, icon, IC, applyBrand, logoSrc, DEFAULT_LOGO, dishArt, plateSvg, confetti, mixHex, formatLeadTime, leadLabel, leadBadge, blockedMap, isBlocked, blockedReason, dateHasSlot, earliestAvailableDate, parseYM, addMonths, monthGrid, VERSION: '1.3.0' };
 })();

@@ -4,54 +4,95 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#FBF7F0">
+<meta name="theme-color" content="#1E2460">
 <title>Lola Jing's · Filipino Home Catering Preorders</title>
-<meta name="description" content="Preorder Lola Jing's Filipino home-cooked favourites, crispy snacks and ready-to-cook packs. Pay with GCash or QR Ph.">
+<meta name="description" content="Preorder Lola Jing's Filipino home-cooked favourites, crispy snacks and ready-to-cook packs. 5-day advance preorders. Pay with GCash or QR Ph.">
 <link rel="icon" type="image/png" href="assets/lola-jings-logo.png">
 <link rel="apple-touch-icon" href="assets/lola-jings-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=1.2.0">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Pacifico&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=1.3.0">
 </head>
 <body class="boutique">
 <header class="topbar" id="topbar">
   <a class="brandmark has-logo" href="#top" id="brandmark"><img id="brandLogo" src="assets/lola-jings-logo.svg" alt="Lola Jing's"><span class="bm-name" id="brandName">Lola Jing's</span></a>
   <nav class="toplinks"><a href="#menuSec">Menu</a><a href="#howTo">How it works</a></nav>
-  <button class="cartbtn" id="headerCart" aria-label="View order"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg><span class="ct-label">My order</span><span class="cart-badge" id="cartBadge">0</span></button>
+  <button class="cartbtn" id="headerCart" aria-label="View order"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg><span class="ct-label">My Order</span><span class="cart-badge" id="cartBadge">0</span></button>
 </header>
 
 <section class="hero" id="top">
+  <div class="hero-decors" aria-hidden="true">
+    <svg class="hd hd-1" viewBox="0 0 40 40"><polygon points="20,4 36,34 4,34" fill="#FFC21A"/></svg>
+    <svg class="hd hd-2" viewBox="0 0 40 40"><path d="M22 2L8 22h11l-3 16 16-20H21z" fill="#FFC21A"/></svg>
+    <svg class="hd hd-3" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#FFC21A" stroke-width="5" stroke-dasharray="6 6"/></svg>
+    <svg class="hd hd-4" viewBox="0 0 40 40"><polygon points="20,4 36,34 4,34" fill="#F27D16"/></svg>
+  </div>
   <div class="hero-inner">
     <div class="hero-copy">
-      <div><span class="status-pill" id="heroStatus"><span class="dot pulse"></span>Checking today's kitchen…</span></div>
+      <div class="hero-pills">
+        <span class="status-pill" id="heroStatus"><span class="dot pulse"></span>Checking today's kitchen…</span>
+        <span class="preorder-pill" id="heroLeadPill">Order 5 days (120h) ahead</span>
+      </div>
       <div class="logo" id="heroLogo"><img src="assets/lola-jings-logo.svg" alt="Lola Jing's"></div>
-      <h1 id="heroTitle">Lutong bahay, <em>made with love</em> for every handaan</h1>
+      <div class="script-eyebrow">Crispy, Crunchy &amp; Ready-to-Cook!</div>
+      <h1 id="heroTitle">Lutong bahay, <em>made fresh</em> for every handaan</h1>
       <p class="tagline" id="heroTagline">Filipino home-cooked favourites · Preorder for your celebrations</p>
       <div class="hero-badges" id="heroBadges"></div>
-      <div class="hero-cta"><a class="btn primary pill" href="#menuSec" id="ctaMenu">Browse Menu</a><a class="btn ghost pill" href="#howTo">How Preordering Works</a></div>
+      <div class="hero-cta">
+        <a class="btn sun pill cta-big" href="#menuSec" id="ctaMenu">Browse Menu ↓</a>
+        <a class="btn hero-outline pill" href="#howTo">How Preordering Works</a>
+      </div>
     </div>
     <div class="hero-art" id="heroArt"></div>
   </div>
 </section>
 
+<div class="promo-strip" aria-label="Store highlights">
+  <div class="promo-track">
+    <span class="promo-lead">★ Order 5 days (120h) ahead</span>
+    <span>🍳 Cooked Fresh to Order</span>
+    <span>💳 Direct GCash / QR Ph · ₱0 Fees</span>
+    <span>🛵 Lalamove &amp; Grab Delivery</span>
+    <span>🎉 Party Trays, Crispy Snacks &amp; Ready-to-Cook</span>
+    <span class="promo-lead">★ Order 5 days (120h) ahead</span>
+    <span>🍳 Cooked Fresh to Order</span>
+    <span>💳 Direct GCash / QR Ph · ₱0 Fees</span>
+    <span>🛵 Lalamove &amp; Grab Delivery</span>
+    <span>🎉 Party Trays, Crispy Snacks &amp; Ready-to-Cook</span>
+  </div>
+</div>
+
 <main class="wrap" id="menuSec">
   <div id="storeBanner"></div>
   <div class="menu-tools">
-    <div class="searchbar"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="menuSearch" placeholder="Search dishes, e.g. empanada" aria-label="Search the menu" autocomplete="off"></div>
+    <div class="searchbar"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="menuSearch" placeholder="Search dishes, e.g. nuggets, taco, empanada…" aria-label="Search the menu" autocomplete="off"></div>
     <div class="cats" id="cats"></div>
   </div>
   <div class="menu-head" id="menuHead"></div>
   <div id="menu" class="menu"><p class="muted">Loading menu…</p></div>
 
   <section class="how" id="howTo">
-    <div class="eyebrow">Simple &amp; secure</div>
-    <h2>How preordering works</h2>
-    <div class="how-steps">
-      <div class="how-step"><div class="n">1</div><b>Pick your favourites</b><p>Choose dishes and sizes, then tap <b>View order</b>.</p></div>
-      <div class="how-step"><div class="n">2</div><b>Pickup or delivery</b><p>Name, mobile, date and time slot. Delivery by Lalamove or Grab.</p></div>
-      <div class="how-step"><div class="n">3</div><b>Pay by GCash / QR Ph</b><p>Scan the QR, then upload your receipt screenshot. ₱0 fees.</p></div>
-      <div class="how-step"><div class="n">4</div><b>Keep your order code</b><p>We'll confirm as soon as your payment is checked.</p></div>
+    <div class="how-head">
+      <div class="script-eyebrow dark">Super easy</div>
+      <h2>How preordering works</h2>
+    </div>
+    <div class="how-steps how-3">
+      <div class="how-step hs-1">
+        <div class="n">1</div>
+        <b>Pick your favourites &amp; sizes</b>
+        <p>Tap any dish to choose flavours or tray sizes, then tap <b>View order</b>.</p>
+      </div>
+      <div class="how-step hs-2">
+        <div class="n">2</div>
+        <b>Choose your advance preorder date</b>
+        <p>Pick an available date on our interactive booking calendar, plus pickup or Lalamove/Grab delivery.</p>
+      </div>
+      <div class="how-step hs-3">
+        <div class="n">3</div>
+        <b>Pay via GCash / QR Ph (₱0 fees)</b>
+        <p>Scan the QR, upload your receipt screenshot, and keep your order code while we confirm.</p>
+      </div>
     </div>
   </section>
 </main>
@@ -69,8 +110,8 @@
 <div id="sheetHost"></div>
 
 <script src="vendor/supabase.js"></script>
-<script src="js/config.js?v=1.2.0"></script>
-<script src="js/common.js?v=1.2.0"></script>
-<script src="js/boutique.js?v=1.2.0"></script>
+<script src="js/config.js?v=1.3.0"></script>
+<script src="js/common.js?v=1.3.0"></script>
+<script src="js/boutique.js?v=1.3.0"></script>
 </body>
 </html>

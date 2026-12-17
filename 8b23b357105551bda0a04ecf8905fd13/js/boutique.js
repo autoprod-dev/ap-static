@@ -1,7 +1,7 @@
 /* Lola Jing's public Client Boutique v1.2.0: menu, cart, PH order form, GCash / QR Ph checkout */
 (async function () {
   const { sb, $, $$, esc, peso, photoUrl, toast, CATEGORIES, icon } = L;
-  const state = { settings: null, dishes: [], usage: [], cart: [], cat: 'All', q: '', sel: {}, date: null, checkout: null, detail: null, pop: null, lastN: 0 };
+  const state = { settings: null, dishes: [], usage: [], cart: [], cat: 'All', q: '', sel: {}, date: null, calYM: null, checkout: null, detail: null, pop: null, lastN: 0 };
   const preview = new URLSearchParams(location.search).has('preview');
   let menuKey = '', catKey = '';
 
@@ -9,21 +9,16 @@
     try {
       const [s, d, u] = await Promise.all([L.loadSettings(), L.loadDishes(false), L.loadUsage()]);
       state.settings = s; state.dishes = d; state.usage = u;
-      if (!state.date) state.date = earliestDate();
+      if (!state.date || !L.dateHasSlot(s, state.date) || L.isBlocked(s, state.date)) state.date = earliestDate();
+      if (!state.calYM) state.calYM = L.parseYM(state.date);
       render();
     } catch (e) { $('#menu').innerHTML = '<div class="banner closed">Sorry, the menu could not load. Please check your internet and refresh.</div>'; console.error(e); }
   }
 
-  function earliestDate() {
-    const lead = (state.settings?.lead_time_hours ?? 24) * 3600e3;
-    for (let i = 0; i < 60; i++) {
-      const ds = L.manilaDateStr(new Date(Date.now() + i * 86400e3));
-      if (L.SLOTS.some((sl) => L.slotStart(ds, sl).getTime() >= Date.now() + lead)) return ds;
-    }
-    return L.manilaDateStr();
-  }
+  function earliestDate() { return L.earliestAvailableDate(state.settings); }
   function slotOk(ds, sl) {
-    const lead = (state.settings?.lead_time_hours ?? 24) * 3600e3;
+    if (L.isBlocked(state.settings, ds)) return false;
+    const lead = (state.settings?.lead_time_hours ?? 120) * 3600e3;
     return L.slotStart(ds, sl).getTime() >= Date.now() + lead;
   }
 
@@ -49,10 +44,15 @@
     if (preview) bh += '<div class="banner info">' + icon('eye') + ' Staff preview of the Client Boutique</div>';
     if (!s.store_open) bh += '<div class="banner closed">' + icon('clock') + ' ' + esc(s.closed_message) + '</div>';
     if (state.dishes.some((d) => d.is_sample)) bh += '<div class="banner warn">Sample menu for testing. Real dishes coming soon.</div>';
+    const earliest = earliestDate();
+    bh += '<div class="cal-preview" id="calPreviewBar"><div><b>' + icon('calendar') + ' ' + esc(L.leadBadge(s.lead_time_hours)) + '</b><span>Earliest available date: <b>' + esc(L.fmtDate(earliest)) + '</b> · Selected: <b>' + esc(L.fmtDate(state.date)) + '</b></span></div><button type="button" class="btn sm ghost pill" id="openCalPreview">' + icon('calendar') + ' Booking Calendar</button></div>';
     ban.innerHTML = bh;
+    if ($('#openCalPreview')) $('#openCalPreview').onclick = openCalPreview;
     const st = $('#heroStatus');
     st.className = 'status-pill' + (s.store_open ? '' : ' closed');
     st.innerHTML = '<span class="dot pulse"></span>' + (s.store_open ? 'Open for preorders' : 'Not taking preorders right now');
+    if ($('#heroLeadPill')) $('#heroLeadPill').textContent = L.leadBadge(s.lead_time_hours);
+    $$('.promo-lead').forEach((el) => { el.textContent = '★ ' + L.leadBadge(s.lead_time_hours); });
     $('#heroTitle').innerHTML = b.hero_title ? esc(b.hero_title) : 'Lutong bahay, <em>made with love</em> for every handaan';
     $('#heroTagline').textContent = s.tagline || '';
     let ht = $('#heroText');
@@ -61,7 +61,7 @@
     ht.textContent = htxt;
     const fee = Number(s.delivery_fee) > 0 ? 'Delivery ' + peso(s.delivery_fee) : 'Lalamove / Grab delivery';
     $('#heroBadges').innerHTML = [
-      [icon('clock'), 'Order ' + s.lead_time_hours + 'h ahead'],
+      [icon('calendar'), L.leadBadge(s.lead_time_hours)],
       [icon('truck'), 'Pickup or ' + fee],
       [icon('qr'), 'GCash / QR Ph · ₱0 fees'],
     ].map(([i, t]) => '<span class="hero-badge">' + i + esc(t) + '</span>').join('');
@@ -155,19 +155,28 @@
     return '<button type="button" class="addbtn" data-add="' + d.id + '" data-size="' + esc(sz.label) + '" ' + (out || !state.settings.store_open ? 'disabled' : '') + '>' + icon('plus') + (big ? 'Add to order' : 'Add') + '</button>';
   }
 
+  const CARD_THEMES = ['poster-navy', 'poster-emerald', 'poster-crimson', 'poster-orange'];
+  function cardTheme(d, i) {
+    const c = (d.category || '').toLowerCase();
+    if (c.includes('ready-to-cook')) return i % 2 ? 'poster-crimson' : 'poster-orange';
+    if (c.includes('snack') || c.includes('merienda')) return 'poster-emerald';
+    return CARD_THEMES[i % CARD_THEMES.length];
+  }
   function dishCard(d, animate, i) {
     const { left, inCart, out, low } = stockInfo(d);
     const sizes = sizesOf(d); const sz = selSize(d);
-    return '<article class="dish ' + (out ? 'out ' : '') + (animate ? 'reveal' : '') + '" style="--i:' + Math.min(i, 8) + '" data-dish="' + d.id + '">' +
-      '<div class="ph" data-open="' + d.id + '">' + (d.photo_path ? '<img src="' + esc(photoUrl(d.photo_path)) + '" alt="' + esc(d.name) + '" loading="lazy">' : L.dishArt(d)) +
+    const th = cardTheme(d, i);
+    return '<article class="dish ' + th + ' ' + (out ? 'out ' : '') + (animate ? 'reveal' : '') + '" style="--i:' + Math.min(i, 8) + '" data-dish="' + d.id + '">' +
+      '<div class="ph" data-open="' + d.id + '"><div class="ph-frame">' + (d.photo_path ? '<img src="' + esc(photoUrl(d.photo_path)) + '" alt="' + esc(d.name) + '" loading="lazy">' : L.dishArt(d)) + '</div>' +
         (out ? '<span class="badge soldout">Sold Out</span>' : low ? '<span class="badge low">Only ' + (left - inCart) + ' left for ' + esc(L.fmtDate(state.date)) + '</span>' : '') +
+        (sz ? '<div class="price-sticker' + (state.tick === d.id ? ' tick' : '') + '"><span>FOR ONLY</span><b>' + peso(sz.price) + '</b></div>' : '') +
         '<span class="ph-view">View details</span></div>' +
       '<div class="body">' +
         '<div><span class="chip">' + esc(d.category) + '</span></div>' +
         '<h3 data-open="' + d.id + '">' + esc(d.name) + '</h3>' +
         '<div class="desc">' + esc(d.description) + '</div>' +
         (sizes.length > 1 ? '<div class="szpills" role="radiogroup" aria-label="Size">' + sizes.map((x) => '<button type="button" role="radio" aria-checked="' + (x === sz) + '" class="szpill ' + (x === sz ? 'on' : '') + '" data-pick="' + d.id + '" data-size="' + esc(x.label) + '">' + esc(x.label) + '<small>' + peso(x.price) + '</small></button>').join('') + '</div>' : '') +
-        '<div class="buyrow"><div>' + (sz ? '<span class="price' + (state.tick === d.id ? ' tick' : '') + '">' + peso(sz.price) + '</span><span class="per">' + esc(sz.label) + '</span>' : '') + (low ? '<span class="stock-note">Low stock</span>' : '') + '</div>' + buyControls(d, sz, out) + '</div>' +
+        '<div class="buyrow"><div>' + (sz ? '<span class="price' + (state.tick === d.id ? ' tick' : '') + '">' + peso(sz.price) + '</span><span class="per">' + esc(sz.label) + '</span>' : '') + (low ? '<span class="stock-note">Low stock</span>' : '') + '</div>' + buyControls(d, sz, out, true) + '</div>' +
       '</div></article>';
   }
 
@@ -239,10 +248,75 @@
     p.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.add) addToCart(b.dataset.add, b.dataset.size); else if (b.dataset.dec) changeQty(b.dataset.dec, b.dataset.size, -1); };
   }
 
+
+  // ---------- interactive Booking Calendar (Asia/Manila) ----------
+  function renderCalendarHtml(idPrefix = 'bcal') {
+    const s = state.settings;
+    const today = L.manilaDateStr();
+    const ym = state.calYM || L.parseYM(state.date);
+    const curYM = L.parseYM(today);
+    const grid = L.monthGrid(ym.year, ym.month);
+    const canPrev = ym.year > curYM.year || (ym.year === curYM.year && ym.month > curYM.month);
+    const blockedInMonth = [];
+    const cells = grid.cells.map((cell) => {
+      if (!cell) return '<span aria-hidden="true"></span>';
+      const { dateStr, day } = cell;
+      const blocked = L.isBlocked(s, dateStr);
+      const ok = !blocked && L.dateHasSlot(s, dateStr);
+      const sel = dateStr === state.date;
+      const isToday = dateStr === today;
+      const reason = blocked ? L.blockedReason(s, dateStr) : '';
+      if (blocked && dateStr >= today) blockedInMonth.push({ dateStr, reason });
+      const cls = ['cal-cell', blocked ? 'blocked' : ok ? 'avail' : 'past', sel ? 'sel' : '', isToday ? 'today' : ''].filter(Boolean).join(' ');
+      const title = blocked ? ('Unavailable' + (reason ? ': ' + reason : '')) : (!ok ? ('Requires ' + L.leadLabel(s.lead_time_hours) + ' advance preorder') : ('Select ' + L.fmtDate(dateStr)));
+      return '<button type="button" class="' + cls + '" data-caldate="' + dateStr + '" title="' + esc(title) + '" aria-label="' + esc(title) + '" ' + (ok ? '' : 'disabled') + '><span class="cal-d">' + day + '</span></button>';
+    }).join('');
+    const blockedNote = blockedInMonth.length
+      ? '<div class="small muted" style="margin-top:8px"><b>Unavailable this month:</b> ' + blockedInMonth.map((x) => esc(L.fmtDate(x.dateStr)) + (x.reason ? ' (' + esc(x.reason) + ')' : '')).join(' · ') + '</div>'
+      : '';
+    return '<div class="cal" id="' + idPrefix + '">' +
+      '<div class="cal-head"><button type="button" class="cal-nav" data-calnav="-1" aria-label="Previous month" ' + (canPrev ? '' : 'disabled') + '>‹</button><b data-caltitle>' + esc(grid.label) + '</b><button type="button" class="cal-nav" data-calnav="1" aria-label="Next month">›</button></div>' +
+      '<div class="cal-dow"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>' +
+      '<div class="cal-grid">' + cells + '</div>' +
+      '<div class="cal-legend"><span><i class="lg-av"></i>Available</span><span><i class="lg-sel"></i>Selected</span><span><i class="lg-bl"></i>Blocked / Full</span><span><i class="lg-mu"></i>Too soon</span></div>' +
+      blockedNote + '</div>' +
+      '<div class="cal-picked"><div><span>' + icon('calendar') + ' ' + esc(L.fmtDate(state.date)) + '</span><small>Stock shown is for this date · ' + esc(L.leadBadge(s.lead_time_hours)) + '</small></div><span>✓</span></div>';
+  }
+  function bindCalendar(root, onPick) {
+    $$('[data-calnav]', root).forEach((btn) => btn.onclick = () => {
+      state.calYM = L.addMonths(state.calYM || L.parseYM(state.date), Number(btn.dataset.calnav));
+      onPick(false);
+    });
+    $$('[data-caldate]', root).forEach((btn) => btn.onclick = () => {
+      if (btn.disabled) return;
+      state.date = btn.dataset.caldate;
+      if (form.time_slot && !slotOk(state.date, form.time_slot)) form.time_slot = '';
+      onPick(true);
+    });
+  }
+  function openCalPreview() {
+    state.calYM = L.parseYM(state.date);
+    $('#sheetHost').innerHTML = '<div class="sheet" id="calPreviewSheet"><div class="panel" id="calPreviewPanel"></div></div>';
+    $('#calPreviewSheet').addEventListener('click', (e) => { if (e.target.id === 'calPreviewSheet') closeSheet(); });
+    const draw = () => {
+      const p = $('#calPreviewPanel'); if (!p) return;
+      const s = state.settings;
+      p.innerHTML = '<div class="panel-head"><h2>Booking Calendar</h2><button class="iconbtn" id="calPrevClose" aria-label="Close">' + icon('x') + '</button></div>' +
+        '<p class="small muted" style="margin-top:0">We accept <b>' + esc(L.leadLabel(s.lead_time_hours)) + ' advance preorders</b> so every dish is cooked fresh to order. Tap an available date below to check stock and start ordering.</p>' +
+        renderCalendarHtml('previewCal') +
+        '<button class="btn primary big" id="calPrevDone" style="margin-top:14px">Use ' + esc(L.fmtDate(state.date)) + '</button>';
+      $('#calPrevClose').onclick = closeSheet;
+      $('#calPrevDone').onclick = () => { render(); closeSheet(); toast('Showing availability for ' + L.fmtDate(state.date)); };
+      bindCalendar(p, (picked) => { if (picked) render(); draw(); });
+    };
+    draw();
+  }
+
   // ---------- checkout ----------
   const form = { customer_name: '', mobile: '', time_slot: '', fulfilment: 'pickup', barangay: '', street: '', landmark: '', notes: '', gcash_ref: '' };
 
   function openCheckout(step = 1) {
+    state.calYM = L.parseYM(state.date);
     $('#sheetHost').innerHTML = '<div class="sheet drawer" id="checkoutPanel"><div class="panel" id="panel"></div></div>';
     $('#checkoutPanel').addEventListener('click', (e) => { if (e.target.id === 'checkoutPanel' && !state.checkout) closeSheet(); });
     renderCheckout(step);
@@ -270,9 +344,11 @@
         '<div class="sect" id="sectDetails"><h3><span class="n">2</span>Pickup / delivery details</h3>' +
           '<label for="f_name">Full name *</label><input type="text" id="f_name" name="customer_name" value="' + esc(form.customer_name) + '" autocomplete="name">' +
           '<label for="f_mobile">Mobile number *</label><input type="tel" id="f_mobile" name="mobile" value="' + esc(form.mobile) + '" placeholder="09XX XXX XXXX" autocomplete="tel">' +
-          '<div class="grid2"><div><label for="f_date">Date *</label><input type="date" id="f_date" value="' + state.date + '" min="' + L.manilaDateStr() + '"></div>' +
-          '<div><label for="f_slot">Time slot *</label><select id="f_slot" name="time_slot"><option value="">Choose…</option>' + slots + '</select></div></div>' +
-          '<p class="small muted">' + icon('clock') + ' Please order at least ' + s.lead_time_hours + ' hours ahead. Stock shown is for the chosen date.</p>' +
+          '<label>Choose your preorder date *</label>' +
+          '<input type="hidden" id="f_date" value="' + esc(state.date) + '">' +
+          renderCalendarHtml('bookingCal') +
+          '<label for="f_slot">Time slot *</label><select id="f_slot" name="time_slot"><option value="">Choose…</option>' + slots + '</select>' +
+          '<p class="small muted">' + icon('clock') + ' Preorders require at least <b>' + esc(L.leadLabel(s.lead_time_hours)) + '</b> advance notice.</p>' +
           '<label>Pickup or delivery? *</label>' +
           '<div class="seg" id="ful"><button type="button" data-ful="pickup" class="' + (form.fulfilment === 'pickup' ? 'on' : '') + '"><span class="seg-ic">' + icon('store') + '</span>Pickup<small>Collect from our kitchen</small></button>' +
           '<button type="button" data-ful="delivery" class="' + (form.fulfilment === 'delivery' ? 'on' : '') + '"><span class="seg-ic">' + icon('truck') + '</span>Delivery<small>Lalamove / Grab rider</small></button></div>' +
@@ -294,7 +370,7 @@
       $$('[data-cdec]', p).forEach((b) => b.onclick = () => { saveForm(); changeQty(b.dataset.cdec, b.dataset.size, -1); if (!state.cart.length) closeSheet(); });
       $$('[data-cadd]', p).forEach((b) => b.onclick = () => { saveForm(); addToCart(b.dataset.cadd, b.dataset.size); renderCheckout(1); });
       $$('#ful button').forEach((b) => b.onclick = () => { saveForm(); form.fulfilment = b.dataset.ful; renderCheckout(1); });
-      $('#f_date').onchange = (e) => { saveForm(); state.date = e.target.value || earliestDate(); if (form.time_slot && !slotOk(state.date, form.time_slot)) form.time_slot = ''; render(); renderCheckout(1); };
+      bindCalendar(p, (picked) => { saveForm(); if (picked) render(); renderCheckout(1); });
       $('#toPay').onclick = () => { saveForm(); const err = validate(); if (err) { toast(err, true); return; } placeOrder(); };
     }
   }
@@ -303,12 +379,13 @@
     if (form.customer_name.trim().length < 2) return 'Please enter your full name.';
     if (form.mobile.replace(/\D/g, '').length < 10) return 'Please enter a valid mobile number.';
     if (!form.time_slot) return 'Please choose a time slot.';
-    if (!slotOk(state.date, form.time_slot)) return 'Please choose a time at least ' + state.settings.lead_time_hours + ' hours from now.';
+    if (L.isBlocked(state.settings, state.date)) return 'Sorry, that date is fully booked or unavailable.';
+    if (!slotOk(state.date, form.time_slot)) return 'Please choose a date at least ' + L.leadLabel(state.settings.lead_time_hours) + ' ahead.';
     if (form.fulfilment === 'delivery' && (!form.barangay.trim() || !form.street.trim())) return 'Please enter your Barangay and Street.';
     return '';
   }
 
-  const ERR = { STORE_CLOSED: 'Sorry, we are not taking preorders right now.', LEAD_TIME: 'That time is too soon. Please choose a later date or time.', NOT_ENOUGH_STOCK: 'Sorry, not enough stock left for', SOLD_OUT: 'Sorry, this is sold out:', DISH_UNAVAILABLE: 'Sorry, this dish is no longer available:', SIZE_UNAVAILABLE: 'Sorry, that size is no longer available for', ADDRESS_REQUIRED: 'Please enter your Barangay and Street.', MOBILE_REQUIRED: 'Please enter a valid mobile number.' };
+  const ERR = { STORE_CLOSED: 'Sorry, we are not taking preorders right now.', DATE_BLOCKED: 'Sorry, that date is fully booked or unavailable.', LEAD_TIME: 'That time is too soon. Please choose a later date or time.', NOT_ENOUGH_STOCK: 'Sorry, not enough stock left for', SOLD_OUT: 'Sorry, this is sold out:', DISH_UNAVAILABLE: 'Sorry, this dish is no longer available:', SIZE_UNAVAILABLE: 'Sorry, that size is no longer available for', ADDRESS_REQUIRED: 'Please enter your Barangay and Street.', MOBILE_REQUIRED: 'Please enter a valid mobile number.' };
 
   async function placeOrder() {
     const btn = $('#toPay'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Sending order…';

@@ -2,7 +2,7 @@
 (async function () {
   const { sb, $, $$, esc, peso, photoUrl, toast, STATUS, icon } = L;
   const CATEGORIES = new Proxy([], { get: (_, k) => { const arr = (S.settings && Array.isArray(S.settings.categories) && S.settings.categories.length) ? S.settings.categories : L.CATEGORIES; const v = arr[k]; return typeof v === 'function' ? v.bind(arr) : v; } });
-  const S = { tab: 'listing', settings: null, dishes: [], usage: [], orders: [], posts: [], enquiries: [], drafts: [], draftPhotos: [], menuPhotos: [], stockDate: L.manilaDateStr(), user: null };
+  const S = { tab: 'listing', settings: null, dishes: [], usage: [], orders: [], posts: [], enquiries: [], drafts: [], draftPhotos: [], menuPhotos: [], stockDate: L.manilaDateStr(), calYM: L.parseYM(L.manilaDateStr()), calPick: null, user: null };
 
   // ---------------- auth ----------------
   async function boot() {
@@ -62,6 +62,7 @@
   }
   function subscribe() {
     sb.channel('hub-live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'lola', table: 'orders' }, (payload) => { if (payload && payload.new) triggerNewOrderAlert(payload.new, false); })
       .on('postgres_changes', { event: '*', schema: 'lola' }, scheduleReload)
       .subscribe((st) => { const d = $('#liveDot'); if (!d) return; d.innerHTML = st === 'SUBSCRIBED' ? '<span class="ld">●</span> Live' : '○ Connecting'; d.classList.toggle('off', st !== 'SUBSCRIBED'); });
   }
@@ -427,6 +428,166 @@
     await loadAll(); renderListing();
   }
 
+
+  // ================= Notifications, Chime, Smart Reminders & .ics Calendar Export =================
+  function notifCfg() {
+    return { sound_enabled: true, browser_alerts: true, prep_alarm_hours: 24, handoff_alarm_hours: 3, alert_email: '', viber_note: '', ...(S.settings?.notification_settings || {}) };
+  }
+  function playChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.42);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + idx * 0.11); osc.stop(now + idx * 0.11 + 0.45);
+      });
+      setTimeout(() => { try { ctx.close(); } catch {} }, 1200);
+      return true;
+    } catch { return false; }
+  }
+  function fireBrowserNotif(title, body) {
+    try {
+      if ('Notification' in window && Notification.permission === 'granted' && notifCfg().browser_alerts) {
+        new Notification(title, { body, icon: 'assets/lola-jings-logo.png', badge: 'assets/lola-jings-logo.png' });
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+  function triggerNewOrderAlert(o, isTest = false) {
+    const cfg = notifCfg();
+    if (cfg.sound_enabled) playChime();
+    const title = (isTest ? '🔔 Test Alert · ' : '🎉 New Preorder · ') + (o.code || 'Lola Jing\'s');
+    const body = (o.customer_name || 'Customer') + ' · ' + L.fmtDate(o.delivery_date) + ' · ' + peso(o.total || 0);
+    fireBrowserNotif(title, body);
+    const bar = $('#newOrderAlert'); if (!bar) return;
+    bar.innerHTML = '<div class="oa-inner"><span class="oa-ic">' + icon('sparkle') + '</span><div class="grow"><b>' + esc(title) + '</b><div class="small">' + esc(body) + (o.time_slot ? ' · ' + esc(o.time_slot) : '') + '</div></div>' +
+      '<button type="button" class="btn sm sun" id="oaView">View Order</button><button type="button" class="iconbtn oa-x" id="oaDismiss" aria-label="Dismiss">' + icon('x') + '</button></div>';
+    bar.classList.remove('hidden');
+    $('#oaDismiss').onclick = () => bar.classList.add('hidden');
+    $('#oaView').onclick = () => {
+      bar.classList.add('hidden');
+      if (S.tab !== 'orders') setTab('orders');
+      setTimeout(() => { const el = o.id ? $('[data-order="' + o.id + '"]') : $('#orderList'); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+    };
+  }
+  function icsUtc(dateObj) {
+    return dateObj.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  }
+  function icsEsc(s) {
+    return String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  }
+  function buildIcsEvent({ uid, start, end, summary, description, location }) {
+    const cfg = notifCfg();
+    const prepH = Math.max(1, Number(cfg.prep_alarm_hours) || 24);
+    const handH = Math.max(1, Number(cfg.handoff_alarm_hours) || 3);
+    const lines = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lola Jings//Catering Hub v1.3.0//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      'UID:' + uid + '@lola-jings',
+      'DTSTAMP:' + icsUtc(new Date()),
+      'DTSTART:' + icsUtc(start),
+      'DTEND:' + icsUtc(end),
+      'SUMMARY:' + icsEsc(summary),
+      'DESCRIPTION:' + icsEsc(description),
+      location ? 'LOCATION:' + icsEsc(location) : '',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT' + prepH + 'H', 'DESCRIPTION:Ingredient & kitchen prep reminder (' + prepH + 'h before) - ' + icsEsc(summary), 'END:VALARM',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT' + handH + 'H', 'DESCRIPTION:Pickup/delivery handoff reminder (' + handH + 'h before) - ' + icsEsc(summary), 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'
+    ].filter(Boolean);
+    return lines.join('\r\n') + '\r\n';
+  }
+  function buildOrderIcs(o) {
+    const start = L.slotStart(o.delivery_date, o.time_slot || 'Morning (8am - 11am)');
+    const end = new Date(start.getTime() + 3 * 3600e3);
+    const items = (o.items || []).map((it) => '- ' + it.qty + 'x ' + it.name + ' (' + it.size + ')').join('\n');
+    const loc = o.fulfilment === 'delivery'
+      ? [o.street, o.barangay ? 'Brgy. ' + o.barangay : '', o.landmark ? 'Landmark: ' + o.landmark : ''].filter(Boolean).join(', ')
+      : (S.settings?.pickup_address || 'Pickup at Lola Jing\'s');
+    const desc = 'Order ' + o.code + ' (' + (STATUS[o.status] || o.status) + ')\nCustomer: ' + o.customer_name + ' (' + o.mobile + ')\nFulfilment: ' + o.fulfilment + '\nTotal: ' + peso(o.total) + '\n\nItems:\n' + items + (o.notes ? '\n\nNotes: ' + o.notes : '');
+    return buildIcsEvent({ uid: 'order-' + (o.id || o.code), start, end, summary: 'Lola Jing\'s ' + o.code + ' · ' + o.customer_name, description: desc, location: loc });
+  }
+  function buildPrepDayIcs(dateStr, dayOrders) {
+    const start = new Date(dateStr + 'T07:00:00+08:00');
+    const end = new Date(dateStr + 'T11:00:00+08:00');
+    const totals = {};
+    dayOrders.forEach((o) => (o.items || []).forEach((it) => { const k = it.name + ' (' + it.size + ')'; totals[k] = (totals[k] || 0) + it.qty; }));
+    const lines = Object.entries(totals).sort().map(([k, q]) => '- ' + q + 'x ' + k).join('\n');
+    const customers = dayOrders.map((o) => '• ' + o.code + ' ' + o.customer_name + ' (' + o.time_slot + ', ' + o.fulfilment + ')').join('\n');
+    return buildIcsEvent({ uid: 'prep-' + dateStr, start, end, summary: 'Lola Jing\'s Kitchen Prep · ' + dayOrders.length + ' order' + (dayOrders.length === 1 ? '' : 's'), description: 'Total dishes to cook:\n' + lines + '\n\nOrders:\n' + customers, location: S.settings?.pickup_address || 'Lola Jing\'s Kitchen' });
+  }
+  function downloadIcs(filename, icsText) {
+    const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Calendar reminder downloaded (' + filename + ')');
+  }
+  function remindersHtml() {
+    const today = L.manilaDateStr();
+    const diffDays = (ds) => Math.round((new Date(ds + 'T12:00:00+08:00') - new Date(today + 'T12:00:00+08:00')) / 86400e3);
+    const pending = S.orders.filter((o) => o.status === 'pending_payment');
+    const active = S.orders.filter((o) => ['pending_payment', 'paid', 'preparing'].includes(o.status));
+    const urgent = active.filter((o) => { const d = diffDays(o.delivery_date); return d >= 0 && d <= 1; });
+    const upcoming = active.filter((o) => { const d = diffDays(o.delivery_date); return d >= 2 && d <= 5; });
+    return '<div class="reminders-panel" id="remindersPanel">' +
+      '<div class="rem-box rem-action"><div class="rem-h"><span>🔴 Action Needed</span><b>' + pending.length + '</b></div>' +
+        (pending.length ? '<div class="rem-list">' + pending.slice(0, 3).map((o) => '<div><b>' + esc(o.code) + '</b> ' + esc(o.customer_name) + ' · ' + (o.receipt_path ? 'Receipt ready' : 'Awaiting receipt') + '</div>').join('') + '</div>' : '<div class="small muted">All receipts checked!</div>') + '</div>' +
+      '<div class="rem-box rem-urgent"><div class="rem-h"><span>🟠 Due Today / Tomorrow</span><b>' + urgent.length + '</b></div>' +
+        (urgent.length ? '<div class="rem-list">' + urgent.slice(0, 3).map((o) => '<div><b>' + esc(L.fmtDate(o.delivery_date)) + '</b> ' + esc(o.customer_name) + ' · ' + (o.items || []).reduce((a, x) => a + x.qty, 0) + ' items</div>').join('') + '</div>' : '<div class="small muted">No urgent orders in the next 48h.</div>') + '</div>' +
+      '<div class="rem-box rem-soon"><div class="rem-h"><span>🔵 Coming Up (Next 5 Days)</span><b>' + upcoming.length + '</b></div>' +
+        (upcoming.length ? '<div class="rem-list">' + upcoming.slice(0, 3).map((o) => '<div><b>' + esc(L.fmtDate(o.delivery_date)) + '</b> ' + esc(o.customer_name) + ' · ' + peso(o.total) + '</div>').join('') + '</div>' : '<div class="small muted">No upcoming preorders in the next 5 days.</div>') + '</div>' +
+    '</div>';
+  }
+  function notifSettingsHtml() {
+    const cfg = notifCfg();
+    const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    const permLabel = perm === 'granted' ? 'Device alerts ON ✓' : perm === 'denied' ? 'Blocked in browser settings' : perm === 'unsupported' ? 'Not supported on this browser' : 'Enable Device Alerts';
+    return '<div class="card" id="notifSettingsCard"><h3>🔔 Order Alerts &amp; Phone Reminders (₱0)</h3>' +
+      '<p class="small muted" style="margin-top:0">Get an instant chime &amp; device alert whenever a new order arrives while the Hub is open, or tap <b>Add Reminder</b> on any order to save it to your phone calendar with automatic alarms.</p>' +
+      '<div class="row" style="margin:10px 0"><button type="button" class="btn sm primary" id="enableAlerts" ' + (perm === 'granted' || perm === 'unsupported' ? 'disabled' : '') + '>' + esc(permLabel) + '</button><button type="button" class="btn sm sun" id="testAlert">🔔 Test Alert</button></div>' +
+      '<div class="row" style="margin:10px 0;gap:18px"><label class="switch"><input type="checkbox" class="tgl" id="nfBrowser" ' + (cfg.browser_alerts ? 'checked' : '') + '> Browser alerts</label><label class="switch"><input type="checkbox" class="tgl" id="nfSound" ' + (cfg.sound_enabled ? 'checked' : '') + '> Alert sound chime</label></div>' +
+      '<div class="grid2"><div><label for="nfPrepHrs">Prep reminder (hours before)</label><input type="number" id="nfPrepHrs" min="1" max="168" value="' + (Number(cfg.prep_alarm_hours) || 24) + '"></div><div><label for="nfHandoffHrs">Pickup/delivery alarm (hours before)</label><input type="number" id="nfHandoffHrs" min="1" max="48" value="' + (Number(cfg.handoff_alarm_hours) || 3) + '"></div></div>' +
+      '<label for="nfEmail">Alert email(s) (optional, for future email forwarding)</label><input type="text" id="nfEmail" value="' + esc(cfg.alert_email || '') + '" placeholder="e.g. lolajings@example.com">' +
+      '<label for="nfViber">Viber / Messenger reminder contact note (optional)</label><input type="text" id="nfViber" value="' + esc(cfg.viber_note || '') + '" placeholder="e.g. Forward new orders to Family Viber group">' +
+      '<button type="button" class="btn primary big" id="saveNotif" style="margin-top:14px">Save notification settings</button></div>';
+  }
+  function bindNotifSettings(host) {
+    const eb = $('#enableAlerts', host);
+    if (eb) eb.onclick = async () => {
+      if (!('Notification' in window)) { toast('This browser does not support device notifications.', true); return; }
+      const p = await Notification.requestPermission();
+      toast(p === 'granted' ? 'Device alerts enabled!' : 'Permission was not granted.');
+      renderOrders();
+    };
+    const tb = $('#testAlert', host);
+    if (tb) tb.onclick = () => {
+      triggerNewOrderAlert({ code: 'LJ-TEST-001', customer_name: 'Maria Santos (Sample)', delivery_date: L.earliestAvailableDate(S.settings), time_slot: 'Midday (11am - 2pm)', total: 485 }, true);
+      toast('Test alert triggered!');
+    };
+    const sbBtn = $('#saveNotif', host);
+    if (sbBtn) sbBtn.onclick = async () => {
+      const next = {
+        browser_alerts: $('#nfBrowser').checked,
+        sound_enabled: $('#nfSound').checked,
+        prep_alarm_hours: Math.max(1, Number($('#nfPrepHrs').value) || 24),
+        handoff_alarm_hours: Math.max(1, Number($('#nfHandoffHrs').value) || 3),
+        alert_email: $('#nfEmail').value.trim(),
+        viber_note: $('#nfViber').value.trim(),
+      };
+      const { error } = await sb.from('lola_settings').update({ notification_settings: next }).eq('id', 1);
+      if (error) toast(error.message, true); else { S.settings.notification_settings = next; toast('Notification settings saved'); }
+    };
+  }
+
   // ================= TAB 2: Orders & Kitchen Prep =================
   S.orderFilter = 'active';
   function renderOrders() {
@@ -435,15 +596,20 @@
     const filters = [['active', 'Active'], ['pending_payment', 'Pending Payment'], ['paid', 'Paid'], ['preparing', 'Preparing'], ['ready', 'Ready / Delivered'], ['cancelled', 'Cancelled'], ['all', 'All']];
     const shown = S.orders.filter((o) => S.orderFilter === 'all' ? true : S.orderFilter === 'active' ? !['ready', 'cancelled'].includes(o.status) : o.status === S.orderFilter);
     host.innerHTML = `<div class="tabhead"><div><div class="eyebrow">Orders</div><h2>Orders &amp; Kitchen Prep</h2><p>New preorders appear instantly. Check the receipt, tap Mark Paid, then cook from the prep list.</p></div></div>
+      ${remindersHtml()}
       <div class="cats noind">${filters.map(([k, l]) => `<button class="${S.orderFilter === k ? 'on' : ''}" data-of="${k}">${l}${k !== 'active' && k !== 'all' && counts[k] ? ` (${counts[k]})` : ''}</button>`).join('')}</div>
       <div id="orderList">${shown.length ? shown.map(orderCard).join('') : `<div class="card" style="text-align:center"><div class="thumb" style="margin:0 auto 8px">${icon('receipt')}</div><p class="muted">No orders here yet. New preorders appear here instantly.</p></div>`}</div>
-      <div class="section-title"><div><div class="eyebrow">Kitchen</div><h2>Auto Kitchen Prep List</h2></div><button class="btn sm ghost" id="printPrep">${icon('print')} Print</button></div>
+      <div class="section-title"><div><div class="eyebrow">Kitchen</div><h2>Auto Kitchen Prep List</h2></div><div class="row"><button class="btn sm ghost" id="goBlockDates">${icon('calendar')} Block Dates</button><button class="btn sm ghost" id="printPrep">${icon('print')} Print</button></div></div>
       <div id="prep">${prepHtml()}</div>
       <div class="section-title"><div><div class="eyebrow">Payments</div><h2>Payment Settings</h2></div></div>
-      ${paymentSettingsHtml()}`;
+      ${paymentSettingsHtml()}
+      <div class="section-title"><div><div class="eyebrow">Alerts</div><h2>Notifications &amp; Reminders</h2></div></div>
+      ${notifSettingsHtml()}`;
     $$('[data-of]', host).forEach((b) => b.onclick = () => { S.orderFilter = b.dataset.of; renderOrders(); });
     bindOrderButtons(host);
     bindPaymentSettings(host);
+    bindNotifSettings(host);
+    $('#goBlockDates').onclick = () => { setTab('boutique'); setTimeout(() => $('#bookingCalCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); };
     $('#printPrep').onclick = () => { document.body.classList.add('print-prep'); window.print(); setTimeout(() => document.body.classList.remove('print-prep'), 500); };
     $$('[data-prep]', host).forEach((cb) => cb.onchange = () => {
       const st = prepState(); if (cb.checked) st[cb.dataset.prep] = 1; else delete st[cb.dataset.prep];
@@ -473,6 +639,7 @@
         ${o.status === 'pending_payment' ? `<button class="btn primary big" data-st="paid" data-id="${o.id}">✅ Mark Paid</button>` : ''}
         ${o.status === 'paid' ? `<button class="btn primary" data-st="preparing" data-id="${o.id}">👩‍🍳 Start Preparing</button>` : ''}
         ${o.status === 'preparing' ? `<button class="btn primary" data-st="ready" data-id="${o.id}">📦 Ready / Delivered</button>` : ''}
+        <button type="button" class="btn sm ghost" data-ics-order="${o.id}">📅 Add Reminder</button>
       </div>
       <details style="margin-top:6px"><summary class="small">More</summary><div class="row">
         <select data-setst="${o.id}" style="width:auto">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -487,6 +654,8 @@
     $$('[data-st]', host).forEach((b) => b.onclick = () => { if (b.dataset.st === 'cancelled' && !confirm('Cancel this order? Its stock will be returned.')) return; setStatus(b.dataset.id, b.dataset.st); });
     $$('[data-setst]', host).forEach((s) => s.onchange = () => setStatus(s.dataset.setst, s.value));
     $$('[data-delorder]', host).forEach((b) => b.onclick = async () => { if (!confirm('Delete this order permanently?')) return; const o = S.orders.find((x) => x.id === b.dataset.delorder); const { error } = await sb.from('lola_orders').delete().eq('id', b.dataset.delorder); if (error) toast(error.message, true); else { if (o?.receipt_path) await sb.storage.from('lola-receipts').remove([o.receipt_path]); toast('Order deleted'); } await loadAll(); renderOrders(); });
+    $$('[data-ics-order]', host).forEach((b) => b.onclick = () => { const o = S.orders.find((x) => x.id === b.dataset.icsOrder); if (o) downloadIcs('lola-order-' + o.code + '.ics', buildOrderIcs(o)); });
+    $$('[data-ics-day]', host).forEach((b) => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const ds = b.dataset.icsDay; const dayOrders = S.orders.filter((o) => o.delivery_date === ds && ['pending_payment', 'paid', 'preparing'].includes(o.status)); downloadIcs('lola-prep-' + ds + '.ics', buildPrepDayIcs(ds, dayOrders)); });
     $$('[data-receipt]', host).forEach((b) => b.onclick = async () => {
       const o = S.orders.find((x) => x.id === b.dataset.receipt);
       const { data, error } = await sb.storage.from('lola-receipts').createSignedUrl(o.receipt_path, 600);
@@ -511,7 +680,7 @@
       const d = days[date]; const entries = Object.entries(d.totals).sort();
       const key = (k) => date + '::' + k;
       const done = entries.filter(([k]) => st[key(k)]).length; const pct = Math.round(100 * done / entries.length);
-      return `<details class="card prep-day" open data-prepday="${date}"><summary><div class="grow"><h3>📅 ${esc(L.fmtDate(date))}</h3><div class="small muted">${d.orders} order${d.orders === 1 ? '' : 's'} · ${d.pickup} pickup · ${d.delivery} delivery · <span data-progtxt>${done}/${entries.length} done</span></div><div class="prog"><i style="width:${pct}%"></i></div></div><span class="chev">${icon('chevron')}</span></summary>
+      return `<details class="card prep-day" open data-prepday="${date}"><summary><div class="grow"><h3>📅 ${esc(L.fmtDate(date))}</h3><div class="small muted">${d.orders} order${d.orders === 1 ? '' : 's'} · ${d.pickup} pickup · ${d.delivery} delivery · <span data-progtxt>${done}/${entries.length} done</span></div><div class="prog"><i style="width:${pct}%"></i></div></div><button type="button" class="btn xs ghost" data-ics-day="${date}">📅 Calendar</button><span class="chev">${icon('chevron')}</span></summary>
         <ul>${entries.map(([k, q]) => { const [n, s] = k.split('||'); const ok = !!st[key(k)]; return `<li class="${ok ? 'done' : ''}"><input type="checkbox" data-prep="${esc(key(k))}" ${ok ? 'checked' : ''} aria-label="Mark prepared"><span><b>${q}×</b> ${esc(s)} ${esc(n)}</span></li>`; }).join('')}</ul></details>`;
     }).join('');
   }
@@ -547,12 +716,12 @@
 
   // ================= TAB 3: Client Boutique (inside Hub) =================
   function storeUrl() { return new URL('index.html', location.href).href.split('?')[0]; }
-  const SWATCHES = [['Terracotta', '#B84A27', '#D49A3A', '#FBF7F0'], ['Lola Navy', '#1E2460', '#FFC21A', '#FBF7F0'], ['Mango', '#D9772B', '#FFC21A', '#FFF9EE'], ['Ube', '#6B3FA0', '#E8A33D', '#FAF6FB'], ['Pandan', '#3D6B52', '#D49A3A', '#F6F8F1'], ['Calamansi', '#5E8C2A', '#F2B705', '#FBFAF0']];
+  const SWATCHES = [['Lola Poster', '#C61F26', '#FFC21A', '#FFFBF2'], ['Lola Navy', '#1E2460', '#FFC21A', '#FFFBF2'], ['Emerald Fiesta', '#0E6B38', '#FFC21A', '#FFFBF2'], ['Warm Mango', '#F27D16', '#FFC21A', '#FFF9EE'], ['Terracotta', '#B84A27', '#D49A3A', '#FBF7F0'], ['Ube', '#6B3FA0', '#E8A33D', '#FAF6FB']];
   function renderBoutique() {
     const host = $('#tabHost'); const s = S.settings; const url = storeUrl();
     const msg = encodeURIComponent("Order from Lola Jing's here: " + url);
     const brand = { ...(s.brand || {}) };
-    const def = { primary: '#B84A27', accent: '#D49A3A', background: '#FBF7F0' };
+    const def = { primary: '#C61F26', accent: '#FFC21A', background: '#FFFBF2' };
     host.innerHTML = `<div class="tabhead"><div><div class="eyebrow">Client Boutique</div><h2>Your online store</h2><p>Open or close preorders, share your link, and make the store look exactly how you like. No code needed.</p></div></div>
       <div class="storestate ${s.store_open ? '' : 'closed'}"><span class="ss-ic">${icon('store')}</span><div><b>Store is ${s.store_open ? 'OPEN' : 'CLOSED'}</b><span class="small" style="opacity:.85">${s.store_open ? 'Customers can preorder now' : 'Customers see your closed message'}</span></div><input type="checkbox" class="tgl" id="storeOpen" ${s.store_open ? 'checked' : ''} aria-label="Open for preorders"></div>
       <div class="card"><h3>${icon('link')} Shareable storefront link</h3>
@@ -563,6 +732,11 @@
           <button class="btn sm ghost" id="shareNative">${icon('share')} Messenger / Share…</button>
           <a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(url)}">${icon('external')} Open store</a>
         </div>
+      </div>
+      <div class="card" id="bookingCalCard">
+        <div class="row between"><h3 style="margin:0">${icon('calendar')} Booking Calendar &amp; Blocked Dates</h3><span class="chip">${esc(L.leadBadge(s.lead_time_hours))}</span></div>
+        <p class="small muted" style="margin:6px 0 10px">Tap any upcoming date to block or unblock it. Dates with active preorders show an order count so you can block them once full.</p>
+        <div id="staffCalHost"></div>
       </div>
       <div class="card"><h3>${icon('store')} Store details</h3>
         <label for="sname">Store name</label><input type="text" id="sname" value="${esc(s.store_name || '')}">
@@ -584,8 +758,8 @@
         <p class="small muted">Colours preview live below. Tap Save to publish them to the Client Boutique.</p>
       </div>
       <div class="card"><h3>${icon('truck')} Ordering &amp; delivery rules</h3>
-        <label for="lead">Minimum lead time (hours before the time slot)</label>
-        <input type="number" id="lead" min="0" max="336" step="1" value="${s.lead_time_hours}">
+        <label for="leadDays">Preorder advance notice (days)</label>
+        <div class="row" style="flex-wrap:nowrap"><input type="number" id="leadDays" min="0" max="30" step="1" value="${Math.round((s.lead_time_hours ?? 120) / 24)}" style="max-width:130px"><span class="small muted" id="leadHoursNote">Shown to clients: <b>Order ${esc(L.formatLeadTime(s.lead_time_hours ?? 120))} ahead</b></span></div>
         <label for="pickup">Pickup address</label><input type="text" id="pickup" value="${esc(s.pickup_address)}">
         <label for="dfee">Delivery fee (₱, 0 = to be arranged)</label><input type="number" id="dfee" min="0" value="${Number(s.delivery_fee) || 0}">
         <label for="dnote">Delivery / Lalamove-Grab note</label><textarea id="dnote">${esc(s.delivery_note)}</textarea>
@@ -622,11 +796,91 @@
     $('#logoReset').onclick = () => { brand.logo_url = L.DEFAULT_LOGO; pv(); toast('Official Lola Jing\'s logo selected. Tap Save to publish.'); };
     pv();
     $('.preview-frame').addEventListener('load', () => setTimeout(pv, 800));
+    $('#leadDays').addEventListener('input', () => {
+      const d = Math.max(0, Math.round(Number($('#leadDays').value) || 0));
+      $('#leadHoursNote').innerHTML = 'Shown to clients: <b>Order ' + esc(L.formatLeadTime(d * 24)) + ' ahead</b>';
+    });
+    function renderStaffCal() {
+      const box = $('#staffCalHost'); if (!box) return;
+      const today = L.manilaDateStr();
+      const bmap = L.blockedMap(S.settings.blocked_dates);
+      const orderCounts = {};
+      S.orders.filter((o) => ['pending_payment', 'paid', 'preparing'].includes(o.status)).forEach((o) => { orderCounts[o.delivery_date] = (orderCounts[o.delivery_date] || 0) + 1; });
+      const ym = S.calYM || L.parseYM(today);
+      const curYM = L.parseYM(today);
+      const grid = L.monthGrid(ym.year, ym.month);
+      const canPrev = ym.year > curYM.year || (ym.year === curYM.year && ym.month > curYM.month);
+      const cells = grid.cells.map((cell) => {
+        if (!cell) return '<span aria-hidden="true"></span>';
+        const { dateStr, day } = cell;
+        const past = dateStr < today;
+        const blocked = Object.prototype.hasOwnProperty.call(bmap, dateStr);
+        const cnt = orderCounts[dateStr] || 0;
+        const sel = S.calPick === dateStr;
+        const cls = ['cal-cell', 'staff-day', past ? 'past' : blocked ? 'blocked' : 'avail', sel ? 'sel' : '', dateStr === today ? 'today' : ''].filter(Boolean).join(' ');
+        const title = blocked ? ('Blocked' + (bmap[dateStr] ? ': ' + bmap[dateStr] : '')) : (cnt ? (cnt + ' active preorder' + (cnt === 1 ? '' : 's')) : 'Tap to block date');
+        return '<button type="button" class="' + cls + '" data-scaldate="' + dateStr + '" title="' + esc(title) + '" ' + (past ? 'disabled' : '') + '><span class="cal-d">' + day + '</span>' + (cnt ? '<span class="ord-dot">' + cnt + '</span>' : '') + '</button>';
+      }).join('');
+      const picked = S.calPick;
+      const pickedBlocked = picked && Object.prototype.hasOwnProperty.call(bmap, picked);
+      const editor = picked ? ('<div class="block-editor" id="blockEditor"><div class="row between"><b>' + esc(L.fmtDate(picked)) + (pickedBlocked ? ' · Blocked' : ' · Available') + '</b><button type="button" class="btn xs ghost" id="closeBlockEd">Close</button></div>' +
+        (orderCounts[picked] ? '<div class="small muted" style="margin-top:4px">📦 ' + orderCounts[picked] + ' active preorder' + (orderCounts[picked] === 1 ? '' : 's') + ' already booked on this date.</div>' : '') +
+        '<label for="blockReason" style="margin-top:8px">Optional reason (shown to customers)</label>' +
+        '<input type="text" id="blockReason" value="' + esc(pickedBlocked ? (bmap[picked] || '') : '') + '" placeholder="e.g. Fully booked, Family holiday">' +
+        '<div class="pill-list" style="margin-top:8px">' + ['Fully booked', 'Family holiday', 'Kitchen closed'].map((r) => '<button type="button" class="btn xs ghost" data-qreason="' + esc(r) + '">' + esc(r) + '</button>').join('') + '</div>' +
+        '<div class="row" style="margin-top:10px">' +
+          (pickedBlocked
+            ? '<button type="button" class="btn sm primary" id="unblockPicked">Unblock date</button><button type="button" class="btn sm ghost" id="confirmBlock">Update reason</button>'
+            : '<button type="button" class="btn sm danger" id="confirmBlock">Block this date</button>') +
+        '</div></div>') : '';
+      const upcoming = Object.keys(bmap).filter((d) => d >= today).sort();
+      const listHtml = '<div class="blocked-list" id="blockedList">' + (upcoming.length
+        ? upcoming.map((d) => '<div class="blocked-item" data-bitem="' + d + '"><div><b>' + esc(L.fmtDate(d)) + '</b><small>' + esc(bmap[d] || 'Unavailable / Blocked') + '</small></div><button type="button" class="btn xs ghost" data-unblock="' + d + '">Unblock</button></div>').join('')
+        : '<div class="small muted">No upcoming dates blocked.</div>') + '</div>';
+      box.innerHTML = '<div class="cal"><div class="cal-head"><button type="button" class="cal-nav" data-scalnav="-1" aria-label="Previous month" ' + (canPrev ? '' : 'disabled') + '>‹</button><b>' + esc(grid.label) + '</b><button type="button" class="cal-nav" data-scalnav="1" aria-label="Next month">›</button></div>' +
+        '<div class="cal-dow"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>' +
+        '<div class="cal-grid">' + cells + '</div>' +
+        '<div class="cal-legend"><span><i class="lg-av"></i>Available</span><span><i class="lg-bl"></i>Blocked</span><span><i class="lg-or"></i>Has preorders</span></div></div>' +
+        editor +
+        '<h4 style="margin:14px 0 4px;font-size:.95rem">Upcoming blocked dates (' + upcoming.length + ')</h4>' + listHtml;
+
+      const saveBlocked = async (nextMap, msg) => {
+        const { error } = await sb.from('lola_settings').update({ blocked_dates: nextMap }).eq('id', 1);
+        if (error) { toast(error.message, true); return; }
+        S.settings.blocked_dates = nextMap;
+        toast(msg);
+        renderStaffCal();
+        try { const w = $('.preview-frame')?.contentWindow; if (w && w.LolaBoutique) { w.LolaBoutique.state.settings.blocked_dates = nextMap; w.LolaBoutique.render(); } } catch {}
+      };
+      $$('[data-scalnav]', box).forEach((b) => b.onclick = () => { S.calYM = L.addMonths(S.calYM || L.parseYM(today), Number(b.dataset.scalnav)); renderStaffCal(); });
+      $$('[data-scaldate]', box).forEach((b) => b.onclick = () => { if (b.disabled) return; S.calPick = (S.calPick === b.dataset.scaldate) ? null : b.dataset.scaldate; renderStaffCal(); });
+      $$('[data-qreason]', box).forEach((b) => b.onclick = () => { const inp = $('#blockReason'); if (inp) inp.value = b.dataset.qreason; });
+      if ($('#closeBlockEd')) $('#closeBlockEd').onclick = () => { S.calPick = null; renderStaffCal(); };
+      if ($('#confirmBlock')) $('#confirmBlock').onclick = () => {
+        const next = { ...bmap, [picked]: ($('#blockReason')?.value || '').trim() };
+        S.calPick = null;
+        saveBlocked(next, 'Date blocked: ' + L.fmtDate(picked));
+      };
+      if ($('#unblockPicked')) $('#unblockPicked').onclick = () => {
+        const next = { ...bmap }; delete next[picked];
+        S.calPick = null;
+        saveBlocked(next, 'Date unblocked: ' + L.fmtDate(picked));
+      };
+      $$('[data-unblock]', box).forEach((b) => b.onclick = () => {
+        const ds = b.dataset.unblock;
+        const next = { ...bmap }; delete next[ds];
+        if (S.calPick === ds) S.calPick = null;
+        saveBlocked(next, 'Date unblocked: ' + L.fmtDate(ds));
+      });
+    }
+    renderStaffCal();
+
     $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Storefront link copied'); } catch { $('#storeLink').select(); document.execCommand('copy'); toast('Storefront link copied'); } };
     $('#shareNative').onclick = async () => { if (navigator.share) { try { await navigator.share({ title: "Lola Jing's", text: "Order from Lola Jing's here:", url }); } catch {} } else { window.open('fb-messenger://share?link=' + encodeURIComponent(url), '_blank'); } };
     $('#storeOpen').onchange = async (e) => { await sb.from('lola_settings').update({ store_open: e.target.checked }).eq('id', 1); toast(e.target.checked ? 'Store opened' : 'Store closed'); await loadAll(); renderBoutique(); syncTop(); };
     $('#saveStore').onclick = async () => {
-      const { error } = await sb.from('lola_settings').update({ lead_time_hours: +$('#lead').value, pickup_address: $('#pickup').value.trim(), delivery_fee: Math.max(0, +$('#dfee').value || 0), delivery_note: $('#dnote').value.trim(), closed_message: $('#cmsg').value.trim(),
+      const daysVal = Math.max(0, Math.round(Number($('#leadDays').value) || 0));
+      const { error } = await sb.from('lola_settings').update({ lead_time_hours: daysVal * 24, pickup_address: $('#pickup').value.trim(), delivery_fee: Math.max(0, +$('#dfee').value || 0), delivery_note: $('#dnote').value.trim(), closed_message: $('#cmsg').value.trim(),
         store_name: $('#sname').value.trim() || "Lola Jing's", tagline: $('#stag').value.trim(), contact_text: $('#scontact').value.trim(), brand: collect(),
         categories: $('#catsEdit').value.split('\n').map((c) => c.trim()).filter(Boolean) }).eq('id', 1);
       if (error) toast(error.message, true); else toast('Store settings saved. Live on the Client Boutique.'); await loadAll(); L.applyBrand(S.settings); syncTop();
@@ -718,6 +972,6 @@
     };
   }
 
-  window.LolaHub = { S, reload: async () => { await loadAll(); renderTab(); } };
+  window.LolaHub = { S, buildOrderIcs, buildPrepDayIcs, reload: async () => { await loadAll(); renderTab(); } };
   await boot();
 })();

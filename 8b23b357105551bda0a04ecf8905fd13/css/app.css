@@ -1,14 +1,16 @@
 /* Lola Jing's v1.2.0 — warm Filipino heritage boutique theme. Brand colours are CSS variables (overridable in Hub > Client Boutique > Look & feel). */
 :root{
-  --canvas:#FBF7F0;--canvas-2:#F4EBDD;--paper:#FFFDF9;--ink:#2A1B14;--ink-2:#5B463A;--muted:#7E6A5C;--line:#E8DCCB;--line-2:#F1E8DB;
-  --brand:#B84A27;--brand-2:#C85A32;--brand-d:#8E3519;--brand-l:#F8E5DB;
-  --gold:#D49A3A;--gold-l:#FAEDD3;--sun:#FFC21A;--navy:#1E2460;--sage:#3D6B52;--sage-l:#E3EFE7;--red:#B3261E;--red-l:#FBE4E1;
+  --canvas:#FFFBF2;--canvas-2:#F5ECD9;--paper:#FFFFFF;--ink:#1A1D3D;--ink-2:#3C4064;--muted:#686B86;--line:#E6DEC8;--line-2:#F0E9D8;
+  --brand:#C61F26;--brand-2:#DF2B33;--brand-d:#99151B;--brand-l:#FDE8E9;
+  --gold:#FFC21A;--gold-l:#FFF3CC;--sun:#FFC21A;--navy:#1E2460;--navy-d:#131847;--emerald:#0E6B38;--orange:#F27D16;--sage:#0E6B38;--sage-l:#E1F4EA;--red:#C61F26;--red-l:#FDE6E7;
   --radius:22px;--r-md:16px;--r-sm:12px;
   --sh-1:0 1px 2px rgba(42,27,20,.06),0 2px 10px rgba(42,27,20,.05);
   --sh-2:0 2px 4px rgba(42,27,20,.04),0 14px 30px -10px rgba(42,27,20,.20);
   --sh-3:0 30px 70px -20px rgba(42,27,20,.40);
   --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);
-  --serif:'Fraunces','Iowan Old Style','Palatino Linotype',Georgia,serif;
+  --serif:'Fredoka','Plus Jakarta Sans',system-ui,sans-serif;
+  --script:'Pacifico',cursive;
+  --pgrid:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);
   --sans:'Plus Jakarta Sans','Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M0 14h28M14 0v28' stroke='%23B84A27' stroke-opacity='.06' stroke-width='1'/%3E%3Ccircle cx='14' cy='14' r='1.6' fill='%23D49A3A' fill-opacity='.18'/%3E%3C/svg%3E");
@@ -533,3 +535,213 @@ details summary{font-weight:700;cursor:pointer;padding:8px 0;font-size:1rem}
 @keyframes zoomIn{from{transform:scale(1.08)}to{transform:none}}
 @keyframes flash{0%{background:var(--sage-l)}100%{background:var(--paper)}}
 @keyframes confetti{0%{transform:translate3d(0,0,0) rotate(0)}100%{transform:translate3d(var(--dx),105vh,0) rotate(var(--rot));opacity:.9}}
+
+
+/* ---------- v1.3.0 Booking Calendar ---------- */
+.cal{background:var(--paper);border:1.5px solid var(--line);border-radius:20px;padding:14px;margin:8px 0 10px;box-shadow:var(--sh-1)}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cal-head b{font-family:var(--serif);font-size:1.12rem;color:var(--ink)}
+.cal-nav{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--canvas);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem;color:var(--ink);transition:all .2s var(--ease)}
+.cal-nav:hover:not(:disabled){border-color:var(--brand);background:var(--brand-l);color:var(--brand-d)}
+.cal-nav:disabled{opacity:.35;cursor:not-allowed}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-cell{position:relative;height:48px;min-height:44px;border-radius:12px;border:1.5px solid transparent;background:var(--canvas);color:var(--ink);font-weight:700;font-size:.9rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;transition:all .18s var(--ease)}
+.cal-cell.avail:hover{border-color:var(--brand);background:var(--brand-l);color:var(--brand-d);transform:translateY(-1px)}
+.cal-cell.sel{background:linear-gradient(180deg,var(--brand-2),var(--brand))!important;color:#fff!important;border-color:var(--brand)!important;box-shadow:0 6px 14px -6px var(--brand);transform:scale(1.04)}
+.cal-cell.today{border-color:var(--gold)}
+.cal-cell.past{background:transparent;color:#c2b4a6;cursor:not-allowed;opacity:.55}
+.cal-cell.blocked{background:var(--red-l);color:#9a322b;border-color:#efc7c3;cursor:not-allowed}
+.cal-cell.blocked .cal-d{text-decoration:line-through}
+.cal-cell.blocked::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--red)}
+.cal-cell.staff-day{cursor:pointer}
+.cal-cell.staff-day.past{opacity:.45;cursor:default}
+.cal-cell.staff-day.blocked{cursor:pointer}
+.cal-cell.staff-day.blocked:hover{border-color:var(--red);transform:translateY(-1px)}
+.cal-cell .ord-dot{font-size:.62rem;font-weight:800;line-height:1;padding:2px 5px;border-radius:999px;background:var(--gold-l);color:#7A4F0E}
+.cal-cell.sel .ord-dot{background:rgba(255,255,255,.22);color:#fff}
+.cal-cell.blocked .ord-dot{background:rgba(179,38,30,.15);color:#7f1d17}
+.cal-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:.76rem;color:var(--muted);font-weight:600}
+.cal-legend span{display:inline-flex;align-items:center;gap:5px}
+.cal-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.cal-legend .lg-av{background:var(--canvas);border:1.5px solid var(--line)}
+.cal-legend .lg-sel{background:var(--brand)}
+.cal-legend .lg-bl{background:var(--red-l);border:1.5px solid #efc7c3}
+.cal-legend .lg-mu{background:transparent;border:1.5px dashed #c2b4a6}
+.cal-legend .lg-or{background:var(--gold-l);border:1.5px solid var(--gold)}
+.cal-picked{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:var(--sage-l);color:#1F5137;font-size:.9rem;font-weight:700;margin-top:8px}
+.cal-picked small{display:block;font-weight:600;opacity:.85;font-size:.78rem}
+.cal-preview{margin:14px 0 6px;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,var(--paper),var(--gold-l));border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:var(--sh-1)}
+.cal-preview b{display:block;font-size:.98rem}
+.cal-preview span{font-size:.86rem;color:var(--ink-2)}
+.blocked-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.blocked-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;background:var(--canvas);border:1px solid var(--line)}
+.blocked-item b{display:block;font-size:.95rem}
+.blocked-item small{color:var(--muted);font-size:.82rem}
+.block-editor{margin-top:10px;padding:12px 14px;border-radius:16px;background:var(--canvas);border:1.5px solid var(--brand);animation:rise .25s var(--ease)}
+
+
+/* ========== v1.3.0 VIBRANT POSTER BRAND IDENTITY ========== */
+.script-eyebrow{font-family:var(--script);font-size:1.25rem;color:var(--sun);line-height:1.2;margin:6px 0 2px;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+.script-eyebrow.dark{color:var(--brand);text-shadow:none;font-size:1.35rem}
+
+/* Bold Navy Boutique Topbar */
+body.boutique .topbar{background:rgba(30,36,96,.95);border-bottom:3px solid var(--sun);color:#fff}
+body.boutique .topbar .toplinks a{color:rgba(255,255,255,.9);font-weight:700}
+body.boutique .topbar .toplinks a:hover{background:rgba(255,255,255,.14);color:var(--sun)}
+body.boutique .cartbtn{background:var(--sun);color:var(--navy);font-weight:800;box-shadow:0 6px 18px -6px rgba(0,0,0,.45)}
+body.boutique .cartbtn .cart-badge{background:var(--brand);color:#fff}
+
+/* Showstopper Poster Hero */
+body.boutique .hero{background:
+  radial-gradient(60% 80% at 92% 10%,rgba(255,194,26,.28),transparent 60%),
+  radial-gradient(50% 60% at 0% 100%,rgba(198,31,38,.36),transparent 65%),
+  var(--pgrid),
+  linear-gradient(155deg,var(--navy) 0%,var(--navy-d) 100%);
+  background-size:auto,auto,28px 28px,28px 28px,auto;
+  color:#fff;border-bottom:0;padding:34px 18px 46px}
+@media(min-width:900px){body.boutique .hero{padding:54px 24px 66px}}
+body.boutique .hero::before{display:none}
+body.boutique .hero::after{content:"";position:absolute;right:-90px;top:-40px;width:320px;height:46px;background:var(--sun);transform:rotate(32deg);opacity:.95;box-shadow:0 12px 0 var(--brand);pointer-events:none}
+.hero-decors{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hero-decors .hd{position:absolute;opacity:.85;filter:drop-shadow(0 6px 12px rgba(0,0,0,.25))}
+.hero-decors .hd-1{width:26px;left:4%;top:18%;animation:floaty 5s ease-in-out infinite}
+.hero-decors .hd-2{width:30px;right:46%;top:12%;animation:floaty 6.5s ease-in-out -1.5s infinite}
+.hero-decors .hd-3{width:46px;left:42%;bottom:10%;opacity:.45;animation:spin 24s linear infinite}
+.hero-decors .hd-4{width:22px;right:6%;bottom:18%;animation:floaty 5.5s ease-in-out -3s infinite}
+.hero-pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+body.boutique .status-pill{background:rgba(14,107,56,.95);color:#fff;border:1.5px solid rgba(255,255,255,.28);box-shadow:0 8px 18px -8px rgba(0,0,0,.4)}
+body.boutique .status-pill .dot{color:#7CFFB2}
+body.boutique .status-pill.closed{background:var(--brand);color:#fff}
+.preorder-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--sun);color:var(--navy);font-weight:800;font-size:.82rem;letter-spacing:.02em;box-shadow:0 8px 18px -8px rgba(0,0,0,.4)}
+body.boutique .hero h1{color:#fff;font-weight:700;letter-spacing:-.01em;text-shadow:0 4px 18px rgba(0,0,0,.28)}
+body.boutique .hero h1 em{font-style:normal;color:var(--sun);text-decoration:underline;text-decoration-color:var(--brand);text-underline-offset:6px;text-decoration-thickness:5px}
+body.boutique .hero .tagline{color:rgba(255,255,255,.94);font-weight:700}
+body.boutique .hero .hero-text{color:rgba(255,255,255,.78)}
+body.boutique .hero-badge{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.22);color:#fff;backdrop-filter:blur(4px)}
+body.boutique .hero-badge svg{color:var(--sun)}
+.cta-big{font-weight:800;font-size:1.08rem;padding:14px 26px;box-shadow:0 12px 24px -10px rgba(0,0,0,.5)}
+.btn.hero-outline{background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.45)}
+.btn.hero-outline:hover{background:rgba(255,255,255,.22);border-color:#fff}
+body.boutique .hero-sticker{background:var(--sun);color:var(--navy);border:4px solid #fff;font-family:var(--serif);font-size:.85rem;width:104px;height:104px;box-shadow:0 14px 26px -8px rgba(0,0,0,.5)}
+body.boutique .collage figure{border:6px solid #fff;box-shadow:0 22px 44px -14px rgba(0,0,0,.55)}
+
+/* Scrolling Promo Ribbon Strip */
+.promo-strip{overflow:hidden;background:linear-gradient(90deg,var(--brand),#D9292F,var(--orange));color:#fff;border-top:3px solid var(--sun);border-bottom:3px solid var(--navy);padding:11px 0;font-family:var(--serif);font-weight:700;font-size:.96rem;letter-spacing:.02em;white-space:nowrap}
+.promo-track{display:inline-flex;gap:34px;animation:marquee 26s linear infinite;padding-left:20px}
+.promo-strip:hover .promo-track{animation-play-state:paused}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* Booking Calendar Preview Callout Banner */
+.cal-preview{background:linear-gradient(135deg,var(--navy) 0%,#28317E 100%);color:#fff;border:2px solid var(--sun);box-shadow:0 12px 26px -12px rgba(30,36,96,.45)}
+.cal-preview b{color:var(--sun);font-family:var(--serif);font-size:1.05rem}
+.cal-preview span{color:rgba(255,255,255,.9)}
+.cal-preview span b{display:inline;color:#fff;font-family:var(--sans);font-size:.9rem}
+.cal-preview .btn{background:var(--sun);color:var(--navy);border:0;font-weight:800}
+
+/* Colour-Blocked Poster Dish Cards */
+.dish{border:2px solid var(--line);border-radius:24px;box-shadow:0 10px 26px -14px rgba(26,29,61,.22)}
+.dish:hover{transform:translateY(-6px);box-shadow:0 20px 38px -14px rgba(26,29,61,.32)}
+.dish .ph{padding:12px 12px 0;overflow:visible;aspect-ratio:auto;background:var(--navy)}
+.dish .ph-frame{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;border:4px solid #fff;box-shadow:0 10px 20px -10px rgba(0,0,0,.38);background:var(--canvas-2)}
+.dish.poster-navy .ph{background:var(--pgrid),linear-gradient(155deg,#1E2460,#14194A);background-size:20px 20px,20px 20px,auto}
+.dish.poster-emerald .ph{background:var(--pgrid),linear-gradient(155deg,#0E6B38,#094E28);background-size:20px 20px,20px 20px,auto}
+.dish.poster-crimson .ph{background:var(--pgrid),linear-gradient(155deg,#C61F26,#8E1318);background-size:20px 20px,20px 20px,auto}
+.dish.poster-orange .ph{background:var(--pgrid),linear-gradient(155deg,#E86A10,#B84C07);background-size:20px 20px,20px 20px,auto}
+.dish.poster-navy .chip{background:#E5E7FA;color:var(--navy)}
+.dish.poster-emerald .chip{background:#DFF4E8;color:#0B562D}
+.dish.poster-crimson .chip{background:#FDE5E6;color:#99151B}
+.dish.poster-orange .chip{background:#FFF0DB;color:#9A4307}
+.dish .ph .badge{top:20px;left:20px}
+.dish .ph .ph-view{right:20px;bottom:14px;background:var(--navy);color:#fff}
+.price-sticker{position:absolute;right:18px;bottom:-18px;z-index:4;width:78px;height:78px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#FFE066,var(--sun));color:var(--navy);border:3.5px solid #fff;box-shadow:0 8px 18px -4px rgba(0,0,0,.38);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:rotate(8deg);transition:transform .3s var(--spring)}
+.dish:hover .price-sticker{transform:rotate(-4deg) scale(1.08)}
+.price-sticker span{font-size:.54rem;font-weight:800;letter-spacing:.08em;line-height:1;opacity:.85}
+.price-sticker b{font-family:var(--serif);font-size:1.2rem;font-weight:700;line-height:1.05}
+.price-sticker.tick{animation:bump .4s var(--spring)}
+.dish .body{padding:24px 16px 18px;background:#fff}
+.dish h3{font-family:var(--serif);font-size:1.3rem;color:var(--navy)}
+.dish .price{color:var(--brand)}
+.dish .addbtn{background:linear-gradient(180deg,var(--brand-2),var(--brand));font-weight:800;padding:10px 16px;font-size:.93rem}
+body.boutique .cats .cat-ind{background:var(--navy)}
+body.boutique .cats button{border-width:1.5px;border-color:var(--line)}
+body.boutique .menu-head h2{color:var(--navy)}
+
+/* 3-Step Vibrant How Preordering Works */
+.how-head{text-align:center;margin-bottom:18px}
+.how-head h2{font-size:clamp(1.7rem,4vw,2.3rem);color:var(--navy);margin:0}
+.how-steps.how-3{grid-template-columns:1fr;gap:14px}
+@media(min-width:760px){.how-steps.how-3{grid-template-columns:repeat(3,1fr)}}
+.how-step{border-width:2px;border-radius:24px;padding:22px;transition:transform .25s var(--ease)}
+.how-step:hover{transform:translateY(-4px)}
+.how-step.hs-1{background:linear-gradient(160deg,#1E2460,#14194A);color:#fff;border-color:var(--navy)}
+.how-step.hs-2{background:linear-gradient(160deg,#0E6B38,#094E28);color:#fff;border-color:var(--emerald)}
+.how-step.hs-3{background:linear-gradient(160deg,#C61F26,#96151B);color:#fff;border-color:var(--brand)}
+.how-step.hs-1 p,.how-step.hs-2 p,.how-step.hs-3 p{color:rgba(255,255,255,.86)}
+.how-step.hs-1 .n,.how-step.hs-2 .n,.how-step.hs-3 .n{background:var(--sun);color:var(--navy);width:42px;height:42px;font-size:1.25rem;box-shadow:0 6px 14px -4px rgba(0,0,0,.35)}
+.how-step b{font-family:var(--serif);font-size:1.15rem}
+
+body.boutique .foot{background:var(--navy);color:rgba(255,255,255,.8);border-top:4px solid var(--sun)}
+body.boutique .foot a{color:var(--sun);font-weight:700}
+
+/* ========== VIBRANT STAFF HUB ========== */
+body.hub .login-art{background:
+  radial-gradient(80% 70% at 100% 0%,rgba(255,194,26,.35),transparent 58%),
+  radial-gradient(60% 60% at 0% 100%,rgba(198,31,38,.4),transparent 65%),
+  var(--pgrid),
+  linear-gradient(160deg,var(--navy),var(--navy-d) 70%);
+  background-size:auto,auto,28px 28px,28px 28px,auto}
+body.hub .hubtop{background:var(--navy);color:#fff;border-bottom:3px solid var(--sun)}
+body.hub .hubtop .brand .hb{background:var(--sun);color:var(--navy);border:0;font-weight:800}
+body.hub .hubtop .live{background:rgba(14,107,56,.92);color:#fff}
+body.hub .hubtop .live .ld{color:#7CFFB2}
+body.hub .hubtop .live.off{background:var(--brand);color:#fff}
+body.hub .hubtop .quickopen{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+body.hub .hubtop .hub-out{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#fff}
+body.hub .hubtop .hub-out:hover{background:var(--brand);border-color:var(--brand)}
+body.hub .tabs{background:var(--navy);border-top:3px solid var(--sun)}
+body.hub .tabs button{color:rgba(255,255,255,.72)}
+body.hub .tabs button.on{color:var(--sun)}
+body.hub .tabs button.on .ic{background:var(--sun);color:var(--navy)}
+@media(min-width:1024px){
+  body.hub .tabs{background:var(--navy);border:0;border-radius:24px;margin:22px 0 22px 14px;padding:16px 12px;box-shadow:0 18px 36px -16px rgba(30,36,96,.5)}
+  body.hub .tabs button:hover{background:rgba(255,255,255,.1);color:#fff}
+  body.hub .tabs button.on{background:var(--sun);color:var(--navy);box-shadow:0 8px 18px -8px rgba(0,0,0,.35)}
+  body.hub .tabs button.on .ic{background:var(--navy);color:var(--sun)}
+  body.hub .tabs .tabs-foot{background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.14)}
+  body.hub .tabs .ver{color:var(--sun);font-weight:700}
+}
+
+/* Vibrant Colour-Coded Hub KPI Cards */
+.kpi{border-width:1.5px;border-top-width:5px;border-radius:20px}
+.kpi.t1{border-top-color:var(--brand);background:linear-gradient(180deg,#FFF5F5,#fff 45%)}
+.kpi.t2{border-top-color:var(--orange);background:linear-gradient(180deg,#FFF8EC,#fff 45%)}
+.kpi.t3{border-top-color:var(--emerald);background:linear-gradient(180deg,#EEFBF3,#fff 45%)}
+.kpi.t4{border-top-color:var(--navy);background:linear-gradient(180deg,#F1F3FD,#fff 45%)}
+.kpi.t1 .k-ic{background:var(--brand);color:#fff}
+.kpi.t2 .k-ic{background:var(--orange);color:#fff}
+.kpi.t3 .k-ic{background:var(--emerald);color:#fff}
+.kpi.t4 .k-ic{background:var(--navy);color:#fff}
+.kpi .k-n{color:var(--navy)}
+
+/* Hub Booking Calendar Card Polish */
+#bookingCalCard{border:2px solid var(--navy);background:linear-gradient(180deg,#F4F6FF 0%,#fff 28%)}
+#staffCalHost .cal{max-width:540px}
+#bookingCalCard h3{color:var(--navy)}
+
+
+/* ---------- v1.3.0 Notifications & Smart Reminders ---------- */
+.order-alert{position:sticky;top:62px;z-index:38;padding:10px 14px;background:linear-gradient(90deg,var(--brand),#E03138);color:#fff;box-shadow:0 12px 26px -10px rgba(198,31,38,.55);animation:slideDown .35s var(--ease)}
+.order-alert .oa-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.order-alert .oa-ic{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex:none}
+.order-alert .oa-x{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#fff}
+@keyframes slideDown{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
+.reminders-panel{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0}
+@media(min-width:760px){.reminders-panel{grid-template-columns:repeat(3,1fr)}}
+.rem-box{border-radius:18px;padding:14px;background:#fff;border:1.5px solid var(--line);border-left-width:5px;box-shadow:var(--sh-1)}
+.rem-box.rem-action{border-left-color:var(--brand);background:linear-gradient(180deg,#FFF6F6,#fff)}
+.rem-box.rem-urgent{border-left-color:var(--orange);background:linear-gradient(180deg,#FFF8EE,#fff)}
+.rem-box.rem-soon{border-left-color:var(--navy);background:linear-gradient(180deg,#F3F5FE,#fff)}
+.rem-h{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:.88rem;margin-bottom:6px;color:var(--navy)}
+.rem-h b{font-family:var(--serif);font-size:1.35rem}
+.rem-list{display:flex;flex-direction:column;gap:4px;font-size:.83rem;color:var(--ink-2)}
