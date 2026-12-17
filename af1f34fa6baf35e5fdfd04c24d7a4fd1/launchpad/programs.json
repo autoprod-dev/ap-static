@@ -370,6 +370,18 @@
       "added": "2026-12-07",
       "active": true,
       "activeOrder": 8
+    },
+    {
+      "id": "linkt-tracker",
+      "name": "Linkt Toll Cap Tracker",
+      "description": "Private tracker for your Linkt tolls against the NSW $50 weekly toll cap. Shows this week's total, a progress bar to $50, how much is left (or how far over), this week's trips, a weekly history with the rebate per week, and the quarter's estimated rebate. Weeks run Monday to Sunday (Sydney time) and reset at midnight going into Monday. Spend over $50 a week is rebated, up to $350 a week and $5,000 a financial year, claimed quarterly through MyServiceNSW. Business vehicles are excluded. Trips come from the Linkt account (read-only); you can also add a trip by hand on the page, and those stay on that device. Kept on the box only and never published.",
+      "status": "Prototype",
+      "category": "Money & Home",
+      "url": null,
+      "icon": "🛣️",
+      "accent": "#D2703F",
+      "added": "2026-12-10",
+      "offlineLabel": "On computer G"
     }
   ],
   "pinSections": true,
