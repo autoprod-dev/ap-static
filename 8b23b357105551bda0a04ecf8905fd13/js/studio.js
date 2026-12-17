@@ -110,11 +110,19 @@
         tag.textContent = showBefore ? 'Before' : `After · ${PRESETS[preset].name}`;
         host.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('on', b.dataset.preset === preset && !showBefore));
       };
-      host.querySelectorAll('[data-preset]').forEach((b) => b.onclick = () => { preset = b.dataset.preset; showBefore = false; paint(); });
+      host.querySelectorAll('[data-preset]').forEach((b) => b.onclick = () => { preset = b.dataset.preset; showBefore = false; pinned = false; paint(); label(); });
       const ba = host.querySelector('#studioBA');
-      ba.onclick = () => { showBefore = !showBefore; ba.textContent = showBefore ? '✨ Tap to see After' : '👀 Hold / tap to see Before'; paint(); };
-      ba.onpointerdown = () => { showBefore = true; paint(); };
-      ba.onpointerup = ba.onpointerleave = () => { if (showBefore) { showBefore = false; ba.textContent = '👀 Hold / tap to see Before'; paint(); } };
+      // Tap toggles Before/After; press-and-hold peeks at Before and returns to After on release.
+      let pinned = false; let downAt = 0;
+      const label = () => { ba.textContent = showBefore ? '✨ Tap to see After' : '👀 Hold / tap to see Before'; };
+      ba.onpointerdown = () => { downAt = performance.now(); showBefore = true; paint(); label(); };
+      ba.onpointerup = () => {
+        const tap = performance.now() - downAt < 350;
+        if (tap) pinned = !pinned;
+        showBefore = pinned; paint(); label();
+      };
+      ba.onpointerleave = ba.onpointercancel = () => { if (downAt) { showBefore = pinned; paint(); label(); } };
+      ba.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pinned = !pinned; showBefore = pinned; paint(); label(); } };
       const done = (v) => { host.remove(); resolve(v); };
       host.querySelector('[data-s=cancel]').onclick = () => done(null);
       host.querySelector('#studioUse').onclick = () => done(get(preset));
