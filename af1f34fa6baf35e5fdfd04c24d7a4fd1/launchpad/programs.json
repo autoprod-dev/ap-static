@@ -1,7 +1,7 @@
 {
   "title": "Launchpad",
   "subtitle": "Private – all your programs and personal tools. Unlisted – not a public site.",
-  "updated": "2026-12-08",
+  "updated": "2026-12-18",
   "programs": [
     {
       "id": "weightclass",
@@ -83,6 +83,17 @@
       "icon": "📡",
       "accent": "#ff6a1a",
       "added": "2026-12-14"
+    },
+    {
+      "id": "lola-jings",
+      "name": "Lola Jing's",
+      "description": "Filipino catering hub: smart dish listing from photos or menus, stock, preorders, kitchen prep, client boutique and socials.",
+      "status": "Test",
+      "category": "Work & Kitchen",
+      "url": "https://autoprod-dev.github.io/ap-static/8b23b357105551bda0a04ecf8905fd13/?notrack=1",
+      "icon": "🍲",
+      "accent": "#1f6b3a",
+      "added": "2026-12-18"
     },
     {
       "id": "prepline-team",
