@@ -1,6 +1,7 @@
 /* Lola Jing's All-in-One Hub: Smart Listing & Stock, Orders & Kitchen Prep, Client Boutique, Socials Monitor */
 (async function () {
-  const { sb, $, $$, esc, peso, photoUrl, toast, CATEGORIES, STATUS } = L;
+  const { sb, $, $$, esc, peso, photoUrl, toast, STATUS } = L;
+  const CATEGORIES = new Proxy([], { get: (_, k) => { const arr = (S.settings && Array.isArray(S.settings.categories) && S.settings.categories.length) ? S.settings.categories : L.CATEGORIES; const v = arr[k]; return typeof v === 'function' ? v.bind(arr) : v; } });
   const S = { tab: 'listing', settings: null, dishes: [], usage: [], orders: [], posts: [], enquiries: [], drafts: [], draftPhotos: [], menuPhotos: [], stockDate: L.manilaDateStr(), user: null };
 
   // ---------------- auth ----------------
@@ -126,6 +127,16 @@
     return { dishes: [], source: 'none' };
   }
 
+  const normName = (n) => String(n || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  function matchOf(d) { const k = normName(d.name); if (!k) return null; return S.dishes.find((x) => normName(x.name) === k) || null; }
+  function markMatches() { S.drafts.forEach((d) => { d.matchId = matchOf(d)?.id || null; }); }
+  function photoThumb(d) {
+    if (d.photo) return `<img class="thumb" src="${d.photo}" alt="" data-studio-photo>`;
+    const ex = matchOf(d);
+    if (ex && ex.photo_path) return `<img class="thumb" src="${esc(photoUrl(ex.photo_path))}" alt="">`;
+    return '';
+  }
+
   function blankDraft(extra = {}) {
     return { name: '', description: '', category: 'Viands / Ulam', sizes: [{ label: 'Medium Bilao (8-10 pax)', price: 0 }, { label: 'Large Bilao (15-20 pax)', price: 0 }], photo: null, notes: '', daily_limit: null, ...extra };
   }
@@ -134,12 +145,16 @@
     if (!files.length) return;
     toast('Reading photo…');
     try {
+      const studio = await LolaStudio.open(files[0]);
+      if (!studio) { $('#photoInput').value = ''; return; }
+      toast('Reading photo…');
       const imgs = [];
       for (const f of files.slice(0, 4)) imgs.push(await L.fileToJpeg(f, 1200, 0.8));
       S.draftPhotos = imgs;
       const res = await smartList({ mode: 'dish', images: imgs });
       const d = res.dishes[0];
-      S.drafts = [d ? { ...blankDraft(), ...d, sizes: d.sizes?.length ? d.sizes : blankDraft().sizes, photo: imgs[0] } : blankDraft({ photo: imgs[0], notes: 'Please type the dish name and price.' })];
+      S.drafts = [d ? { ...blankDraft(), ...d, sizes: d.sizes?.length ? d.sizes : blankDraft().sizes, photo: studio } : blankDraft({ photo: studio, notes: 'Please type the dish name and price.' })];
+      markMatches();
       renderDrafts();
       toast(res.source === 'ai' ? 'Smart listing ready. Check and publish.' : 'Photo added. Fill in the details and publish.');
       $('#drafts')?.scrollIntoView({ behavior: 'smooth' });
@@ -197,7 +212,8 @@
       if (images.length) { S.drafts = [blankDraft({ photo: images[0] })]; renderDrafts(); }
       return;
     }
-    S.drafts = dishes.map((d, i) => ({ ...blankDraft(), ...d, sizes: d.sizes?.length ? d.sizes : blankDraft().sizes, photo: images.length === 1 && dishes.length === 1 ? images[0] : null }));
+    S.drafts = dishes.map((d, i) => ({ ...blankDraft(), ...d, sizes: d.sizes?.length ? d.sizes : blankDraft().sizes, photo: null }));
+    markMatches();
     renderDrafts();
     toast(`${S.drafts.length} dish${S.drafts.length === 1 ? '' : 'es'} found${res.source === 'local' ? ' (free reader)' : ''}. Check and Publish All.`);
     $('#drafts')?.scrollIntoView({ behavior: 'smooth' });
@@ -211,27 +227,29 @@
       <button type="button" data-price="50" data-i="${i}" data-j="${j}" aria-label="Plus 50">+</button></div>
       <button type="button" class="btn sm danger" data-rmsize data-i="${i}" data-j="${j}">✕</button></div>`;
   }
-  function catOptions(sel) { return CATEGORIES.map((c) => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join(''); }
+  function catOptions(sel) { const list = [...CATEGORIES]; if (sel && !list.includes(sel)) list.push(sel); return list.map((c) => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join(''); }
 
   function renderDrafts() {
     const box = $('#drafts'); if (!box) return;
     if (!S.drafts.length) { box.innerHTML = ''; return; }
     box.innerHTML = `<div class="section-title"><h3>Check before publishing (${S.drafts.length})</h3></div>` +
       S.drafts.map((d, i) => `<div class="card" data-draft="${i}">
-        <div class="row">${d.photo ? `<img class="thumb" src="${d.photo}" alt="">` : ''}<div class="grow"><label style="margin-top:0">Dish name</label><input type="text" data-d="name" data-i="${i}" value="${esc(d.name)}"></div></div>
+        <div class="row" style="margin-bottom:6px">${matchOf(d) ? `<span class="badge update" data-match>🔄 Update existing: “${esc(matchOf(d).name)}”</span>` : '<span class="badge newdish">🆕 New dish</span>'}</div>
+        <div class="row">${photoThumb(d)}<div class="grow"><label style="margin-top:0">Dish name</label><input type="text" data-d="name" data-i="${i}" value="${esc(d.name)}"></div></div>
         ${d.notes ? `<p class="banner warn small">💡 ${esc(d.notes)}</p>` : ''}
         <label>Description</label><textarea data-d="description" data-i="${i}">${esc(d.description)}</textarea>
         <div class="grid2"><div><label>Category</label><select data-d="category" data-i="${i}">${catOptions(d.category)}</select></div>
           <div><label>Daily limit (optional)</label><input type="number" min="0" data-d="daily_limit" data-i="${i}" value="${d.daily_limit ?? ''}" placeholder="No limit"></div></div>
         <label>Sizes &amp; prices (₱) · tap − / + to change by ₱50</label>
         ${d.sizes.map((sz, j) => sizeRow('ds', i, j, sz)).join('')}
-        <div class="row"><button class="btn sm" data-addsize data-i="${i}">+ Add size</button><label class="btn sm ghost">📷 Photo<input type="file" accept="image/*" class="hidden" data-dphoto data-i="${i}"></label></div>
-        <div class="row" style="margin-top:12px"><button class="btn primary grow" data-publish data-i="${i}">Publish</button><button class="btn danger" data-rmdraft data-i="${i}">Remove</button></div>
+        <div class="row"><button class="btn sm" data-addsize data-i="${i}">+ Add size</button><label class="btn sm gold">📷 ${d.photo || (matchOf(d) && matchOf(d).photo_path) ? 'Replace' : 'Add'} Photo<input type="file" accept="image/*" class="hidden" data-dphoto data-i="${i}"></label></div>
+        <div class="row" style="margin-top:12px"><button class="btn primary grow" data-publish data-i="${i}">${matchOf(d) ? 'Update listing' : 'Publish'}</button><button class="btn danger" data-rmdraft data-i="${i}">Remove</button></div>
       </div>`).join('') +
       (S.drafts.length > 1 ? `<button class="btn primary big" id="publishAll">Publish All (${S.drafts.length})</button>` : '') +
+      (S.drafts.some((d) => matchOf(d)) ? `<p class="small muted">🔄 Dishes marked “Update existing” will update that listing (description, sizes, prices) instead of making a duplicate. Photos are only replaced if you add one.</p>` : '') +
       `<button class="btn ghost big" id="discardDrafts" style="margin-top:8px">Discard drafts</button>`;
 
-    $$('[data-d]', box).forEach((el) => el.onchange = () => { const d = S.drafts[+el.dataset.i]; d[el.dataset.d] = el.dataset.d === 'daily_limit' ? (el.value === '' ? null : Math.max(0, +el.value)) : el.value; });
+    $$('[data-d]', box).forEach((el) => el.onchange = () => { const d = S.drafts[+el.dataset.i]; d[el.dataset.d] = el.dataset.d === 'daily_limit' ? (el.value === '' ? null : Math.max(0, +el.value)) : el.value; if (el.dataset.d === 'name') renderDrafts(); });
     $$('[data-ds]', box).forEach((el) => el.onchange = () => { const sz = S.drafts[+el.dataset.i].sizes[+el.dataset.j]; sz[el.dataset.ds] = el.dataset.ds === 'price' ? Math.max(0, +el.value || 0) : el.value; });
     $$('[data-price]', box).forEach((b) => b.onclick = () => {
       const i = +b.dataset.i, j = +b.dataset.j; const sz = S.drafts[i].sizes[j];
@@ -240,7 +258,7 @@
     });
     $$('[data-rmsize]', box).forEach((b) => b.onclick = () => { S.drafts[+b.dataset.i].sizes.splice(+b.dataset.j, 1); renderDrafts(); });
     $$('[data-addsize]', box).forEach((b) => b.onclick = () => { S.drafts[+b.dataset.i].sizes.push({ label: 'New size', price: 0 }); renderDrafts(); });
-    $$('[data-dphoto]', box).forEach((inp) => inp.onchange = async () => { if (inp.files[0]) { S.drafts[+inp.dataset.i].photo = await L.fileToJpeg(inp.files[0], 1200, 0.8); renderDrafts(); } });
+    $$('[data-dphoto]', box).forEach((inp) => inp.onchange = async () => { if (inp.files[0]) { const out = await LolaStudio.open(inp.files[0]); if (out) S.drafts[+inp.dataset.i].photo = out; renderDrafts(); } });
     $$('[data-rmdraft]', box).forEach((b) => b.onclick = () => { S.drafts.splice(+b.dataset.i, 1); renderDrafts(); });
     $$('[data-publish]', box).forEach((b) => b.onclick = () => publishDrafts([+b.dataset.i]));
     if ($('#publishAll')) $('#publishAll').onclick = () => publishDrafts(S.drafts.map((_, i) => i));
@@ -252,14 +270,28 @@
     if (list.some((d) => !d.name.trim())) { toast('Please give every dish a name.', true); return; }
     toast('Publishing…');
     try {
+      let added = 0, updated = 0;
       for (const d of list) {
         let photo_path = null;
         if (d.photo && d.photo.startsWith('data:')) photo_path = await L.uploadPhoto(d.photo);
-        const { error } = await sb.from('lola_dishes').insert({ name: d.name.trim(), description: d.description || '', category: d.category || 'Others', sizes: d.sizes.map((s) => ({ label: s.label, price: Number(s.price) || 0 })), photo_path, daily_limit: d.daily_limit ?? null, published: true });
-        if (error) throw error;
+        const sizes = d.sizes.map((s) => ({ label: s.label, price: Number(s.price) || 0 }));
+        const ex = matchOf(d);
+        if (ex) {
+          const patch = { description: d.description || ex.description || '', category: d.category || ex.category, sizes, is_sample: false };
+          if (photo_path) patch.photo_path = photo_path;
+          if (d.daily_limit !== null && d.daily_limit !== undefined) patch.daily_limit = d.daily_limit;
+          const { error } = await sb.from('lola_dishes').update(patch).eq('id', ex.id);
+          if (error) throw error;
+          updated++;
+        } else {
+          const { error } = await sb.from('lola_dishes').insert({ name: d.name.trim(), description: d.description || '', category: d.category || 'Others', sizes, photo_path, daily_limit: d.daily_limit ?? null, published: true });
+          if (error) throw error;
+          added++;
+        }
       }
       S.drafts = S.drafts.filter((_, i) => !idxs.includes(i));
-      await loadAll(); renderListing(); toast('Published! It is now on the Client Boutique.');
+      await loadAll(); renderListing();
+      toast([added ? `${added} new dish${added === 1 ? '' : 'es'} published` : '', updated ? `${updated} existing listing${updated === 1 ? '' : 's'} updated` : ''].filter(Boolean).join(' · ') + '. Live on the Client Boutique.');
     } catch (e) { console.error(e); toast('Could not publish: ' + (e.message || e), true); }
   }
 
@@ -307,7 +339,7 @@
     const e = { ...d, sizes: (d.sizes || []).map((s) => ({ ...s })), newPhoto: null };
     const draw = () => {
       const p = sheet(`<div class="row between"><h2>Edit dish</h2><button class="btn ghost sm" id="eClose">Close</button></div>
-        <div class="row">${e.newPhoto ? `<img class="thumb" src="${e.newPhoto}">` : d.photo_path ? `<img class="thumb" src="${esc(photoUrl(d.photo_path))}">` : `<div class="thumb">🍽️</div>`}<label class="btn sm">📷 Change photo<input type="file" id="ePhoto" accept="image/*" class="hidden"></label></div>
+        <div class="row">${e.newPhoto ? `<img class="thumb" src="${e.newPhoto}">` : d.photo_path ? `<img class="thumb" src="${esc(photoUrl(d.photo_path))}">` : `<div class="thumb">🍽️</div>`}<label class="btn sm gold">📷 ${d.photo_path || e.newPhoto ? 'Replace' : 'Add'} Photo<input type="file" id="ePhoto" accept="image/*" class="hidden"></label></div>
         <label>Dish name</label><input type="text" id="eName" value="${esc(e.name)}">
         <label>Description</label><textarea id="eDesc">${esc(e.description)}</textarea>
         <div class="grid2"><div><label>Category</label><select id="eCat">${catOptions(e.category)}</select></div><div><label>Daily limit</label><input type="number" min="0" id="eLim" value="${e.daily_limit ?? ''}" placeholder="No limit"></div></div>
@@ -319,7 +351,7 @@
       $$('[data-price]', p).forEach((b) => b.onclick = () => { keep(); const j = +b.dataset.j; e.sizes[j].price = Math.max(0, e.sizes[j].price + Number(b.dataset.price)); draw(); });
       $$('[data-rmsize]', p).forEach((b) => b.onclick = () => { keep(); e.sizes.splice(+b.dataset.j, 1); draw(); });
       $('#eAddSize').onclick = () => { keep(); e.sizes.push({ label: 'New size', price: 0 }); draw(); };
-      $('#ePhoto').onchange = async (ev) => { if (ev.target.files[0]) { keep(); e.newPhoto = await L.fileToJpeg(ev.target.files[0], 1200, 0.8); draw(); } };
+      $('#ePhoto').onchange = async (ev) => { if (ev.target.files[0]) { keep(); const f = ev.target.files[0]; const out = await LolaStudio.open(f); if (out) e.newPhoto = out; draw(); } };
       $('#eSave').onclick = async () => {
         keep();
         const patch = { name: e.name.trim(), description: e.description, category: e.category, daily_limit: e.daily_limit, sizes: e.sizes };
@@ -470,13 +502,18 @@
         </div>
       </div>
       <div class="card">
-        <h3>Store settings</h3>
+        <h3>Store details &amp; branding</h3>
+        <label for="sname">Store name</label><input type="text" id="sname" value="${esc(s.store_name || '')}">
+        <label for="stag">Tagline (under the store name)</label><input type="text" id="stag" value="${esc(s.tagline || '')}">
+        <label for="scontact">Contact details (shown at the bottom of the store)</label><input type="text" id="scontact" value="${esc(s.contact_text || '')}" placeholder="e.g. Viber / call 09XX XXX XXXX">
         <label for="lead">Minimum lead time (hours before the time slot)</label>
-        <select id="lead">${[0, 12, 24, 48, 72].map((h) => `<option value="${h}" ${s.lead_time_hours === h ? 'selected' : ''}>${h} hours</option>`).join('')}</select>
+        <input type="number" id="lead" min="0" max="336" step="1" value="${s.lead_time_hours}">
         <label for="pickup">Pickup address</label><input type="text" id="pickup" value="${esc(s.pickup_address)}">
         <label for="dfee">Delivery fee (₱, 0 = to be arranged)</label><input type="number" id="dfee" min="0" value="${Number(s.delivery_fee) || 0}">
         <label for="dnote">Delivery / Lalamove-Grab note</label><textarea id="dnote">${esc(s.delivery_note)}</textarea>
         <label for="cmsg">Message when store is closed</label><input type="text" id="cmsg" value="${esc(s.closed_message)}">
+        <label for="catsEdit">Menu categories (one per line, in display order)</label><textarea id="catsEdit">${esc((s.categories || L.CATEGORIES).join('\n'))}</textarea>
+        <p class="small muted">Renaming a category here does not move dishes by itself; change a dish's category with its ✏️ Edit button.</p>
         <button class="btn primary big" id="saveStore" style="margin-top:12px">Save store settings</button>
       </div>
       <h3>Live preview</h3>
@@ -485,7 +522,9 @@
     $('#shareNative').onclick = async () => { if (navigator.share) { try { await navigator.share({ title: "Lola Jing's", text: "Order from Lola Jing's here:", url }); } catch {} } else { window.open(`fb-messenger://share?link=${encodeURIComponent(url)}`, '_blank'); } };
     $('#storeOpen').onchange = async (e) => { await sb.from('lola_settings').update({ store_open: e.target.checked }).eq('id', 1); toast(e.target.checked ? 'Store opened' : 'Store closed'); await loadAll(); renderBoutique(); };
     $('#saveStore').onclick = async () => {
-      const { error } = await sb.from('lola_settings').update({ lead_time_hours: +$('#lead').value, pickup_address: $('#pickup').value.trim(), delivery_fee: Math.max(0, +$('#dfee').value || 0), delivery_note: $('#dnote').value.trim(), closed_message: $('#cmsg').value.trim() }).eq('id', 1);
+      const { error } = await sb.from('lola_settings').update({ lead_time_hours: +$('#lead').value, pickup_address: $('#pickup').value.trim(), delivery_fee: Math.max(0, +$('#dfee').value || 0), delivery_note: $('#dnote').value.trim(), closed_message: $('#cmsg').value.trim(),
+        store_name: $('#sname').value.trim() || "Lola Jing's", tagline: $('#stag').value.trim(), contact_text: $('#scontact').value.trim(),
+        categories: $('#catsEdit').value.split('\n').map((c) => c.trim()).filter(Boolean) }).eq('id', 1);
       if (error) toast(error.message, true); else toast('Store settings saved'); await loadAll();
     };
   }

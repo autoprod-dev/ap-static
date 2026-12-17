@@ -38,7 +38,16 @@
     if (state.dishes.some((d) => d.is_sample)) b.innerHTML += `<div class="banner warn">Sample menu for testing. Real dishes coming soon.</div>`;
     b.innerHTML += `<p class="small muted" style="margin:6px 2px">Preorders need at least <b>${s.lead_time_hours} hours</b> notice. ${s.delivery_note ? esc(s.delivery_note) : ''}</p>`;
 
-    const cats = ['All', ...CATEGORIES.filter((c) => state.dishes.some((d) => d.category === c))];
+    const order = (Array.isArray(s.categories) && s.categories.length) ? s.categories : CATEGORIES;
+    const present = [...new Set(state.dishes.map((d) => d.category))];
+    const cats = ['All', ...order.filter((c) => present.includes(c)), ...present.filter((c) => !order.includes(c))];
+    if (s.store_name) {
+      const nm = s.store_name.trim(); const parts = nm.split(/\s+/);
+      $('.hero .logo').innerHTML = parts.length > 1 ? `${esc(parts.slice(0, -1).join(' '))} <span>${esc(parts[parts.length - 1])}</span>` : esc(nm);
+      $('.hero p').textContent = s.tagline || '';
+      document.title = `${nm} · Filipino Home Catering Preorders`;
+    }
+    const fc = $('.foot div'); if (fc && s.contact_text) { let c = $('#footContact'); if (!c) { c = document.createElement('div'); c.id = 'footContact'; fc.after(c); } c.textContent = '📞 ' + s.contact_text; }
     $('#cats').innerHTML = cats.map((c) => `<button class="${c === state.cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
     $$('#cats button').forEach((btn) => btn.onclick = () => { state.cat = btn.dataset.cat; render(); });
 

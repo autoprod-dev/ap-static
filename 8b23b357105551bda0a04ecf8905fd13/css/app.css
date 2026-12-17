@@ -118,3 +118,14 @@ img.thumb{display:block}
 details summary{font-weight:800;cursor:pointer;padding:8px 0;font-size:1.1rem}
 .preview-frame{width:100%;height:620px;border:2px solid var(--line);border-radius:18px;background:#fff}
 .pill-list{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Smart Photo Studio */
+.studio-sheet{z-index:80}
+.studio-stage{position:relative;border-radius:16px;overflow:hidden;background:#222;aspect-ratio:4/3}
+.studio-stage img{width:100%;height:100%;object-fit:cover;display:block}
+.studio-tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;font-weight:800;padding:4px 10px;border-radius:999px;font-size:.9rem}
+.studio-presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.studio-presets button{min-height:56px;border-radius:14px;border:2px solid var(--line);background:#fff;font-weight:800;font-size:1.05rem}
+.studio-presets button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.badge.update{background:#dcecff;color:#174a86}
+.badge.newdish{background:#d8f3df;color:#155d2c}
