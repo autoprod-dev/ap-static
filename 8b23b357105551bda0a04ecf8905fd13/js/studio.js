@@ -25,21 +25,23 @@
   }
 
   // centre-crop to 4:3 and scale to 1200x900
-  function frame(img) {
-    const c = document.createElement('canvas'); c.width = OUT_W; c.height = OUT_H;
+  function frame(img, FW = OUT_W, FH = OUT_H) {
+    const W0 = FW, H0 = FH;
+    const c = document.createElement('canvas'); c.width = W0; c.height = H0;
     const ctx = c.getContext('2d', { willReadFrequently: true });
-    const target = OUT_W / OUT_H; const r = img.width / img.height;
+    const target = W0 / H0; const r = img.width / img.height;
     let sw, sh;
     if (r > target) { sh = img.height; sw = sh * target; } else { sw = img.width; sh = sw / target; }
     const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, OUT_W, OUT_H);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W0, H0);
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, OUT_W, OUT_H);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W0, H0);
     return c;
   }
 
-  function apply(baseCanvas, presetKey) {
-    const p = PRESETS[presetKey] || PRESETS.warm;
+  function apply(baseCanvas, presetKey, amt = 1) {
+    const p0 = PRESETS[presetKey] || PRESETS.warm;
+    const p = amt === 1 ? p0 : Object.fromEntries(Object.entries(p0).map(([k, v]) => [k, typeof v === 'number' ? v * amt : v]));
     const c = document.createElement('canvas'); c.width = baseCanvas.width; c.height = baseCanvas.height;
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(baseCanvas, 0, 0);
@@ -88,29 +90,46 @@
   async function open(src, opts = {}) {
     const img = await loadImage(src);
     const base = frame(img);
+    const mini = frame(img, 240, 180);
     const cache = {};
     const get = (k) => (cache[k] ||= apply(base, k).toDataURL('image/jpeg', 0.86));
-    let preset = opts.preset || 'warm'; let showBefore = false;
+    let preset = opts.preset || 'warm'; let showBefore = false; let amt = 100; let custom = null;
+    const current = () => (amt === 100 || preset === 'original') ? get(preset) : custom;
     return new Promise((resolve) => {
       const host = document.createElement('div');
       host.className = 'sheet studio-sheet'; host.id = 'studioSheet';
       host.innerHTML = `<div class="panel">
-        <div class="row between"><h2 style="margin:0">✨ Smart Photo Studio</h2><button class="btn ghost sm" data-s="cancel">Cancel</button></div>
-        <p class="small muted" style="margin:4px 0 8px">Free automatic food-photo enhancement. Pick a style, compare, then use the photo.</p>
-        <div class="studio-stage"><img id="studioImg" alt="Dish photo preview"><span class="studio-tag" id="studioTag">After · Warm Feast</span></div>
-        <div class="studio-presets" id="studioPresets">${ORDER.map((k) => `<button type="button" data-preset="${k}">${PRESETS[k].name}${k === 'warm' ? ' ★' : ''}</button>`).join('')}</div>
-        <button class="btn big" id="studioBA" style="margin-top:10px">👀 Hold / tap to see Before</button>
+        <div class="panel-head"><h2 style="margin:0">✨ Smart Photo Studio</h2><button class="btn ghost sm" data-s="cancel">Cancel</button></div>
+        <p class="small muted" style="margin:4px 0 10px">Free automatic food-photo enhancement. Pick a style, compare, fine-tune, then use the photo.</p>
+        <div class="studio-stage" id="studioStage"><img id="studioImg" alt="Dish photo preview"><img class="studio-before" id="studioBefore" alt=""><span class="split-line" id="splitLine"></span><span class="studio-tag" id="studioTag">After · Warm Feast</span><span class="studio-tag b2" id="studioTagB">Before</span></div>
+        <div class="studio-presets" id="studioPresets">${ORDER.map((k) => `<button type="button" data-preset="${k}"><img alt="" data-thumb="${k}">${PRESETS[k].name}${k === 'warm' ? ' ★' : ''}</button>`).join('')}</div>
+        <button class="btn big ghost" id="studioBA" style="margin-top:10px">👀 Hold / tap to see Before</button>
+        <div class="studio-sliders">
+          <label for="studioAmt">Strength <output id="studioAmtOut">100%</output></label><input type="range" id="studioAmt" min="0" max="150" step="10" value="100">
+          <label for="studioSplit">Compare slider (drag to reveal Before) <output id="studioSplitOut">0%</output></label><input type="range" id="studioSplit" min="0" max="100" step="1" value="0">
+        </div>
         <button class="btn primary big" id="studioUse" style="margin-top:10px">✔ Use this photo</button>
       </div>`;
       document.body.appendChild(host);
       const im = host.querySelector('#studioImg'); const tag = host.querySelector('#studioTag');
       const beforeUrl = base.toDataURL('image/jpeg', 0.86);
+      host.querySelector('#studioBefore').src = beforeUrl;
+      // preset thumbnails (tiny, fast)
+      setTimeout(() => host.querySelectorAll('[data-thumb]').forEach((t) => { t.src = apply(mini, t.dataset.thumb).toDataURL('image/jpeg', 0.8); }), 30);
       const paint = () => {
-        im.src = showBefore ? beforeUrl : get(preset);
-        tag.textContent = showBefore ? 'Before' : `After · ${PRESETS[preset].name}`;
+        im.src = showBefore ? beforeUrl : current();
+        tag.textContent = showBefore ? 'Before' : `After · ${PRESETS[preset].name}${amt !== 100 && preset !== 'original' ? ' ' + amt + '%' : ''}`;
         host.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('on', b.dataset.preset === preset && !showBefore));
       };
-      host.querySelectorAll('[data-preset]').forEach((b) => b.onclick = () => { preset = b.dataset.preset; showBefore = false; pinned = false; paint(); label(); });
+      let amtT;
+      const amtIn = host.querySelector('#studioAmt');
+      amtIn.oninput = () => {
+        amt = +amtIn.value; host.querySelector('#studioAmtOut').textContent = amt + '%';
+        clearTimeout(amtT); amtT = setTimeout(() => { custom = amt === 100 ? null : apply(base, preset, amt / 100).toDataURL('image/jpeg', 0.86); paint(); }, 120);
+      };
+      const split = host.querySelector('#studioSplit'); const bimg = host.querySelector('#studioBefore'); const line = host.querySelector('#splitLine'); const tagB = host.querySelector('#studioTagB');
+      split.oninput = () => { const v = +split.value; host.querySelector('#studioSplitOut').textContent = v + '%'; bimg.style.clipPath = 'inset(0 ' + (100 - v) + '% 0 0)'; line.style.display = v > 0 && v < 100 ? 'block' : 'none'; line.style.left = v + '%'; tagB.style.display = v > 0 ? 'block' : 'none'; };
+      host.querySelectorAll('[data-preset]').forEach((b) => b.onclick = () => { preset = b.dataset.preset; showBefore = false; pinned = false; custom = amt === 100 || preset === 'original' ? null : apply(base, preset, amt / 100).toDataURL('image/jpeg', 0.86); paint(); label(); });
       const ba = host.querySelector('#studioBA');
       // Tap toggles Before/After; press-and-hold peeks at Before and returns to After on release.
       let pinned = false; let downAt = 0;
@@ -125,7 +144,7 @@
       ba.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pinned = !pinned; showBefore = pinned; paint(); label(); } };
       const done = (v) => { host.remove(); resolve(v); };
       host.querySelector('[data-s=cancel]').onclick = () => done(null);
-      host.querySelector('#studioUse').onclick = () => done(get(preset));
+      host.querySelector('#studioUse').onclick = () => done(current());
       host.dataset.studioPreset = preset;
       paint();
       window.LolaStudio._state = { getPreset: () => preset, get };

@@ -1,6 +1,6 @@
 /* Lola Jing's All-in-One Hub: Smart Listing & Stock, Orders & Kitchen Prep, Client Boutique, Socials Monitor */
 (async function () {
-  const { sb, $, $$, esc, peso, photoUrl, toast, STATUS } = L;
+  const { sb, $, $$, esc, peso, photoUrl, toast, STATUS, icon } = L;
   const CATEGORIES = new Proxy([], { get: (_, k) => { const arr = (S.settings && Array.isArray(S.settings.categories) && S.settings.categories.length) ? S.settings.categories : L.CATEGORIES; const v = arr[k]; return typeof v === 'function' ? v.bind(arr) : v; } });
   const S = { tab: 'listing', settings: null, dishes: [], usage: [], orders: [], posts: [], enquiries: [], drafts: [], draftPhotos: [], menuPhotos: [], stockDate: L.manilaDateStr(), user: null };
 
@@ -25,10 +25,19 @@
     $('#loginView').classList.add('hidden'); showHub();
   };
   $('#signOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  $('#pwShow').onclick = () => { const p = $('#password'); p.type = p.type === 'password' ? 'text' : 'password'; };
+  $('#quickOpen').onchange = async (e) => { const v = e.target.checked; const { error } = await sb.from('lola_settings').update({ store_open: v }).eq('id', 1); if (error) { toast(error.message, true); e.target.checked = !v; return; } toast(v ? 'Store opened. Preorders are on.' : 'Store closed for preorders'); await loadAll(); renderTab(); };
+  function syncTop() {
+    if (!S.settings) return;
+    const q = $('#quickOpen'); if (q) q.checked = !!S.settings.store_open;
+    const l = $('#quickOpenLbl'); if (l) l.textContent = S.settings.store_open ? 'Open' : 'Closed';
+    const lg = $('#hubLogo'); const src = L.logoSrc(S.settings); if (lg && lg.getAttribute('src') !== src) lg.src = src;
+  }
 
   async function showHub() {
     $('#hubView').classList.remove('hidden');
     await loadAll();
+    L.applyBrand(S.settings);
     const h = location.hash.replace('#', '');
     setTab(['listing', 'orders', 'boutique', 'socials'].includes(h) ? h : 'listing');
     subscribe();
@@ -46,7 +55,7 @@
   }
 
   let reloadT;
-  function scheduleReload() { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); if (!editing()) renderTab(); }, 250); }
+  function scheduleReload() { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); L.applyBrand(S.settings); syncTop(); renderKpis(); if (!editing()) renderTab(); }, 250); }
   function editing() {
     const a = document.activeElement;
     return (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) && $('#tabHost').contains(a)) || $('#sheetHost').children.length > 0;
@@ -54,7 +63,7 @@
   function subscribe() {
     sb.channel('hub-live')
       .on('postgres_changes', { event: '*', schema: 'lola' }, scheduleReload)
-      .subscribe((st) => { const d = $('#liveDot'); if (!d) return; d.textContent = st === 'SUBSCRIBED' ? '● Live' : '○ Connecting'; d.classList.toggle('off', st !== 'SUBSCRIBED'); });
+      .subscribe((st) => { const d = $('#liveDot'); if (!d) return; d.innerHTML = st === 'SUBSCRIBED' ? '<span class="ld">●</span> Live' : '○ Connecting'; d.classList.toggle('off', st !== 'SUBSCRIBED'); });
   }
 
   $$('#tabs button').forEach((b) => b.onclick = () => setTab(b.dataset.tab));
@@ -64,13 +73,47 @@
     renderTab(); window.scrollTo(0, 0);
   }
   function renderTab() {
+    renderKpis(); syncTop();
     ({ listing: renderListing, orders: renderOrders, boutique: renderBoutique, socials: renderSocials })[S.tab]();
   }
 
   const closeSheet = () => { $('#sheetHost').innerHTML = ''; };
   function sheet(html) {
-    $('#sheetHost').innerHTML = `<div class="sheet" id="hubSheet"><div class="panel">${html}</div></div>`;
+    $('#sheetHost').innerHTML = `<div class="sheet drawer" id="hubSheet"><div class="panel">${html}</div></div>`;
     return $('#hubSheet .panel');
+  }
+
+  // ================= KPI summary =================
+  function renderKpis() {
+    const box = $('#kpis'); if (!box || !S.settings) return;
+    const today = L.manilaDateStr();
+    const todays = S.orders.filter((o) => L.manilaDateStr(new Date(o.created_at)) === today && o.status !== 'cancelled');
+    const pending = S.orders.filter((o) => o.status === 'pending_payment');
+    const toCheck = pending.filter((o) => o.receipt_path || o.gcash_ref);
+    const live = S.dishes.filter((d) => d.published && !d.sold_out);
+    const low = S.dishes.filter((d) => { if (!d.published) return false; if (d.sold_out) return true; const r = L.remaining(d, S.usage, today); return r !== null && r <= 2; });
+    const active = S.orders.filter((o) => ['pending_payment', 'paid', 'preparing'].includes(o.status) && o.delivery_date >= today);
+    const dates = [...new Set(active.map((o) => o.delivery_date))].sort();
+    const cards = [
+      ['t1', 'receipt', todays.length, "Today's Orders", todays.length ? peso(todays.reduce((a, o) => a + Number(o.total || 0), 0)) + ' total' : 'No new orders yet', 'orders', 'orderList', false],
+      ['t2', 'wallet', toCheck.length, 'Receipts to Check', pending.length + ' pending payment', 'orders', 'orderList', toCheck.length > 0],
+      ['t3', 'box', live.length, 'Dishes Live', low.length ? low.length + ' low / sold out' : 'Stock looks good', 'listing', 'dishList', low.length > 0],
+      ['t4', 'chef', dates.length, 'Upcoming Prep Days', dates.length ? 'Next: ' + L.fmtDate(dates[0]) : 'Nothing to cook yet', 'orders', 'prep', false],
+    ];
+    box.innerHTML = cards.map(([t, ic, n, l, s, go, sc, al]) => '<button type="button" class="kpi ' + t + (al ? ' alert' : '') + '" data-kgo="' + go + '" data-ksc="' + sc + '"><span class="k-ic">' + icon(ic) + '</span><span class="k-n">' + n + '</span><span class="k-l">' + esc(l) + '</span><span class="k-s">' + esc(s) + '</span></button>').join('');
+    $$('[data-kgo]', box).forEach((b) => b.onclick = () => { if (S.tab !== b.dataset.kgo) setTab(b.dataset.kgo); setTimeout(() => $('#' + b.dataset.ksc)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); });
+    const setC = (id, v) => { const e = $('#' + id); if (e) e.textContent = v ? String(v) : ''; };
+    setC('tc-orders', pending.length); setC('tc-listing', low.length);
+  }
+  function paidBurst() {
+    const d = document.createElement('div'); d.className = 'paid-burst';
+    d.innerHTML = '<div><svg class="checkmark" viewBox="0 0 90 90"><circle cx="45" cy="45" r="40"/><path d="M27 46l12 12 24-26"/></svg>Marked Paid!</div>';
+    document.body.appendChild(d); L.confetti(50); setTimeout(() => d.remove(), 1400);
+  }
+  function dropify(el, onFiles) {
+    ['dragenter', 'dragover'].forEach((ev) => el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach((ev) => el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.remove('drag'); }));
+    el.addEventListener('drop', (e) => { const f = [...(e.dataTransfer?.files || [])]; if (f.length) onFiles(f); });
   }
 
   // ================= TAB 1: Smart Listing & Stock =================
@@ -78,32 +121,31 @@
     const host = $('#tabHost');
     const samples = S.dishes.filter((d) => d.is_sample).length;
     host.innerHTML = `
-      <h2>📸 Smart Listing</h2>
-      <p class="muted">Add a dish from a photo, or upload a whole menu. We fill in the details for you, then you check and publish.</p>
+      <div class="tabhead"><div><div class="eyebrow">Smart Listing</div><h2>Add dishes in seconds</h2><p>Snap a dish photo or upload a whole menu. We fill in the details and price ideas, then you check and publish.</p></div></div>
       <div class="bigchoice">
-        <button id="btnPhoto"><span class="ic">📷</span>Upload Dish Photo</button>
-        <button id="btnMenu"><span class="ic">📋</span>Upload Full Menu</button>
+        <button id="btnPhoto"><span class="ic">${icon('camera')}</span>Upload Dish Photo<small>Drag &amp; drop or tap · Smart Photo Studio included</small></button>
+        <button id="btnMenu"><span class="ic">${icon('file')}</span>Upload Full Menu<small>Photo, PDF or screenshot · updates without duplicates</small></button>
       </div>
       <input type="file" id="photoInput" accept="image/*" multiple class="hidden">
       <input type="file" id="menuInput" accept="image/*,application/pdf" class="hidden">
       <details class="card" id="pasteBox"><summary>✍️ Or paste menu text</summary>
         <textarea id="menuText" placeholder="Pancit Malabon - 850 / 1500&#10;Lumpiang Shanghai Small 300 / Medium 500 / Large 900&#10;Leche Flan ₱350"></textarea>
-        <button class="btn primary big" id="readText" style="margin-top:8px">Read menu text</button>
+        <button class="btn primary big" id="readText" style="margin-top:8px">${icon('sparkle')} Read menu text</button>
       </details>
-      <div class="card small">
-        <label class="switch"><input type="checkbox" id="aiToggle" ${S.settings.ai_enabled ? 'checked' : ''}> Use smart AI reading (small pay-as-you-go cost, pennies per photo)</label>
-        <div class="muted">When off, the free built-in menu reader is used (₱0). Photos without AI still make a listing you can fill in.</div>
+      <div class="card small row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px">
+        <input type="checkbox" class="tgl" id="aiToggle" ${S.settings.ai_enabled ? 'checked' : ''} aria-label="Use smart AI reading">
+        <div><b>Smart AI reading</b> <span class="muted">(small pay-as-you-go cost, pennies per photo)</span><div class="muted">When off, the free built-in menu reader is used (₱0). Photos without AI still make a listing you can fill in.</div></div>
       </div>
       <div id="drafts"></div>
 
-      <div class="section-title"><h2>📦 Stock Monitoring</h2></div>
-      <div class="card row"><label for="stockDate" style="margin:0">Stock for date:</label><input type="date" id="stockDate" value="${S.stockDate}" style="width:auto" class="grow"></div>
-      <div class="row" style="margin:8px 0">
-        ${samples ? `<button class="btn danger" id="clearSamples">Clear Sample Items (${samples})</button>` : `<button class="btn gold" id="loadSamples">Load Sample Filipino Menu</button>`}
-      </div>
+      <div class="section-title"><div><div class="eyebrow">Stock</div><h2>Stock Monitoring</h2></div>
+        ${samples ? `<button class="btn sm danger" id="clearSamples">Clear Sample Items (${samples})</button>` : `<button class="btn sm ghost" id="loadSamples">Load Sample Filipino Menu</button>`}</div>
+      <div class="card row"><label for="stockDate" style="margin:0">${icon('calendar')} Stock for date:</label><input type="date" id="stockDate" value="${S.stockDate}" style="width:auto" class="grow"></div>
       <div id="dishList"></div>`;
     $('#btnPhoto').onclick = () => $('#photoInput').click();
     $('#btnMenu').onclick = () => $('#menuInput').click();
+    dropify($('#btnPhoto'), (f) => onDishPhotos(f.filter((x) => x.type.startsWith('image/'))));
+    dropify($('#btnMenu'), (f) => onMenuFile(f[0]));
     $('#photoInput').onchange = (e) => onDishPhotos([...e.target.files]);
     $('#menuInput').onchange = (e) => onMenuFile(e.target.files[0]);
     $('#readText').onclick = () => readMenu({ text: $('#menuText').value });
@@ -154,6 +196,8 @@
       const res = await smartList({ mode: 'dish', images: imgs });
       const d = res.dishes[0];
       S.drafts = [d ? { ...blankDraft(), ...d, sizes: d.sizes?.length ? d.sizes : blankDraft().sizes, photo: studio } : blankDraft({ photo: studio, notes: 'Please type the dish name and price.' })];
+      const ex0 = matchOf(S.drafts[0]);
+      if (ex0) Object.assign(S.drafts[0], { name: ex0.name, description: ex0.description || S.drafts[0].description, category: ex0.category, sizes: (ex0.sizes || []).map((x) => ({ ...x })), daily_limit: ex0.daily_limit, notes: 'Matches your existing listing. Its sizes and prices are kept; only the photo changes unless you edit below.' });
       markMatches();
       renderDrafts();
       toast(res.source === 'ai' ? 'Smart listing ready. Check and publish.' : 'Photo added. Fill in the details and publish.');
@@ -299,29 +343,31 @@
   function renderDishList() {
     const box = $('#dishList'); if (!box) return;
     if (!S.dishes.length) { box.innerHTML = `<div class="card" style="text-align:center"><p class="muted">No dishes yet. Upload a photo or a menu above, or tap “Load Sample Filipino Menu” to try it out.</p></div>`; return; }
-    box.innerHTML = S.dishes.map((d) => {
+    const today = S.stockDate;
+    const nSold = S.dishes.filter((d) => d.sold_out).length, nHidden = S.dishes.filter((d) => !d.published).length;
+    const nLow = S.dishes.filter((d) => { const r = L.remaining(d, S.usage, today); return !d.sold_out && r !== null && r <= 2; }).length;
+    box.innerHTML = '<div class="pill-list" style="margin:2px 0 4px"><span class="badge paid">' + (S.dishes.length - nSold - nHidden) + ' live</span>' + (nLow ? '<span class="badge low">' + nLow + ' low stock</span>' : '') + (nSold ? '<span class="badge soldout">' + nSold + ' sold out</span>' : '') + (nHidden ? '<span class="badge">' + nHidden + ' hidden</span>' : '') + '</div>' + S.dishes.map((d) => {
       const left = L.remaining(d, S.usage, S.stockDate);
       const low = left !== null && left <= 2;
-      return `<div class="card" data-dish="${d.id}">
-        <div class="row" style="align-items:flex-start">
-          ${d.photo_path ? `<img class="thumb" src="${esc(photoUrl(d.photo_path))}" alt="">` : `<div class="thumb">🍽️</div>`}
-          <div class="grow"><h3 style="margin:0">${esc(d.name)} ${d.is_sample ? '<span class="badge sample">Sample</span>' : ''} ${!d.published ? '<span class="badge">Hidden</span>' : ''}</h3>
-            <div class="small muted">${esc(d.category)}</div>
-            <div class="small">${(d.sizes || []).map((s) => `${esc(s.label)} <b>${peso(s.price)}</b>`).join(' · ')}</div>
-            <div class="pill-list" style="margin-top:4px">${d.sold_out ? '<span class="badge soldout">Sold Out</span>' : ''}${low && !d.sold_out ? `<span class="badge low">Low stock: ${left} left</span>` : ''}</div></div>
+      return `<div class="card dishcard ${d.sold_out ? 'is-out' : ''}" data-dish="${d.id}">
+        <div class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:14px">
+          ${d.photo_path ? `<img class="thumb" src="${esc(photoUrl(d.photo_path))}" alt="">` : `<div class="thumb" title="No photo yet">${L.plateSvg(d)}</div>`}
+          <div class="grow" style="min-width:0"><div class="pill-list"><span class="chip">${esc(d.category)}</span>${d.is_sample ? '<span class="badge sample">Sample</span>' : ''}${!d.published ? '<span class="badge">Hidden</span>' : ''}${d.sold_out ? '<span class="badge soldout">Sold Out</span>' : ''}${low && !d.sold_out ? `<span class="badge low">Low stock: ${left} left</span>` : ''}${!d.photo_path ? '<span class="badge">📷 Needs photo</span>' : ''}</div>
+            <h3 style="margin:6px 0 0">${esc(d.name)}</h3>
+            <div class="sizes-mini">${(d.sizes || []).map((s) => `<span>${esc(s.label)} <b>${peso(s.price)}</b></span>`).join('')}</div></div>
         </div>
-        <div class="stockctl" style="margin-top:10px">
+        <div class="stockctl" style="margin-top:12px">
           <span class="small"><b>Daily limit:</b> ${d.daily_limit ?? 'No limit'}</span>
-          <button class="btn sm" data-lim="-1" data-id="${d.id}">−</button><button class="btn sm" data-lim="1" data-id="${d.id}">+</button>
+          <button class="btn sm ghost" data-lim="-1" data-id="${d.id}" aria-label="Lower daily limit">−</button><button class="btn sm ghost" data-lim="1" data-id="${d.id}" aria-label="Raise daily limit">+</button>
           <span class="grow"></span>
           <span class="small"><b>Left ${esc(L.fmtDate(S.stockDate))}:</b></span><span class="n">${left === null ? '∞' : left}</span>
         </div>
-        <div class="row" style="margin-top:8px">
-          <button class="btn sm" data-reset="${d.id}" ${d.daily_limit === null ? 'disabled' : ''}>Reset Daily Stock</button>
-          <button class="btn sm" data-nolimit="${d.id}">${d.daily_limit === null ? 'Set daily limit' : 'No limit'}</button>
-          <button class="btn sm toggle-sold ${d.sold_out ? 'on' : ''}" data-sold="${d.id}">${d.sold_out ? 'Sold Out ✓ (tap to reopen)' : 'One-Tap Sold Out'}</button>
+        <div class="actions">
+          <button class="toggle-sold ${d.sold_out ? 'on' : ''}" data-sold="${d.id}" role="switch" aria-checked="${d.sold_out ? 'true' : 'false'}"><span class="knob"></span>${d.sold_out ? 'Sold Out ✓ (tap to reopen)' : 'One-Tap Sold Out'}</button>
+          <button class="btn sm ghost" data-nolimit="${d.id}">${d.daily_limit === null ? 'Set daily limit' : 'No limit'}</button>
+          <button class="btn sm ghost" data-reset="${d.id}" ${d.daily_limit === null ? 'disabled' : ''}>Reset Daily Stock</button>
         </div>
-        <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-edit="${d.id}">✏️ Edit</button><button class="btn sm ghost" data-hide="${d.id}">${d.published ? 'Hide from store' : 'Show in store'}</button><button class="btn sm danger" data-del="${d.id}">Delete</button></div>
+        <div class="actions"><button class="btn sm ghost" data-edit="${d.id}">${icon('edit')} Edit</button><button class="btn sm ghost" data-hide="${d.id}">${icon(d.published ? 'eyeoff' : 'eye')} ${d.published ? 'Hide from store' : 'Show in store'}</button><button class="btn sm danger" data-del="${d.id}">${icon('trash')} Delete</button></div>
       </div>`;
     }).join('');
     const upd = async (id, patch, msg) => { const { error } = await sb.from('lola_dishes').update(patch).eq('id', id); if (error) toast(error.message, true); else if (msg) toast(msg); await loadAll(); renderDishList(); };
@@ -388,32 +434,42 @@
     const counts = {}; S.orders.forEach((o) => counts[o.status] = (counts[o.status] || 0) + 1);
     const filters = [['active', 'Active'], ['pending_payment', 'Pending Payment'], ['paid', 'Paid'], ['preparing', 'Preparing'], ['ready', 'Ready / Delivered'], ['cancelled', 'Cancelled'], ['all', 'All']];
     const shown = S.orders.filter((o) => S.orderFilter === 'all' ? true : S.orderFilter === 'active' ? !['ready', 'cancelled'].includes(o.status) : o.status === S.orderFilter);
-    host.innerHTML = `<h2>🧾 Orders &amp; Kitchen Prep</h2>
-      <div class="cats">${filters.map(([k, l]) => `<button class="${S.orderFilter === k ? 'on' : ''}" data-of="${k}">${l}${k !== 'active' && k !== 'all' && counts[k] ? ` (${counts[k]})` : ''}</button>`).join('')}</div>
-      <div id="orderList">${shown.length ? shown.map(orderCard).join('') : '<div class="card"><p class="muted">No orders here yet. New preorders appear here instantly.</p></div>'}</div>
-      <div class="section-title"><h2>👩‍🍳 Auto Kitchen Prep List</h2><button class="btn sm" id="printPrep">🖨️ Print</button></div>
+    host.innerHTML = `<div class="tabhead"><div><div class="eyebrow">Orders</div><h2>Orders &amp; Kitchen Prep</h2><p>New preorders appear instantly. Check the receipt, tap Mark Paid, then cook from the prep list.</p></div></div>
+      <div class="cats noind">${filters.map(([k, l]) => `<button class="${S.orderFilter === k ? 'on' : ''}" data-of="${k}">${l}${k !== 'active' && k !== 'all' && counts[k] ? ` (${counts[k]})` : ''}</button>`).join('')}</div>
+      <div id="orderList">${shown.length ? shown.map(orderCard).join('') : `<div class="card" style="text-align:center"><div class="thumb" style="margin:0 auto 8px">${icon('receipt')}</div><p class="muted">No orders here yet. New preorders appear here instantly.</p></div>`}</div>
+      <div class="section-title"><div><div class="eyebrow">Kitchen</div><h2>Auto Kitchen Prep List</h2></div><button class="btn sm ghost" id="printPrep">${icon('print')} Print</button></div>
       <div id="prep">${prepHtml()}</div>
-      <div class="section-title"><h2>💳 Payment Settings</h2></div>
+      <div class="section-title"><div><div class="eyebrow">Payments</div><h2>Payment Settings</h2></div></div>
       ${paymentSettingsHtml()}`;
     $$('[data-of]', host).forEach((b) => b.onclick = () => { S.orderFilter = b.dataset.of; renderOrders(); });
     bindOrderButtons(host);
     bindPaymentSettings(host);
-    $('#printPrep').onclick = () => window.print();
+    $('#printPrep').onclick = () => { document.body.classList.add('print-prep'); window.print(); setTimeout(() => document.body.classList.remove('print-prep'), 500); };
+    $$('[data-prep]', host).forEach((cb) => cb.onchange = () => {
+      const st = prepState(); if (cb.checked) st[cb.dataset.prep] = 1; else delete st[cb.dataset.prep];
+      localStorage.setItem('lola-prep', JSON.stringify(st)); cb.closest('li').classList.toggle('done', cb.checked);
+      const day = cb.closest('.prep-day'); const all = $$('[data-prep]', day); const n = all.filter((x) => x.checked).length;
+      day.querySelector('.prog i').style.width = Math.round(100 * n / all.length) + '%'; day.querySelector('[data-progtxt]').textContent = n + '/' + all.length + ' done';
+      if (n === all.length) toast('Prep done for ' + day.querySelector('h3').textContent.trim() + '!');
+      cb.blur();
+    });
   }
 
   function orderCard(o) {
-    return `<div class="card" data-order="${o.id}">
-      <div class="row between"><div><b style="font-family:ui-monospace,monospace">${esc(o.code)}</b> ${o.is_test ? '<span class="badge sample">Test</span>' : ''}<div class="small muted">Placed ${esc(L.fmtDateTime(o.created_at))}</div></div><span class="badge ${o.status}">${STATUS[o.status]}</span></div>
-      <div class="kv" style="margin-top:8px">
+    const ini = esc(((o.customer_name || '?').trim()[0] || '?').toUpperCase());
+    return `<div class="card ordercard st-${o.status}" data-order="${o.id}">
+      <div class="oc-head"><div class="row" style="flex-wrap:nowrap"><span class="av">${ini}</span><div><b style="font-family:ui-monospace,monospace">${esc(o.code)}</b><div class="small muted">Placed ${esc(L.fmtDateTime(o.created_at))}</div></div></div><div class="pill-list" style="justify-content:flex-end"><span class="badge ${o.status}">${STATUS[o.status]}</span>${o.is_test ? '<span class="badge sample">Test</span>' : ''}</div></div>
+      <div class="oc-body">
+      <div class="kv">
         <b>Customer</b><span>${esc(o.customer_name)} · <a href="tel:${esc(o.mobile)}">${esc(o.mobile)}</a></span>
         <b>When</b><span>${esc(L.fmtDate(o.delivery_date))} · ${esc(o.time_slot)}</span>
-        <b>${o.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}</b><span>${o.fulfilment === 'delivery' ? `${esc(o.street)}, Brgy. ${esc(o.barangay)}${o.landmark ? ` · Landmark: ${esc(o.landmark)}` : ''}` : 'Customer picks up'}</span>
+        <b>${o.fulfilment === 'delivery' ? '🛵 Delivery' : '🏠 Pickup'}</b><span>${o.fulfilment === 'delivery' ? `${esc(o.street)}, Brgy. ${esc(o.barangay)}${o.landmark ? ` · Landmark: ${esc(o.landmark)}` : ''}` : 'Customer picks up'}</span>
         ${o.notes ? `<b>Notes</b><span>${esc(o.notes)}</span>` : ''}
-        <b>Payment</b><span>${o.gcash_ref ? `Ref: ${esc(o.gcash_ref)}` : '<span class="muted">No reference yet</span>'}${o.receipt_path ? ' · <button class="btn sm ghost" data-receipt="' + o.id + '">🖼️ View receipt</button>' : ' · <span class="muted">No receipt yet</span>'}</span>
+        <b>Payment</b><span>${o.gcash_ref ? `Ref: ${esc(o.gcash_ref)}` : '<span class="muted">No reference yet</span>'}${o.receipt_path ? ' · <button class="btn xs ghost" data-receipt="' + o.id + '">🖼️ View receipt</button>' : ' · <span class="muted">No receipt yet</span>'}</span>
       </div>
       <div style="margin-top:6px">${(o.items || []).map((it) => `<div class="line"><span>${it.qty}× ${esc(it.name)} <span class="muted small">(${esc(it.size)})</span></span><span>${peso(it.price * it.qty)}</span></div>`).join('')}
-        <div class="line"><b>Total${Number(o.delivery_fee) ? ' (incl. delivery)' : ''}</b><b>${peso(o.total)}</b></div></div>
-      <div class="row" style="margin-top:10px">
+        <div class="line" style="border:0"><b>Total${Number(o.delivery_fee) ? ' (incl. delivery)' : ''}</b><span class="total" style="font-size:1.25rem">${peso(o.total)}</span></div></div>
+      <div class="row" style="margin-top:6px">
         ${o.status === 'pending_payment' ? `<button class="btn primary big" data-st="paid" data-id="${o.id}">✅ Mark Paid</button>` : ''}
         ${o.status === 'paid' ? `<button class="btn primary" data-st="preparing" data-id="${o.id}">👩‍🍳 Start Preparing</button>` : ''}
         ${o.status === 'preparing' ? `<button class="btn primary" data-st="ready" data-id="${o.id}">📦 Ready / Delivered</button>` : ''}
@@ -422,11 +478,12 @@
         <select data-setst="${o.id}" style="width:auto">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         ${!['cancelled', 'ready'].includes(o.status) ? `<button class="btn sm danger" data-st="cancelled" data-id="${o.id}">Cancel order</button>` : ''}
         <button class="btn sm danger" data-delorder="${o.id}">Delete</button></div></details>
+      </div>
     </div>`;
   }
 
   function bindOrderButtons(host) {
-    const setStatus = async (id, st) => { const { error } = await sb.from('lola_orders').update({ status: st }).eq('id', id); if (error) toast(error.message, true); else toast('Order: ' + STATUS[st]); await loadAll(); renderOrders(); };
+    const setStatus = async (id, st) => { const { error } = await sb.from('lola_orders').update({ status: st }).eq('id', id); if (error) toast(error.message, true); else { if (st === 'paid') paidBurst(); toast('Order: ' + STATUS[st]); } await loadAll(); renderOrders(); };
     $$('[data-st]', host).forEach((b) => b.onclick = () => { if (b.dataset.st === 'cancelled' && !confirm('Cancel this order? Its stock will be returned.')) return; setStatus(b.dataset.id, b.dataset.st); });
     $$('[data-setst]', host).forEach((s) => s.onchange = () => setStatus(s.dataset.setst, s.value));
     $$('[data-delorder]', host).forEach((b) => b.onclick = async () => { if (!confirm('Delete this order permanently?')) return; const o = S.orders.find((x) => x.id === b.dataset.delorder); const { error } = await sb.from('lola_orders').delete().eq('id', b.dataset.delorder); if (error) toast(error.message, true); else { if (o?.receipt_path) await sb.storage.from('lola-receipts').remove([o.receipt_path]); toast('Order deleted'); } await loadAll(); renderOrders(); });
@@ -435,39 +492,43 @@
       const { data, error } = await sb.storage.from('lola-receipts').createSignedUrl(o.receipt_path, 600);
       if (error) { toast('Could not open receipt', true); return; }
       const p = sheet(`<div class="row between"><h2>Receipt · ${esc(o.code)}</h2><button class="btn ghost sm" id="rClose">Close</button></div>
-        ${/\.pdf$/i.test(o.receipt_path) ? `<a class="btn" href="${esc(data.signedUrl)}" target="_blank" rel="noopener">Open PDF receipt</a>` : `<img src="${esc(data.signedUrl)}" alt="Receipt" style="width:100%;border-radius:14px">`}
+        ${/\.pdf$/i.test(o.receipt_path) ? `<a class="btn" href="${esc(data.signedUrl)}" target="_blank" rel="noopener">Open PDF receipt</a>` : `<div class="lightbox"><img id="rImg" src="${esc(data.signedUrl)}" alt="Receipt" title="Tap to zoom"></div>`}
         <p>Reference: <b>${esc(o.gcash_ref || '—')}</b> · Amount: <b>${peso(o.total)}</b></p>
         ${o.status === 'pending_payment' ? `<button class="btn primary big" id="rPaid">✅ Mark Paid</button>` : ''}`);
       $('#rClose').onclick = closeSheet;
-      if ($('#rPaid')) $('#rPaid').onclick = async () => { closeSheet(); await sb.from('lola_orders').update({ status: 'paid' }).eq('id', o.id); await loadAll(); renderOrders(); toast('Order: Paid'); };
+      if ($('#rImg')) $('#rImg').onclick = (e) => e.target.classList.toggle('zoom');
+      if ($('#rPaid')) $('#rPaid').onclick = async () => { closeSheet(); paidBurst(); await sb.from('lola_orders').update({ status: 'paid' }).eq('id', o.id); await loadAll(); renderOrders(); toast('Order: Paid'); };
     });
   }
 
+  function prepState() { try { return JSON.parse(localStorage.getItem('lola-prep') || '{}'); } catch { return {}; } }
   function prepHtml() {
     const active = S.orders.filter((o) => ['pending_payment', 'paid', 'preparing'].includes(o.status));
-    if (!active.length) return '<div class="card"><p class="muted">Nothing to cook yet. Active preorders are grouped here by delivery date.</p></div>';
-    const days = {};
-    active.forEach((o) => { const d = (days[o.delivery_date] ||= { totals: {}, orders: 0, pickup: 0, delivery: 0 }); d.orders++; d[o.fulfilment]++; (o.items || []).forEach((it) => { const k = `${it.name}||${it.size}`; d.totals[k] = (d.totals[k] || 0) + it.qty; }); });
+    if (!active.length) return '<div class="card" style="text-align:center"><div class="thumb" style="margin:0 auto 8px">' + icon('chef') + '</div><p class="muted">Nothing to cook yet. Active preorders are grouped here by delivery date.</p></div>';
+    const days = {}; const st = prepState();
+    active.forEach((o) => { const d = (days[o.delivery_date] ||= { totals: {}, orders: 0, pickup: 0, delivery: 0 }); d.orders++; d[o.fulfilment]++; (o.items || []).forEach((it) => { const k = it.name + '||' + it.size; d.totals[k] = (d.totals[k] || 0) + it.qty; }); });
     return Object.keys(days).sort().map((date) => {
-      const d = days[date];
-      return `<div class="card prep-day"><h3>📅 ${esc(L.fmtDate(date))}</h3><div class="small muted">${d.orders} order${d.orders === 1 ? '' : 's'} · ${d.pickup} pickup · ${d.delivery} delivery</div>
-        <ul style="font-size:1.15rem;padding-left:22px">${Object.entries(d.totals).sort().map(([k, q]) => { const [n, s] = k.split('||'); return `<li><b>${q}×</b> ${esc(s)} ${esc(n)}</li>`; }).join('')}</ul></div>`;
+      const d = days[date]; const entries = Object.entries(d.totals).sort();
+      const key = (k) => date + '::' + k;
+      const done = entries.filter(([k]) => st[key(k)]).length; const pct = Math.round(100 * done / entries.length);
+      return `<details class="card prep-day" open data-prepday="${date}"><summary><div class="grow"><h3>📅 ${esc(L.fmtDate(date))}</h3><div class="small muted">${d.orders} order${d.orders === 1 ? '' : 's'} · ${d.pickup} pickup · ${d.delivery} delivery · <span data-progtxt>${done}/${entries.length} done</span></div><div class="prog"><i style="width:${pct}%"></i></div></div><span class="chev">${icon('chevron')}</span></summary>
+        <ul>${entries.map(([k, q]) => { const [n, s] = k.split('||'); const ok = !!st[key(k)]; return `<li class="${ok ? 'done' : ''}"><input type="checkbox" data-prep="${esc(key(k))}" ${ok ? 'checked' : ''} aria-label="Mark prepared"><span><b>${q}×</b> ${esc(s)} ${esc(n)}</span></li>`; }).join('')}</ul></details>`;
     }).join('');
   }
 
   function paymentSettingsHtml() {
     const s = S.settings;
     return `<div class="card">
-      <h3>GCash / QR Ph (direct, ₱0 fees)</h3>
+      <h3>${icon('qr')} GCash / QR Ph (direct, ₱0 fees)</h3>
       ${s.qr_path ? `<img class="qr" src="${esc(photoUrl(s.qr_path))}" alt="QR code">` : '<p class="muted">No QR code uploaded yet.</p>'}
-      <label class="btn">📷 Upload GCash / QR Ph QR code<input type="file" id="qrInput" accept="image/*" class="hidden"></label>
+      <label class="btn ghost">${icon('upload')} Upload GCash / QR Ph QR code<input type="file" id="qrInput" accept="image/*" class="hidden"></label>
       <label for="gcName">Account name</label><input type="text" id="gcName" value="${esc(s.gcash_name)}">
       <label for="gcNum">GCash mobile number</label><input type="tel" id="gcNum" value="${esc(s.gcash_number)}">
       <button class="btn primary big" id="savePay" style="margin-top:12px">Save payment details</button>
     </div>
     <div class="card">
       <h3>PayMongo (optional, switch on later)</h3>
-      <label class="switch"><input type="checkbox" id="pmToggle" ${s.paymongo_enabled ? 'checked' : ''}> Accept online payments through PayMongo</label>
+      <label class="switch"><input type="checkbox" class="tgl" id="pmToggle" ${s.paymongo_enabled ? 'checked' : ''}> Accept online payments through PayMongo</label>
       <p class="small muted">₱0 monthly fee. Pay per successful payment only (GCash, QR Ph, Maya, GrabPay, cards). Needs a PayMongo account with DTI certificate and BIR Form 2303.</p>
       <label for="pmKey">PayMongo public key (pk_live_… or pk_test_…)</label><input type="text" id="pmKey" value="${esc(s.paymongo_public_key)}" placeholder="pk_...">
       <button class="btn" id="savePm" style="margin-top:10px">Save PayMongo settings</button>
@@ -486,63 +547,117 @@
 
   // ================= TAB 3: Client Boutique (inside Hub) =================
   function storeUrl() { return new URL('index.html', location.href).href.split('?')[0]; }
+  const SWATCHES = [['Terracotta', '#B84A27', '#D49A3A', '#FBF7F0'], ['Lola Navy', '#1E2460', '#FFC21A', '#FBF7F0'], ['Mango', '#D9772B', '#FFC21A', '#FFF9EE'], ['Ube', '#6B3FA0', '#E8A33D', '#FAF6FB'], ['Pandan', '#3D6B52', '#D49A3A', '#F6F8F1'], ['Calamansi', '#5E8C2A', '#F2B705', '#FBFAF0']];
   function renderBoutique() {
     const host = $('#tabHost'); const s = S.settings; const url = storeUrl();
-    const msg = encodeURIComponent(`Order from Lola Jing's here: ${url}`);
-    host.innerHTML = `<h2>🛍️ Client Boutique</h2>
-      <div class="card">
-        <div class="row between"><b>Store is ${s.store_open ? 'OPEN 🟢' : 'CLOSED 🔴'}</b><label class="switch"><input type="checkbox" id="storeOpen" ${s.store_open ? 'checked' : ''}> Open for preorders</label></div>
-        <label>Shareable storefront link</label><input type="text" readonly value="${esc(url)}" id="storeLink">
+    const msg = encodeURIComponent("Order from Lola Jing's here: " + url);
+    const brand = { ...(s.brand || {}) };
+    const def = { primary: '#B84A27', accent: '#D49A3A', background: '#FBF7F0' };
+    host.innerHTML = `<div class="tabhead"><div><div class="eyebrow">Client Boutique</div><h2>Your online store</h2><p>Open or close preorders, share your link, and make the store look exactly how you like. No code needed.</p></div></div>
+      <div class="storestate ${s.store_open ? '' : 'closed'}"><span class="ss-ic">${icon('store')}</span><div><b>Store is ${s.store_open ? 'OPEN' : 'CLOSED'}</b><span class="small" style="opacity:.85">${s.store_open ? 'Customers can preorder now' : 'Customers see your closed message'}</span></div><input type="checkbox" class="tgl" id="storeOpen" ${s.store_open ? 'checked' : ''} aria-label="Open for preorders"></div>
+      <div class="card"><h3>${icon('link')} Shareable storefront link</h3>
+        <div class="row" style="flex-wrap:nowrap"><input type="text" readonly value="${esc(url)}" id="storeLink"><button class="btn primary" id="copyLink" style="white-space:nowrap">${icon('copy')} Copy link</button></div>
         <div class="row" style="margin-top:10px">
-          <button class="btn primary" id="copyLink">🔗 Copy Storefront Link</button>
-          <a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}">Facebook</a>
-          <a class="btn" target="_blank" rel="noopener" href="viber://forward?text=${msg}">Viber</a>
-          <button class="btn" id="shareNative">Messenger / Share…</button>
-          <a class="btn ghost" target="_blank" rel="noopener" href="${esc(url)}">Open store ↗</a>
+          <a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}">Facebook</a>
+          <a class="btn sm ghost" target="_blank" rel="noopener" href="viber://forward?text=${msg}">Viber</a>
+          <button class="btn sm ghost" id="shareNative">${icon('share')} Messenger / Share…</button>
+          <a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(url)}">${icon('external')} Open store</a>
         </div>
       </div>
-      <div class="card">
-        <h3>Store details &amp; branding</h3>
+      <div class="card"><h3>${icon('store')} Store details</h3>
         <label for="sname">Store name</label><input type="text" id="sname" value="${esc(s.store_name || '')}">
-        <label for="stag">Tagline (under the store name)</label><input type="text" id="stag" value="${esc(s.tagline || '')}">
+        <label for="stag">Tagline (under the headline)</label><input type="text" id="stag" value="${esc(s.tagline || '')}">
         <label for="scontact">Contact details (shown at the bottom of the store)</label><input type="text" id="scontact" value="${esc(s.contact_text || '')}" placeholder="e.g. Viber / call 09XX XXX XXXX">
+      </div>
+      <div class="card"><h3>${icon('palette')} Look &amp; feel</h3>
+        <label>Logo</label>
+        <div class="row"><img id="logoPrev" src="${esc(L.logoSrc(s))}" alt="Logo" style="height:46px;max-width:220px;object-fit:contain"><label class="btn sm ghost">${icon('upload')} Upload logo<input type="file" id="logoInput" accept="image/*" class="hidden"></label><button type="button" class="btn sm ghost" id="logoReset">Use official logo</button></div>
+        <label for="bTitle">Hero headline</label><input type="text" id="bTitle" value="${esc(brand.hero_title || '')}" placeholder="Lutong bahay, made with love for every handaan">
+        <label for="bText">Hero welcome text</label><textarea id="bText" placeholder="Crispy favourites, merienda and ready-to-cook packs, freshly prepared to order.">${esc(brand.hero_text || '')}</textarea>
+        <label>Colour themes</label>
+        <div class="swatches">${SWATCHES.map(([n, p, a, bg]) => `<button type="button" class="swatch" data-sw="${p},${a},${bg}"><i style="background:linear-gradient(135deg,${p} 50%,${a} 50%)"></i>${n}</button>`).join('')}</div>
+        <div class="colorrow">
+          <div><label for="bPrimary">Main</label><div class="cp"><input type="color" id="bPrimary" value="${brand.primary || def.primary}"></div></div>
+          <div><label for="bAccent">Accent</label><div class="cp"><input type="color" id="bAccent" value="${brand.accent || def.accent}"></div></div>
+          <div><label for="bBg">Background</label><div class="cp"><input type="color" id="bBg" value="${brand.background || def.background}"></div></div>
+        </div>
+        <p class="small muted">Colours preview live below. Tap Save to publish them to the Client Boutique.</p>
+      </div>
+      <div class="card"><h3>${icon('truck')} Ordering &amp; delivery rules</h3>
         <label for="lead">Minimum lead time (hours before the time slot)</label>
         <input type="number" id="lead" min="0" max="336" step="1" value="${s.lead_time_hours}">
         <label for="pickup">Pickup address</label><input type="text" id="pickup" value="${esc(s.pickup_address)}">
         <label for="dfee">Delivery fee (₱, 0 = to be arranged)</label><input type="number" id="dfee" min="0" value="${Number(s.delivery_fee) || 0}">
         <label for="dnote">Delivery / Lalamove-Grab note</label><textarea id="dnote">${esc(s.delivery_note)}</textarea>
         <label for="cmsg">Message when store is closed</label><input type="text" id="cmsg" value="${esc(s.closed_message)}">
-        <label for="catsEdit">Menu categories (one per line, in display order)</label><textarea id="catsEdit">${esc((s.categories || L.CATEGORIES).join('\n'))}</textarea>
-        <p class="small muted">Renaming a category here does not move dishes by itself; change a dish's category with its ✏️ Edit button.</p>
-        <button class="btn primary big" id="saveStore" style="margin-top:12px">Save store settings</button>
       </div>
-      <h3>Live preview</h3>
-      <iframe class="preview-frame" src="index.html?preview=1" title="Client Boutique preview"></iframe>`;
+      <div class="card"><h3>${icon('list')} Menu categories</h3>
+        <label for="catsEdit">One per line, in display order</label><textarea id="catsEdit">${esc((s.categories || L.CATEGORIES).join('\n'))}</textarea>
+        <p class="small muted">Renaming a category here does not move dishes by itself; change a dish's category with its Edit button.</p>
+      </div>
+      <div class="savebar"><span class="small muted grow">Edits preview live below.</span><button class="btn primary" id="saveStore">${icon('check')} Save store settings</button></div>
+      <div class="section-title"><div><div class="eyebrow">Live</div><h3>Live preview</h3></div><a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(url)}">${icon('external')} Open</a></div>
+      <div class="preview-wrap" style="margin-top:10px"><div class="pv-bar"><i></i><i></i><i></i><span style="margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(url)}</span></div><iframe class="preview-frame" src="index.html?preview=1" title="Client Boutique preview"></iframe></div>`;
+    const collect = () => ({ ...brand, hero_title: $('#bTitle').value.trim(), hero_text: $('#bText').value.trim(), primary: $('#bPrimary').value, accent: $('#bAccent').value, background: $('#bBg').value });
+    const pv = () => {
+      if (!$('#bTitle') || !host.contains($('#bTitle'))) return;
+      const b = collect(); L.applyBrand({ brand: b });
+      $('#logoPrev').src = L.logoSrc({ brand: b });
+      $$('.swatch', host).forEach((x) => x.classList.toggle('on', x.dataset.sw.toLowerCase() === [b.primary, b.accent, b.background].join(',').toLowerCase()));
+      const w = $('.preview-frame')?.contentWindow;
+      try { if (w && w.LolaBoutique) { const st = w.LolaBoutique.state; st.settings = { ...st.settings, brand: b, store_name: $('#sname').value.trim() || "Lola Jing's", tagline: $('#stag').value.trim() }; w.LolaBoutique.render(); } } catch (e) { /* preview not ready */ }
+    };
+    ['#sname', '#stag', '#bTitle', '#bText', '#bPrimary', '#bAccent', '#bBg'].forEach((id) => $(id).addEventListener('input', pv));
+    $$('.swatch', host).forEach((b) => b.onclick = () => { const [p, a, bg] = b.dataset.sw.split(','); $('#bPrimary').value = p; $('#bAccent').value = a; $('#bBg').value = bg; pv(); });
+    $('#logoInput').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const ext = (f.type.split('/')[1] || 'png').replace('svg+xml', 'svg').replace('jpeg', 'jpg');
+        const path = 'brand/' + Date.now() + '.' + ext;
+        const { error } = await sb.storage.from('lola-photos').upload(path, f, { contentType: f.type, upsert: false });
+        if (error) throw error;
+        brand.logo_url = path; pv(); toast('Logo uploaded. Tap Save to publish it.');
+      } catch (err) { toast('Logo upload failed: ' + (err.message || err), true); }
+    };
+    $('#logoReset').onclick = () => { brand.logo_url = L.DEFAULT_LOGO; pv(); toast('Official Lola Jing\'s logo selected. Tap Save to publish.'); };
+    pv();
+    $('.preview-frame').addEventListener('load', () => setTimeout(pv, 800));
     $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Storefront link copied'); } catch { $('#storeLink').select(); document.execCommand('copy'); toast('Storefront link copied'); } };
-    $('#shareNative').onclick = async () => { if (navigator.share) { try { await navigator.share({ title: "Lola Jing's", text: "Order from Lola Jing's here:", url }); } catch {} } else { window.open(`fb-messenger://share?link=${encodeURIComponent(url)}`, '_blank'); } };
-    $('#storeOpen').onchange = async (e) => { await sb.from('lola_settings').update({ store_open: e.target.checked }).eq('id', 1); toast(e.target.checked ? 'Store opened' : 'Store closed'); await loadAll(); renderBoutique(); };
+    $('#shareNative').onclick = async () => { if (navigator.share) { try { await navigator.share({ title: "Lola Jing's", text: "Order from Lola Jing's here:", url }); } catch {} } else { window.open('fb-messenger://share?link=' + encodeURIComponent(url), '_blank'); } };
+    $('#storeOpen').onchange = async (e) => { await sb.from('lola_settings').update({ store_open: e.target.checked }).eq('id', 1); toast(e.target.checked ? 'Store opened' : 'Store closed'); await loadAll(); renderBoutique(); syncTop(); };
     $('#saveStore').onclick = async () => {
       const { error } = await sb.from('lola_settings').update({ lead_time_hours: +$('#lead').value, pickup_address: $('#pickup').value.trim(), delivery_fee: Math.max(0, +$('#dfee').value || 0), delivery_note: $('#dnote').value.trim(), closed_message: $('#cmsg').value.trim(),
-        store_name: $('#sname').value.trim() || "Lola Jing's", tagline: $('#stag').value.trim(), contact_text: $('#scontact').value.trim(),
+        store_name: $('#sname').value.trim() || "Lola Jing's", tagline: $('#stag').value.trim(), contact_text: $('#scontact').value.trim(), brand: collect(),
         categories: $('#catsEdit').value.split('\n').map((c) => c.trim()).filter(Boolean) }).eq('id', 1);
-      if (error) toast(error.message, true); else toast('Store settings saved'); await loadAll();
+      if (error) toast(error.message, true); else toast('Store settings saved. Live on the Client Boutique.'); await loadAll(); L.applyBrand(S.settings); syncTop();
     };
   }
 
   // ================= TAB 4: Socials Monitor =================
   const PLATFORMS = ['Facebook', 'Instagram', 'TikTok', 'Viber', 'Messenger'];
+  const PICON = { Facebook: 'f', Instagram: '◎', TikTok: '♪', Viber: '✆', Messenger: '⚡' };
+  const platBadge = (p) => `<span class="plat ${esc(p)}"><i>${PICON[p] || '•'}</i>${esc(p)}</span>`;
   function renderSocials() {
     const host = $('#tabHost'); const links = S.settings.social_links || {};
     const linkFields = [['facebook', 'Facebook Page'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['messenger', 'Messenger'], ['viber', 'Viber']];
-    host.innerHTML = `<h2>📣 Socials Monitor</h2>
-      <div class="card"><h3>Quick links</h3>
-        <div class="row">${linkFields.map(([k, l]) => links[k] ? `<a class="btn sm" href="${esc(links[k])}" target="_blank" rel="noopener">${l} ↗</a>` : '').join('') || '<span class="muted small">Add links below.</span>'}</div>
+    S.qpPlat = S.qpPlat || 'Facebook';
+    const cnt = (st) => S.posts.filter((p) => p.status === st).length;
+    host.innerHTML = `<div class="tabhead"><div><div class="eyebrow">Socials</div><h2>Socials Monitor</h2><p>Plan posts and promos, and keep track of enquiries from Facebook, Instagram, TikTok, Viber and Messenger.</p></div></div>
+      <div class="socstats"><div><b>${cnt('idea') + cnt('scheduled')}</b><span>Planned posts</span></div><div><b>${cnt('posted')}</b><span>Posted</span></div><div><b>${S.enquiries.filter((q) => q.status === 'new').length}</b><span>New enquiries</span></div></div>
+      <div class="composer"><b>${icon('sparkle')} Quick post idea</b>
+        <div class="platpick">${PLATFORMS.map((p) => `<button type="button" data-pp="${p}" class="${S.qpPlat === p ? 'on' : ''}">${p}</button>`).join('')}</div>
+        <div class="row" style="flex-wrap:nowrap"><input type="text" id="qpCap" placeholder="e.g. Weekend promo: Crunchy Beef Taco 2 pcs ₱180"><button class="btn primary" id="qpAdd">Add</button></div>
+      </div>
+      <div class="card"><h3>${icon('link')} Quick links</h3>
+        <div class="row">${linkFields.map(([k, l]) => links[k] ? `<a class="btn sm ghost" href="${esc(links[k])}" target="_blank" rel="noopener">${l} ↗</a>` : '').join('') || '<span class="muted small">Add links below.</span>'}</div>
         <details><summary class="small">Edit links</summary>${linkFields.map(([k, l]) => `<label>${l}</label><input type="url" data-link="${k}" value="${esc(links[k] || '')}" placeholder="https://">`).join('')}<button class="btn primary" id="saveLinks" style="margin-top:10px">Save links</button></details>
       </div>
-      <div class="section-title"><h3>🗓️ Post &amp; Promo Tracker</h3><button class="btn sm primary" id="addPost">+ Add post</button></div>
+      <div class="section-title"><h3>${icon('calendar')} Post &amp; Promo Tracker</h3><button class="btn sm primary" id="addPost">${icon('plus')} Add post</button></div>
       <div id="posts">${S.posts.length ? S.posts.map(postCard).join('') : '<div class="card"><p class="muted">No posts tracked yet.</p></div>'}</div>
-      <div class="section-title"><h3>💬 Customer Enquiries / Leads</h3><button class="btn sm primary" id="addEnq">+ Add enquiry</button></div>
+      <div class="section-title"><h3>${icon('chat')} Customer Enquiries / Leads</h3><button class="btn sm primary" id="addEnq">${icon('plus')} Add enquiry</button></div>
       <div id="enqs">${S.enquiries.length ? S.enquiries.map(enqCard).join('') : '<div class="card"><p class="muted">No enquiries logged yet.</p></div>'}</div>`;
+    $$('[data-pp]', host).forEach((b) => b.onclick = () => { S.qpPlat = b.dataset.pp; $$('[data-pp]', host).forEach((x) => x.classList.toggle('on', x === b)); });
+    $('#qpAdd').onclick = async () => { const cap = $('#qpCap').value.trim(); if (!cap) { toast('Type a quick caption first.', true); return; } const { error } = await sb.from('lola_social_posts').insert({ platform: S.qpPlat, caption: cap, status: 'idea', dish: '', url: '', notes: '', post_date: null }); if (error) { toast(error.message, true); return; } toast('Post idea added'); await loadAll(); renderSocials(); };
     $('#saveLinks').onclick = async () => { const nl = { ...links }; $$('[data-link]').forEach((i) => nl[i.dataset.link] = i.value.trim()); await sb.from('lola_settings').update({ social_links: nl }).eq('id', 1); toast('Links saved'); await loadAll(); renderSocials(); };
     $('#addPost').onclick = () => editPost(null);
     $('#addEnq').onclick = () => editEnq(null);
@@ -554,16 +669,16 @@
   const POST_ST = { idea: 'Idea', scheduled: 'Scheduled', posted: 'Posted' };
   const ENQ_ST = { new: 'New', replied: 'Replied', ordered: 'Ordered' };
   function postCard(p) {
-    return `<div class="card"><div class="row between"><b>${esc(p.platform)}</b><span class="badge ${p.status === 'posted' ? 'paid' : p.status === 'scheduled' ? 'preparing' : ''}">${POST_ST[p.status]}</span></div>
-      <div class="small muted">${p.post_date ? esc(L.fmtDate(p.post_date)) : 'No date'} ${p.dish ? '· ' + esc(p.dish) : ''}</div>
+    return `<div class="card"><div class="row between">${platBadge(p.platform)}<span class="badge ${p.status === 'posted' ? 'paid' : p.status === 'scheduled' ? 'preparing' : ''}">${POST_ST[p.status]}</span></div>
+      <div class="small muted" style="margin-top:6px">${p.post_date ? esc(L.fmtDate(p.post_date)) : 'No date'} ${p.dish ? '· ' + esc(p.dish) : ''}</div>
       ${p.caption ? `<p style="margin:6px 0">${esc(p.caption)}</p>` : ''}${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">Open post ↗</a>` : ''}${p.notes ? `<div class="small muted">📝 ${esc(p.notes)}</div>` : ''}
-      <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-editpost="${p.id}">✏️ Edit</button><button class="btn sm danger" data-delpost="${p.id}">Delete</button></div></div>`;
+      <div class="actions"><button class="btn sm ghost" data-editpost="${p.id}">${icon('edit')} Edit</button><button class="btn sm danger" data-delpost="${p.id}">${icon('trash')} Delete</button></div></div>`;
   }
   function enqCard(q) {
-    return `<div class="card"><div class="row between"><b>${esc(q.customer_name || 'Customer')}</b><span class="badge ${q.status === 'ordered' ? 'paid' : q.status === 'new' ? 'pending_payment' : 'preparing'}">${ENQ_ST[q.status]}</span></div>
-      <div class="small muted">${esc(q.platform)}${q.dish ? ' · asked about ' + esc(q.dish) : ''}${q.target_date ? ' · for ' + esc(L.fmtDate(q.target_date)) : ''}</div>
+    return `<div class="card"><div class="row between"><div class="row"><span class="av" style="width:36px;height:36px;border-radius:50%;background:var(--gold-l);display:inline-flex;align-items:center;justify-content:center;font-weight:800">${esc(((q.customer_name || 'C').trim()[0] || 'C').toUpperCase())}</span><b>${esc(q.customer_name || 'Customer')}</b></div><span class="badge ${q.status === 'ordered' ? 'paid' : q.status === 'new' ? 'pending_payment' : 'preparing'}">${ENQ_ST[q.status]}</span></div>
+      <div class="small muted" style="margin-top:6px">${platBadge(q.platform)} ${q.dish ? ' · asked about ' + esc(q.dish) : ''}${q.target_date ? ' · for ' + esc(L.fmtDate(q.target_date)) : ''}</div>
       ${q.notes ? `<div class="small">📝 ${esc(q.notes)}</div>` : ''}
-      <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-editenq="${q.id}">✏️ Edit</button><button class="btn sm danger" data-delenq="${q.id}">Delete</button></div></div>`;
+      <div class="actions"><button class="btn sm ghost" data-editenq="${q.id}">${icon('edit')} Edit</button><button class="btn sm danger" data-delenq="${q.id}">${icon('trash')} Delete</button></div></div>`;
   }
   function editPost(id) {
     const p0 = S.posts.find((x) => x.id === id) || { platform: 'Facebook', post_date: '', dish: '', caption: '', url: '', status: 'idea', notes: '' };
