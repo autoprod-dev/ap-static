@@ -87,12 +87,12 @@
     {
       "id": "lola-jings",
       "name": "Lola Jing's",
-      "description": "Filipino catering hub: warm Client Boutique preorder store with GCash / QR Ph checkout, plus a staff hub for smart photo listing, stock, orders, kitchen prep and socials.",
+      "description": "Filipino catering hub: vibrant Client Boutique with 5-day preorder booking calendar & GCash/QR Ph checkout, plus Staff Hub for smart photo listing, date blocking, live order alerts, kitchen prep & socials.",
       "status": "Test",
       "category": "Work & Kitchen",
       "url": "https://autoprod-dev.github.io/ap-static/8b23b357105551bda0a04ecf8905fd13/?notrack=1",
       "icon": "🍲",
-      "accent": "#B84A27",
+      "accent": "#1E2460",
       "added": "2026-12-18"
     },
     {
