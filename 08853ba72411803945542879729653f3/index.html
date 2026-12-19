@@ -1276,7 +1276,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.3.4";
+const VERSION = "2.3.5";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -2277,7 +2277,7 @@ function tHospital(z){
    Everyone sees every shift at the hospitals they are assigned to (leads see all), in a week or a month view.
    Approved leave shows for everyone; leave still waiting for approval shows only to supervisors and admins.
    Supervisors/admins add, change and remove shifts. A member can ask to swap one of their shifts with someone at the
-   same hospital: the other person accepts, then Ryan approves, and only then do the shifts change owner. */
+   same hospital: the other person accepts, then an admin approves (v2.3.5), and only then do the shifts change owner. */
 let rosterWeek = null, rosterMode = "week", rosterMonth = null, rosterDay = null, rosterHosp = "all";
 function monthAdd(first, n){ const d = new Date(first.slice(0,8) + "01T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n, 1); return d.toISOString().slice(0,10); }
 function rosData(){ return Object.keys(TC).filter(k => /^ros/.test(k)).map(k => TC[k] && TC[k].data).filter(Boolean); }
@@ -2322,12 +2322,12 @@ function rosMonthHtml(z, d, lead, a, b){
 function swapDayTxt(sh, day){ return sh ? tDmy(sh.day) + (sh.start ? " " + sh.start + "–" + (sh.end||"") : "") : tDmy(day); }
 function swapStatusTxt(w){
   if (w.status==="pending_accept") return "Waiting for " + w.target_name + " to accept";
-  if (w.status==="pending_approval") return "Accepted · waiting for Ryan to approve";
+  if (w.status==="pending_approval") return "Accepted · waiting for an admin to approve";
   if (w.status==="approved") return "Approved" + (w.decided_by ? " by " + w.decided_by : "") + " · roster updated";
   if (w.status==="declined") return "Declined" + (w.decided_by ? " by " + w.decided_by : w.closed_by ? " by " + w.closed_by : "") + " · shifts unchanged";
   return "Cancelled" + (w.closed_by ? " by " + w.closed_by : "") + " · shifts unchanged";
 }
-function swapNeedsMe(w){ const me = (teamUser()||{}).id; return (w.status==="pending_accept" && w.target===me) || (w.status==="pending_approval" && teamLead()); }
+function swapNeedsMe(w){ const me = (teamUser()||{}).id; return (w.status==="pending_accept" && w.target===me) || (w.status==="pending_approval" && teamAdmin()); }   /* v2.3.5: admins approve */
 function swapsCard(d){
   const list = d.swaps||[]; if (!list.length) return "";
   const me = (teamUser()||{}).id, lead = teamLead();
@@ -2336,7 +2336,7 @@ function swapsCard(d){
     const open = w.status==="pending_accept" || w.status==="pending_approval";
     const btns = [];
     if (w.status==="pending_accept" && w.target===me) btns.push(`<button class="btn sm ok" data-tact="swap-accept" data-id="${esc(w.id)}">Accept</button><button class="btn sm" data-tact="swap-decline" data-id="${esc(w.id)}">Decline</button>`);
-    if (w.status==="pending_approval" && lead) btns.push(`<button class="btn sm ok" data-tact="swap-approve" data-id="${esc(w.id)}">Approve</button><button class="btn sm" data-tact="swap-reject" data-id="${esc(w.id)}">Decline</button>`);
+    if (w.status==="pending_approval" && teamAdmin()) btns.push(`<button class="btn sm ok" data-tact="swap-approve" data-id="${esc(w.id)}">Approve</button><button class="btn sm" data-tact="swap-reject" data-id="${esc(w.id)}">Decline</button>`);
     if (open && (w.requester===me || (w.target===me && w.status==="pending_approval"))) btns.push(`<button class="btn sm ghost" data-tact="swap-cancel" data-id="${esc(w.id)}">Cancel swap</button>`);
     return `<div class="swap st-${esc(w.status)}" data-swap="${esc(w.id)}" data-status="${esc(w.status)}"><b>${esc(w.requester===me?"You":w.requester_name)} → ${esc(w.target===me?"you":w.target_name)}</b>
       <small>${esc(swapDayTxt(w.shift, w.shift_day))}${w.hospital?" · "+esc(w.hospital):""}${(w.other_shift||w.other_day) ? " ⇄ " + esc(swapDayTxt(w.other_shift, w.other_day)) : " · handed over"}</small>
@@ -2919,7 +2919,7 @@ document.addEventListener("click", async (ev) => {
       <label class="gf"><span>Swap with</span><select id="sw-t" required>${ppl.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></label>
       <label class="gf"><span>Their shift you take in return (optional)</span><select id="sw-o">${opts(ppl[0].id)}</select></label>
       <label class="gf"><span>Note (optional)</span><input id="sw-n" maxlength="300" placeholder="e.g. family event that day"></label>
-      <p class="muted small">They accept first, then Ryan approves. Nothing changes on the roster until it’s approved.</p>`, async (dlg) => {
+      <p class="muted small">They accept first, then an admin approves. Nothing changes on the roster until it’s approved.</p>`, async (dlg) => {
       const t = dlg.querySelector("#sw-t"); const nm = t.options[t.selectedIndex].text;
       await rpc("fr_swap_request", {p:{shift_id:s.id, target:t.value, other_shift_id:dlg.querySelector("#sw-o").value || null, note:dlg.querySelector("#sw-n").value || null}});
       rosDropAll(); toast("Swap request sent to " + nm); render({keepScroll:true});
@@ -2932,7 +2932,7 @@ document.addEventListener("click", async (ev) => {
     try{
       if (a==="swap-accept") await rpc("fr_swap_respond", {p_id:b.dataset.id, p_accept:true});
       else await rpc("fr_swap_decide", {p_id:b.dataset.id, p_status:"approved"});
-      rosDropAll(); toast(a==="swap-accept" ? "Accepted · sent to Ryan to approve" : "Swap approved · the roster is updated");
+      rosDropAll(); toast(a==="swap-accept" ? "Accepted · sent to an admin to approve" : "Swap approved · the roster is updated");
     }catch(e){ toast(e.message); }
     b.disabled = false; return render({keepScroll:true});
   }
