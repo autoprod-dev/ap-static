@@ -1,7 +1,7 @@
 {
   "title": "Launchpad",
   "subtitle": "Private – all your programs and personal tools. Unlisted – not a public site.",
-  "updated": "2026-12-18",
+  "updated": "2026-12-22",
   "programs": [
     {
       "id": "weightclass",
@@ -87,13 +87,24 @@
     {
       "id": "lola-jings",
       "name": "Lola Jing's",
-      "description": "Filipino catering hub: vibrant Client Boutique with 5-day preorder booking calendar & GCash/QR Ph checkout, plus Staff Hub for smart photo listing, date blocking, live order alerts, kitchen prep & socials.",
+      "description": "Filipino catering hub (v1.6.1): vibrant Client Boutique with 5-day preorder calendar, Lalamove PH delivery estimator/prepaid zones & GCash/MariBank QR Ph checkout with downloadable customer invoices, plus Staff Hub for smart photo listing, Copy for Lalamove, live order alerts, sales tracking, downloadable & printable invoices, kitchen prep & socials.",
       "status": "Test",
       "category": "Work & Kitchen",
       "url": "https://lolajings.pages.dev/?notrack=1",
       "icon": "🍲",
       "accent": "#1E2460",
       "added": "2026-12-18"
+    },
+    {
+      "id": "kwentados-hq",
+      "name": "Kwentados HQ",
+      "description": "Subscription hub for small businesses in the Philippines: products, online store, orders, inventory, costing, customers, suppliers, expenses, receipts and reports, with online client accounts and a 7-day trial.",
+      "status": "Test",
+      "category": "Work & Kitchen",
+      "url": "https://kwentadoshq.pages.dev/?notrack=1",
+      "icon": "🧾",
+      "accent": "#1E2460",
+      "added": "2026-12-22"
     },
     {
       "id": "prepline-team",
