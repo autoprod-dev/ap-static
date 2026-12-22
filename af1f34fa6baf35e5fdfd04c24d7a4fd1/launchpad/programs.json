@@ -97,11 +97,11 @@
     },
     {
       "id": "kwentados-hq",
-      "name": "Kwentados HQ",
+      "name": "Empresario HUB",
       "description": "Subscription hub for small businesses in the Philippines: products, online store, orders, inventory, costing, customers, suppliers, expenses, receipts and reports, with online client accounts and a 7-day trial.",
       "status": "Test",
       "category": "Work & Kitchen",
-      "url": "https://kwentadoshq.pages.dev/?notrack=1",
+      "url": "https://empresariohub.pages.dev/?notrack=1",
       "icon": "🧾",
       "accent": "#1E2460",
       "added": "2026-12-22"
