@@ -18,8 +18,11 @@ Account Radar is a simple app that keeps all your account work in one place: who
 - **Pipeline and Analytics.** Move deals from Lead to Won, see your monthly and quarterly target, forecast and win rate, with charts.
 - **Print and Share.** Every main page has Print (or Save as PDF) and Share. On a phone, Share opens your usual share menu. On a laptop it copies the text or downloads a CSV.
 
+## AI Help
+Tap the round **AI Help** button (the radar logo) to ask how something works, for example importing, cancel windows or quotes. Answers are instant. If something looks broken, or you want a fix or a new feature, choose **Report an issue / request a fix** or tap **Send to Account Radar Bot to fix**. You get a ticket number, and the Account Radar Bot looks into it and updates Gerard. A report sends only your message plus technical details (screen, version, screen size, browser, recent errors). Your customers, quotes and figures are never included. AI Help is also in **Settings**, **Start here** and, on a phone, **More**.
+
 ## Please remember
-- Your data stays **on this device, in this browser**. Nothing is uploaded and nothing is sent to anyone.
+- Your data stays **on this device, in this browser**. Nothing is uploaded and nothing is sent to anyone, except a help report you choose to send from AI Help.
 - Because of that, please press **Settings, Download backup** once a week and keep the file safe. If you clear your browser data or change phone, you can use **Restore backup**.
 - The first screens use made-up sample companies so you can try everything. You do not need to clear them yourself: the sample data clears itself the first time you import, paste or restore your own data. You will see "Sample data removed, your data imported", and **Undo** brings the samples back if you need them. Your settings are kept.
 - Prices in the price list are only examples. Please replace them with your own in Settings.

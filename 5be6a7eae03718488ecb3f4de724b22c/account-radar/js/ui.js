@@ -25,7 +25,7 @@ AR.chrome=cur=>{
   $('#tabbar').innerHTML=main.map(item).join('')+'<button class="nl'+(moreOn?' on':'')+'" data-act="more" aria-label="More sections"><span class="ic">⋯</span><span>More</span></button>';
   $('#ver').textContent='v'+AR.VERSION;
   const db=AR.db;$('#banner').innerHTML='<div class="banner"><b>'+(db.sample?'Sample data only':'Your data')+'</b><span class="muted">'+(db.sample?'Every customer is made up. ':'')+'Data stays in this browser. Last imported: <b>'+E(db.lastImport?AR.fmtStamp(db.lastImport):'never (sample data loaded '+AR.fmtStamp(db.created)+')')+'</b>. Today: '+AR.fmtDate(AR.today())+' (Sydney).</span></div>';
-  $('#foot').innerHTML='Account Radar by Autoprod v'+AR.VERSION+' · last saved '+E(AR.fmtStamp(db.updated))+' · works offline · nothing is ever sent from this app';
+  $('#foot').innerHTML='Account Radar by Autoprod v'+AR.VERSION+' · last saved '+E(AR.fmtStamp(db.updated))+' · works offline · your data stays in this browser; only help reports you choose to send leave it';
 };
 /* theme */
 AR.applyTheme=()=>{const t=AR.db&&AR.db.settings.theme||'auto';const res=t==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;document.documentElement.dataset.theme=res;const m=$('meta[name=theme-color]');if(m)m.content=res==='light'?'#f3f6f7':'#071418';};
