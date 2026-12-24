@@ -1,6 +1,6 @@
-/* Account Radar by Autoprod v1.0.2 - offline cache */
-const V='account-radar-v1.0.2';
-const FILES=['./','index.html','css/app.css','js/core.js','js/seed.js','js/csv.js','js/charts.js','js/pdf.js','js/ui.js','js/views1.js','js/views2.js','js/views3.js','js/features.js','js/smartimport.js','js/tools.js','js/sample.js','js/help.js','js/boot.js','manifest.webmanifest','sample-files/index.json','assets/logo.png','assets/favicon.png','assets/logo-64.png','assets/logo-128.png','assets/favicon-32.png','assets/favicon-64.png','assets/icon-maskable-512.png','assets/apple-touch-icon.png','assets/icon-192.png','assets/icon-512.png'];
+/* Account Radar by Autoprod v1.0.3 - offline cache */
+const V='account-radar-v1.0.3';
+const FILES=['./','index.html','css/app.css','js/core.js','js/seed.js','js/csv.js','js/charts.js','js/pdf.js','js/ui.js','js/views1.js','js/views2.js','js/views3.js','js/features.js','js/smartimport.js','js/tools.js','js/sample.js','js/help.js','js/boost.js','js/boot.js','manifest.webmanifest','sample-files/index.json','assets/logo.png','assets/favicon.png','assets/logo-64.png','assets/logo-128.png','assets/favicon-32.png','assets/favicon-64.png','assets/icon-maskable-512.png','assets/apple-touch-icon.png','assets/icon-192.png','assets/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>c.add(f).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k.startsWith('account-radar')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{if(r.ok&&new URL(e.request.url).origin===location.origin){const cp=r.clone();caches.open(V).then(c=>c.put(e.request,cp));}return r;}).catch(()=>caches.match(e.request).then(m=>m||caches.match('index.html'))));});

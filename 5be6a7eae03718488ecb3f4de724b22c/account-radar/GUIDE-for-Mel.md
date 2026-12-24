@@ -26,3 +26,12 @@ Tap the round **AI Help** button (the radar logo) to ask how something works, fo
 - Because of that, please press **Settings, Download backup** once a week and keep the file safe. If you clear your browser data or change phone, you can use **Restore backup**.
 - The first screens use made-up sample companies so you can try everything. You do not need to clear them yourself: the sample data clears itself the first time you import, paste or restore your own data. You will see "Sample data removed, your data imported", and **Undo** brings the samples back if you need them. Your settings are kept.
 - Prices in the price list are only examples. Please replace them with your own in Settings.
+
+## New in v1.0.3
+- **Urgent & pending today** (top of Home): one list of open cancel windows, urgent renewals, overdue tasks, quotes with no reply and quiet hot leads, biggest value first. Tap **Done ✓** to tick one off.
+- **Boss Brief**: tap it on Home or Analytics for a weekly update for your manager. **Copy for Email / Teams** puts it on your clipboard, ready to paste.
+- **Leads and clients together**: on **Customers**, switch between **All**, **Clients**, **Leads** and **Gone quiet**. **+ Add Lead / Client** adds either. When a lead says yes, tap **Convert → Client**.
+- **Pre-Call**: one screen before a call with the key contact, next renewal and cancel window, open quotes, best upsell angle, open promises and red flags.
+- **Calendar alerts**: tap 📅 to save a calendar file with reminders 1 day and 1 hour before, so your phone reminds you even when the app is closed. Optional browser reminders are in **Settings**.
+- **Blind-spot detector**: a strip on Home that flags quotes stuck in Licensing review, renewals with no recent call, single-contact accounts and vendor quarter-end.
+- A fresh look: new colours based on the radar logo, animated numbers and smooth transitions.
