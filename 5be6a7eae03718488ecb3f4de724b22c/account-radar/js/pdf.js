@@ -42,7 +42,7 @@ AR.pdfQuote=async q=>{
   txt(bx,y,'GST ('+AR.db.settings.gst+'%)',{size:10,color:'#4a6168'});txt(PW-M-8,y,AR.money(T.gst,2),{size:10,align:'right'});y+=10;
   rect(bx-8,y,238,28,col);txt(bx,y+18,'Total (incl GST)',{size:11,bold:true,color:'#ffffff'});txt(PW-M-8,y+18,AR.money(T.inc,2),{size:12.5,bold:true,color:'#ffffff',align:'right'});y+=48;
   if(q.notes){txt(M,y,'NOTES',{size:8,bold:true,color:'#7a8d93'});y+=13;wrap(q.notes,PW-2*M,9.5).forEach(t=>{if(y>PH-70){newPage(false);}txt(M,y,t,{size:9.5});y+=12.5;});y+=10;}
-  if(B.terms){if(y>PH-120)newPage(false);txt(M,y,'TERMS',{size:8,bold:true,color:'#7a8d93'});y+=12;wrap(B.terms,PW-2*M,8).forEach(t=>{if(y>PH-56){newPage(false);}txt(M,y,t,{size:8,color:'#4a6168'});y+=10.5;});}
+  const TERMS=String(B.terms||'').replace(/\s*\(VAT\/GST\)/g,'');if(TERMS){if(y>PH-120)newPage(false);txt(M,y,'TERMS',{size:8,bold:true,color:'#7a8d93'});y+=12;wrap(TERMS,PW-2*M,8).forEach(t=>{if(y>PH-56){newPage(false);}txt(M,y,t,{size:8,color:'#4a6168'});y+=10.5;});}
   pages.forEach((p,i)=>{ops=p;hline(PH-38,'#d9e1e3');txt(M,PH-24,(B.name||'')+' · Quote '+(q.ref||'')+' · prices in AUD',{size:8,color:'#7a8d93'});txt(PW-M,PH-24,'Page '+(i+1)+' of '+pages.length+' · Account Radar v'+AR.VERSION,{size:8,color:'#7a8d93',align:'right'});});
   /* assemble */
   const parts=[];let len=0;const offs=[];

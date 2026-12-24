@@ -1,7 +1,7 @@
 /*! Account Radar by Autoprod v1.0.0. © 2026 Autoprod. All rights reserved. Not for resale or redistribution. */
 (function(){
 'use strict';
-const AR=window.AR={VERSION:'1.0.3',BUILD:'24/12/2026'};
+const AR=window.AR={VERSION:'1.0.4',BUILD:'25/12/2026'};
 const tzf=()=>(AR.db&&AR.db.settings&&AR.db.settings.tz)||'Asia/Manila';
 const pad=n=>String(n).padStart(2,'0');
 AR.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -31,7 +31,7 @@ AR.defaults=()=>({
   weights:{cancel:30,renewal:25,upsell:15,overdue:10,stale:10,review:10},upsellCapMonthly:120000,targets:{monthly:2000000,quarterly:6000000,newLogos:3},copilot:{promoEnd:'2026-12-31',promoNote:'Copilot promo pricing (check the current offer in Partner Center)'},creditMonthlyMin:0,priceChanges:[{sku:'M365-BB',pct:16,from:'2026-07-01',note:'July 2026 Microsoft 365 price update'},{sku:'M365-BS',pct:12,from:'2026-07-01',note:'July 2026 Microsoft 365 price update'},{sku:'M365-E3',pct:8,from:'2026-07-01',note:'July 2026 Microsoft 365 price update'},{sku:'M365-E5',pct:5,from:'2026-07-01',note:'July 2026 Microsoft 365 price update'}],agreements:AR.AGREEMENTS(),
   upsell:{copilotPct:25,copilotMinSeats:10,unusedMinSeats:3,unusedMinPct:10},
   brand:{name:'First Datacorp',abn:'ABN 00 000 000 000 (sample)',email:'accounts@example.invalid',phone:'1300 000 000',color:'#ff6a1a',logo:'',validDays:30,
-    terms:'Prices are shown excluding tax (VAT/GST) unless stated. Microsoft 365 and Azure subscriptions are New Commerce Experience (NCE) commitments: seat quantities can only be reduced, and subscriptions cancelled, within 7 days (168 hours) of purchase or renewal. After that window the commitment runs to the end of the term. Monthly-term subscriptions renew each month; annual and 3-year terms renew at term end unless auto-renew is turned off before the end date. Prices are subject to change with Microsoft pricing and exchange rates. Payment terms: 14 days from invoice.'},
+    terms:'Prices are shown excluding tax unless stated. Microsoft 365 and Azure subscriptions are New Commerce Experience (NCE) commitments: seat quantities can only be reduced, and subscriptions cancelled, within 7 days (168 hours) of purchase or renewal. After that window the commitment runs to the end of the term. Monthly-term subscriptions renew each month; annual and 3-year terms renew at term end unless auto-renew is turned off before the end date. Prices are subject to change with Microsoft pricing and exchange rates. Payment terms: 14 days from invoice.'},
   widgets:{targets:true,flags:true,c_copilot:true,c_activity:true,prio:true,kpis:true,windows:true,buckets:true,pipe:true,actions:true,c_summary:true,c_contacts:true,c_subs:true,c_upsell:true,c_quotes:true,c_opps:true,c_actions:true,c_timeline:true},
   theme:'auto'
 });
@@ -68,7 +68,7 @@ let mem=null;
 AR.load=()=>{try{const s=JSON.parse(localStorage.getItem(AR.KEY));if(s&&s.v===1)return s;}catch(e){}return mem;};
 AR.save=()=>{AR.snapshot();AR.db.updated=Date.now();try{localStorage.setItem(AR.KEY,JSON.stringify(AR.db));}catch(e){mem=AR.db;AR.toast&&AR.toast('Browser storage is full or blocked: changes are kept for this session only.');}};
 AR.init=()=>{AR.db=AR.load();if(!AR.db){AR.db=AR.seed();AR.save();}
-  const d=AR.defaults();AR.db.settings=Object.assign(d,AR.db.settings);['brand','weights','widgets','upsell','targets','copilot'].forEach(k=>AR.db.settings[k]=Object.assign(d[k],AR.db.settings[k]||{}));};
+  const d=AR.defaults();AR.db.settings=Object.assign(d,AR.db.settings);['brand','weights','widgets','upsell','targets','copilot'].forEach(k=>AR.db.settings[k]=Object.assign(d[k],AR.db.settings[k]||{}));if(AR.db.settings.brand.terms)AR.db.settings.brand.terms=String(AR.db.settings.brand.terms).replace(/\s*\(VAT\/GST\)/g,'');};
 AR.reset=()=>{AR.db=AR.seed();AR.save();};
 AR.snapshot=()=>{const k=AR.today().slice(0,7);const s=AR.db.snap=AR.db.snap||{};s[k]={};AR.db.customers.forEach(c=>s[k][c.id]=AR.round2(AR.custMonthly(c.id)));};
 
