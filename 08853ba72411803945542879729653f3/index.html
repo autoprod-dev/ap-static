@@ -1276,7 +1276,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.3.5";
+const VERSION = "2.3.6";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -10426,7 +10426,9 @@ function remainingTotals(rows){
   return tot;
 }
 function syncCodeStockFromOnHand(){
-  [SITE_POW, SITE_CH].forEach(siteId => {
+  const stockSites = [SITE_POW, SITE_CH];   /* v2.3.6 */
+  (S.sites||[]).forEach(s => { if (s && s.id && !stockSites.includes(s.id) && s.id!==SITE_PRABIN && S.stocktake && S.stocktake[s.id]) stockSites.push(s.id); });
+  stockSites.forEach(siteId => {
     if (!S.stocktake || !S.stocktake[siteId]) return;
     stockCodes(siteId).forEach(c => {
       const u = onHandUnits(siteId, c.id);
@@ -11520,7 +11522,8 @@ function stockSiteList(){
   const official = [SITE_POW, SITE_CH];
   if (prabinAreaOn()) official.push(SITE_PRABIN);
   const list = [];
-  if (official.includes(cur)) list.push(cur);
+  /* v2.3.6: any other visible hospital (e.g. SAH) shows its own stock, not POW's. */
+  if (official.includes(cur) || visibleSites().some(s => s.id===cur)) list.push(cur);
   official.forEach(id => { if (!list.includes(id)) list.push(id); });
   return list.length ? list : [SITE_CH];
 }
