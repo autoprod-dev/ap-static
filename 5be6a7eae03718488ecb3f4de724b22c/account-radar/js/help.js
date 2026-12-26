@@ -113,6 +113,8 @@ async function sendReport(i){
     clearTimeout(to);
     let j={};try{j=await r.json();}catch(_){}
     if(r.ok&&j.ok){const id=j.ticketId||tid;m.sent=id;addBot('<b>Sent to Account Radar Bot — Ticket #'+E(id)+'.</b> It\'s been notified to investigate, fix, and update Gerard.');}
+    else if(r.status===429){const mins=Math.ceil((+j.retryAfter||600)/60);addBot('You\'ve sent several reports in a short time, so this one wasn\'t sent. Your message is saved here. Please try again in about '+mins+' minute'+(mins===1?'':'s')+'.');}
+    else if(r.status===403){addBot('Sorry, the report couldn\'t be sent from this address. Your message is saved here. Please open Account Radar from its usual link and try again.');}
     else addBot('Sorry, the report couldn\'t be delivered right now'+(j.error?' ('+E(j.error)+')':'')+'. Your message is saved here, so please try again in a little while.',{ });
   }catch(e){addBot(navigator.onLine?'Sorry, the report couldn\'t be delivered right now. Your message is saved here, so please try again in a little while.':'You seem to be offline, so the report wasn\'t sent. Try again when you\'re back online.');}
   // keep the failed report offer available for retry

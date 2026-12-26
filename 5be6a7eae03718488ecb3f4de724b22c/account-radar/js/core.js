@@ -1,7 +1,7 @@
 /*! Account Radar by Autoprod v1.0.0. © 2026 Autoprod. All rights reserved. Not for resale or redistribution. */
 (function(){
 'use strict';
-const AR=window.AR={VERSION:'1.0.5',BUILD:'26/12/2026'};
+const AR=window.AR={VERSION:'1.0.6',BUILD:'26/12/2026'};
 const tzf=()=>(AR.db&&AR.db.settings&&AR.db.settings.tz)||'Asia/Manila';
 const pad=n=>String(n).padStart(2,'0');
 AR.esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
