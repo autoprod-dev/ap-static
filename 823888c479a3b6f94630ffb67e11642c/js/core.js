@@ -1,7 +1,7 @@
 /* App shell: home, routing, lazy loading, open/save, PWA file handling, settings. */
 (function(){
   'use strict';
-  const VERSION = '0.1.3';
+  const VERSION = '0.1.4';
   const $ = s => document.querySelector(s);
   const KIND = {
     doc:   {label:'Document', badge:'Doc', ext:'.docx', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', script:'js/docs.js'},
