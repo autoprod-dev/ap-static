@@ -1,5 +1,5 @@
 /* Card Vault — cache the app shell so it works offline after the first visit. */
-const VERSION = 'card-vault-v0.2.0';
+const VERSION = 'card-vault-v0.2.1';
 const PRECACHE = [
   './',
   './index.html',
@@ -24,7 +24,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith('card-vault-') && k !== VERSION).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

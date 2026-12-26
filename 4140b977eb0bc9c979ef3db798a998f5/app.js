@@ -1,6 +1,6 @@
-/* Card Vault v0.2.0 — encrypted on-device records. Cannot clone, emulate or open doors. */
+/* Card Vault v0.2.1 — encrypted on-device records. Cannot clone, emulate or open doors. */
 (() => {
-  const VERSION = '0.2.0';
+  const VERSION = '0.2.1';
   const META_KEY = 'card-vault-meta-v1';
   const LEGACY_LIB = 'nfc-tags-library-v1';
   const DB_NAME = 'card-vault';
@@ -312,6 +312,23 @@
   let idleTimer = null;
   let lastActivity = 0;
   let failCount = 0;
+  const FAILS_KEY = 'card-vault-unlock-fails-v1';
+  function readFails() {
+    try {
+      const f = JSON.parse(localStorage.getItem(FAILS_KEY) || 'null');
+      return f && typeof f === 'object' ? { n: Math.max(0, Number(f.n) || 0), until: Math.max(0, Number(f.until) || 0) } : { n: 0, until: 0 };
+    } catch (e) { return { n: 0, until: 0 }; }
+  }
+  function writeFails(f) { try { localStorage.setItem(FAILS_KEY, JSON.stringify(f)); } catch (e) {} }
+  function clearFails() { failCount = 0; try { localStorage.removeItem(FAILS_KEY); } catch (e) {} }
+  function failDelay(n) { return Math.min(8000, 400 * Math.pow(2, Math.max(0, n - 1))); }
+  function noteFailure() {
+    const f = readFails();
+    failCount = Math.max(failCount, f.n) + 1;
+    const wait = failDelay(failCount);
+    writeFails({ n: failCount, until: Date.now() + wait });
+    return wait;
+  }
 
   function emptyVault() { return { cards: [], settings: { idleMs: DEFAULT_IDLE } }; }
 
@@ -346,7 +363,7 @@
     writeMeta({ version: VERSION, kdf: 'PBKDF2', hash: 'SHA-256', iterations: ITERATIONS, salt: b64(salt), verifier });
     await persist();
     unlocked = true;
-    failCount = 0;
+    clearFails();
     idleMs = DEFAULT_IDLE;
     armIdle();
     return { ok: true, migrated };
@@ -370,6 +387,9 @@
   async function unlockWithPin(pin) {
     const meta = readMeta();
     if (!meta) return { error: 'No vault on this device yet.' };
+    const pending = readFails();
+    const left = pending.until - Date.now();
+    if (left > 0) return { error: 'Too many wrong PINs. Wait a moment, then try again.', delay: Math.min(left, 8000), throttled: true };
     try {
       const key = await deriveKey(String(pin || ''), unb64(meta.salt), meta.iterations || ITERATIONS);
       const check = await decryptBytes(key, meta.verifier.iv, meta.verifier.ciphertext);
@@ -381,13 +401,11 @@
       vault = { cards: Array.isArray(data.cards) ? data.cards : [], settings: data.settings || { idleMs: DEFAULT_IDLE } };
       idleMs = Number(vault.settings.idleMs) || DEFAULT_IDLE;
       unlocked = true;
-      failCount = 0;
+      clearFails();
       armIdle();
       return { ok: true };
     } catch (err) {
-      failCount += 1;
-      const wait = Math.min(8000, 400 * Math.pow(2, Math.max(0, failCount - 1)));
-      return { error: 'That PIN is not right.', delay: wait };
+      return { error: 'That PIN is not right.', delay: noteFailure() };
     }
   }
   function lock(opts) {
@@ -466,6 +484,10 @@
     if (!data || data.format !== 'nfc-vault-backup-v1' || !data.salt || !data.iv || !data.ciphertext) {
       return { error: 'That file is not a Card Vault backup.' };
     }
+    if (hasVault() && !unlocked) {
+      const left = readFails().until - Date.now();
+      if (left > 0) return { error: 'Too many wrong PINs. Wait a moment, then try again.', delay: Math.min(left, 8000), throttled: true };
+    }
     try {
       const key = await deriveKey(String(pin || ''), unb64(data.salt), data.iterations || ITERATIONS);
       const incoming = await decryptJson(key, data.iv, data.ciphertext);
@@ -491,10 +513,11 @@
       await persist();
       unlocked = true;
       idleMs = Number(vault.settings.idleMs) || DEFAULT_IDLE;
-      failCount = 0;
+      clearFails();
       armIdle();
       return { ok: true, added: vault.cards.length, total: vault.cards.length, merged: false };
     } catch (err) {
+      if (hasVault() && !unlocked) return { error: 'That PIN could not open this backup.', delay: noteFailure() };
       return { error: 'That PIN could not open this backup.' };
     }
   }
@@ -505,6 +528,7 @@
     clearTimeout(idleTimer);
     localStorage.removeItem(META_KEY);
     try { await idbDel(BLOB_KEY); } catch (e) {}
+    clearFails();
     clearSensitiveDom();
   }
   function normaliseCard(c) {
@@ -519,7 +543,7 @@
       serialNumber: String(c.serialNumber || ''),
       tech: String(c.tech || (c.readable ? 'NDEF' : 'unknown')),
       records: Array.isArray(c.records) ? c.records : [],
-      photos: c.photos && typeof c.photos === 'object' ? { front: c.photos.front || '', back: c.photos.back || '' } : {},
+      photos: c.photos && typeof c.photos === 'object' ? { front: safePhoto(c.photos.front), back: safePhoto(c.photos.back) } : {},
       source: c.source || 'manual'
     };
   }
@@ -633,6 +657,16 @@
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
+  /* Only photos made on this device (or restored from a backup) are shown: an inline image, never a remote or script URL. */
+  function safePhoto(src) {
+    const s = typeof src === 'string' ? src : '';
+    return /^data:image\/(jpeg|png|webp|gif);base64,[a-z0-9+/=\s]*$/i.test(s) ? s : '';
+  }
+  /* Links read from a tag or a backup are shown as links only for ordinary web, email, phone and SMS addresses. */
+  function safeHref(url) {
+    const s = String(url || '').trim();
+    return /^(https?:\/\/|mailto:|tel:|sms:)/i.test(s) ? s : '';
+  }
   function toast(msg) {
     const el = $('#toast');
     el.textContent = msg;
@@ -660,7 +694,8 @@
     parts.push('<ul class="records">');
     for (const r of records) {
       parts.push('<li class="rec"><p class="kind">' + escapeHtml(r.label || r.recordType) + '</p>');
-      if (r.url) parts.push('<p class="body"><a href="' + escapeHtml(r.url) + '" rel="noreferrer noopener">' + escapeHtml(r.url) + '</a></p>');
+      if (r.url && safeHref(r.url)) parts.push('<p class="body"><a href="' + escapeHtml(safeHref(r.url)) + '" rel="noreferrer noopener">' + escapeHtml(r.url) + '</a></p>');
+      else if (r.url) parts.push('<p class="body">' + escapeHtml(r.url) + '</p>');
       else if (r.text) parts.push('<pre class="body">' + escapeHtml(r.text) + '</pre>');
       else if (r.hex) parts.push('<pre class="body">' + escapeHtml(r.hex) + '</pre>');
       else parts.push('<p class="body">' + escapeHtml(r.summary || '') + '</p>');
@@ -782,8 +817,10 @@
     empty.hidden = true; list.hidden = false;
     list.innerHTML = items.map((c) => {
       const thumbs = [];
-      if (c.photos && c.photos.front) thumbs.push('<img src="' + c.photos.front + '" alt="Front of ' + escapeHtml(c.name) + '">');
-      if (c.photos && c.photos.back) thumbs.push('<img src="' + c.photos.back + '" alt="Back of ' + escapeHtml(c.name) + '">');
+      const front = safePhoto(c.photos && c.photos.front);
+      const back = safePhoto(c.photos && c.photos.back);
+      if (front) thumbs.push('<img src="' + escapeHtml(front) + '" alt="Front of ' + escapeHtml(c.name) + '" loading="lazy" decoding="async">');
+      if (back) thumbs.push('<img src="' + escapeHtml(back) + '" alt="Back of ' + escapeHtml(c.name) + '" loading="lazy" decoding="async">');
       return '<li class="card-item" data-id="' + escapeHtml(c.id) + '">' +
         '<h3>' + escapeHtml(c.name) + '</h3>' +
         '<p class="meta">' + escapeHtml(TYPE_LABEL[c.type] || c.type) + ' · ' + (c.readable ? 'Readable NDEF' : 'Saved without a readable scan') + ' · ' + escapeHtml(formatWhen(c.updatedAt || c.savedAt)) + '</p>' +
@@ -798,7 +835,7 @@
   }
   function openEditor(draft, banner) {
     editorDraft = draft || {};
-    editorPhotos = { front: (draft && draft.photos && draft.photos.front) || '', back: (draft && draft.photos && draft.photos.back) || '' };
+    editorPhotos = { front: safePhoto(draft && draft.photos && draft.photos.front), back: safePhoto(draft && draft.photos && draft.photos.back) };
     $('#editor-title').textContent = draft && draft.id && listCards().some((c) => c.id === draft.id) ? 'Edit card' : 'Save a card';
     $('#card-name').value = (draft && draft.name) || '';
     $('#card-type').value = (draft && draft.type && TYPE_LABEL[draft.type]) ? draft.type : ((draft && draft.readable) ? 'nfc-sticker' : 'key-card');
@@ -1109,7 +1146,11 @@
       replace = !choice.ok;
     }
     const res = await importBackup(text, pin, { replace });
-    if (res.error) { toast(res.error); return; }
+    if (res.error) {
+      if (res.delay) await new Promise((r) => setTimeout(r, res.delay));
+      toast(res.error);
+      return;
+    }
     showApp();
     renderCards();
     toast(res.merged ? ('Added ' + res.added + ' card' + (res.added === 1 ? '' : 's') + ' from the backup.') : 'Backup imported.');
