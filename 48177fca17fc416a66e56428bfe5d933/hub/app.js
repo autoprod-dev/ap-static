@@ -1,7 +1,7 @@
 /* Autoprod Hub — local prototype. Seed data is sample; Square CSV and social-export imports, and CRM / pipeline / follow-up / marketing-draft data, are real and kept in this browser. No live APIs. */
 (function () {
   'use strict';
-  const VERSION = '1.0.1';
+  const VERSION = '1.0.2';
 
   /** Demo tenant (multi-tenant SaaS shape). One account owns many businesses. */
   const TENANT = {
@@ -1568,8 +1568,10 @@ ${LIVE ? `<div class="card"><h3 class="card-title">Billing</h3><p class="small">
     const banner = document.createElement('div');
     banner.className = 'sample-banner'; banner.setAttribute('role', 'status');
     banner.textContent = 'Prototype · sample data is labelled EXAMPLE · Square CSV and social-export imports, leads, follow-ups, marketing drafts, boards and bookings are your real data, kept in this browser · nothing is live';
-    const shell = document.querySelector('.shell');
-    if (shell) shell.parentNode.insertBefore(banner, shell);
+    // v1.0.2: the v1 shell has no .shell element, so fall back to the v1 app root (then body)
+    const shell = document.querySelector('.shell') || document.getElementById('app') || document.body;
+    if (shell === document.body) document.body.insertBefore(banner, document.body.firstChild);
+    else shell.parentNode.insertBefore(banner, shell);
   } else {
     document.documentElement.setAttribute('data-hub-mode', 'live');
   }

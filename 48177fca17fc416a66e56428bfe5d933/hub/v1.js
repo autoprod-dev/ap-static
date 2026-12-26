@@ -7,7 +7,7 @@
   'use strict';
   const A = root.HubApp, HS = root.HubStore, C = root.HubCRM, W = root.HubWork, G = root.HubGrowth;
   if (!A || !HS || !C || !W) return;
-  const VERSION = '1.0.1';
+  const VERSION = '1.0.2';
   const esc = A.esc;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
