@@ -80,8 +80,11 @@ AR.parseNotes=(text,custId,date)=>{
   const actions=[],other=[];const AX=/^(?:action(?:\s*items?)?|actions|todo|to-?do|a\/i|ai|next steps?|follow[- ]?ups?|task)\s*[:\-–]\s*(.+)$/i;
   const IMPL=/\b(follow[- ]?up|will (?:send|email|call|book|arrange|check|confirm|review|prepare|share|schedule|get back)|needs? to|to (?:send|call|book|confirm|arrange|check|review|prepare|share)|please (?:send|confirm|share)|todo)\b/i;
   const names=(c&&c.contacts||[]).map(x=>x.name.split(' ')[0]);
+  // Plain narrative openers like "Met with Dana ... to review the licences" describe the meeting, not a task.
+  const NARR=/^(?:met|spoke|talked|chatted|caught up|visited|sat down|had (?:a|an) (?:call|meeting|chat)|call with|meeting with|catch[- ]?up with)\b/i;
+  const IMPL2=/\b(follow[- ]?up|will (?:send|email|call|book|arrange|check|confirm|review|prepare|share|schedule|get back)|needs? to|please (?:send|confirm|share)|todo)\b/i;
   raw.forEach(line=>{let m,txt=null,explicit=false;
-    if(m=line.match(AX)){txt=m[1];explicit=true;}else if(m=line.match(/^\[\s?\]\s*(.+)$/)){txt=m[1];explicit=true;}else if(IMPL.test(line)&&line.length<220)txt=line;
+    if(m=line.match(AX)){txt=m[1];explicit=true;}else if(m=line.match(/^\[\s?\]\s*(.+)$/)){txt=m[1];explicit=true;}else if(IMPL.test(line)&&line.length<220&&!(NARR.test(line)&&!IMPL2.test(line)))txt=line;
     if(txt==null){other.push(line);return;}
     let owner='',t=txt;
     if(m=t.match(/@(\w+)/)){owner=m[1];t=t.replace(/@\w+\s*/,'').trim();}
