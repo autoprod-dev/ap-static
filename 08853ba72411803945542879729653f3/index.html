@@ -1276,7 +1276,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.3.6";
+const VERSION = "2.3.7";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1555,13 +1555,14 @@ function rpcLogin(username, password){
 async function teamSyncPull(){
   if (!teamPull){
     const since = teamPullFullDone && T.lastPullAt && T.lastPullSites===JSON.stringify(T.sites||[]) ? T.lastPullAt : null;
+    const pricesAt = (typeof PRICES!=="undefined" && PRICES && PRICES.teamAt) ? PRICES.teamAt : null;
     const pullT0 = Date.now();
-    teamPull = rpc("fr_sync_pull", {p_since: since}).then(res => {
+    teamPull = rpc("fr_sync_pull", {p_since: since, p_prices_at: pricesAt}).then(res => {
       teamNoteSkew(res && res.at, pullT0, Date.now());
       T.pendingPullAt = res.at; T.pendingPullSites = JSON.stringify(res.sites||[]);
       if (Array.isArray(res.edit_sites) && JSON.stringify(res.edit_sites)!==JSON.stringify(T.edit_sites||[])){ T.edit_sites = res.edit_sites; saveTeam(); }
       if (Array.isArray(res.sites) && JSON.stringify(res.sites)!==JSON.stringify(T.sites||[])){ T.sites = res.sites; saveTeam(); ensureTeamSites(); }
-      teamApplyServerPrices(res.prices);
+      if (!res.prices_unchanged) teamApplyServerPrices(res.prices);
       if (res.expensive_at!=null && Number(res.expensive_at)!==T.expensiveAt){ T.expensiveAt = Number(res.expensive_at); saveTeam(); }
       return res;
     });
@@ -1804,7 +1805,7 @@ function teamStartPolling(){
   clearInterval(teamPollTimer);
   teamReconcilePush();
   teamPollNotif();
-  teamPollTimer = setInterval(() => { if (document.visibilityState==="visible") teamPollNotif(); }, 30000);
+  teamPollTimer = setInterval(() => { if (document.visibilityState==="visible") teamPollNotif(); }, 28000 + Math.floor(Math.random()*6000));
 }
 async function teamPollNotif(){
   if (!teamReady()) return;
@@ -2375,6 +2376,7 @@ let tpQuery = "";
 let tpMissing = false;
 const PRICE_CATS = ["Saline","Glucose","Plasma-Lyte/Hartmann's","KCl premixed","Irrigation","Heparin/anticoagulant","Other"];
 function priceCategory(g){
+  if (g && g.category && PRICE_CATS.includes(g.category)) return g.category;
   const t = ((g && g.name) || "") + " " + ((g && g.listName) || "") + " " + ((g && g.codes) || []).join(" ");
   const x = t.toLowerCase();
   if (/heparin|anticoag|citrate/.test(x)) return "Heparin/anticoagulant";
@@ -4444,7 +4446,7 @@ function powNameFor(shortCode){
 }
 function applyOfficialNames(s){
   (s.codes||[]).forEach(c => {
-    if (!c || c.tickOnly) return;
+    if (!c || c.tickOnly || c.custom) return;
     const official = officialNameFor(c.code);
     const n = official || powNameFor(c.code);
     const cur = String(c.name||"").trim();
@@ -4694,6 +4696,76 @@ function applyRemoteBarcode(row){
   sh.barcodeAt[key] = row.updated_at;
   shareRemoteAt.barcodes[key] = row.updated_at;
   return true;
+}
+function shareTouchCodeDef(c){
+  if (shareApplying || !c || !c.id) return;
+  c.custom = true;
+  const sid = c.siteId || currentSiteId();
+  const sh = ensureShare();
+  sh.codeDefAt[sid + "|" + c.id] = shareNow();
+  sh.status = navigator.onLine ? "pending" : "offline";
+}
+function applyRemoteCodeDef(row){
+  const sid = row && row.site_id, cid = row && row.code_id;
+  if (!sid || !cid) return false;
+  const key = sid + "|" + cid;
+  const sh = ensureShare();
+  if (!tsNewer(row.updated_at, sh.codeDefAt[key])){
+    shareRemoteAt.codeDefs[key] = row.updated_at;
+    return false;
+  }
+  let c = codeById(cid);
+  if (row.deleted){
+    if (c){ c.deleted = true; c.custom = true; }
+    else { S.codes.push({id:cid, code:row.code||"", name:row.name||"", note:row.note||"", category:row.category||"", kcl:!!row.kcl, tickOnly:!!row.tick_only, unit:"box", par:0, stock:0, siteId:sid, seed:0, custom:true, deleted:true}); }
+    sh.codeDefAt[key] = row.updated_at;
+    shareRemoteAt.codeDefs[key] = row.updated_at;
+    return true;
+  }
+  if (!c){
+    c = {id:cid, code:row.code||"", name:row.name||"", note:row.note||"", category:row.category||"", kcl:!!row.kcl, tickOnly:!!row.tick_only, unit:"box", par:0, stock:0, siteId:sid, seed:0, custom:true, deleted:false};
+    if (row.each_per_box!=null && Number(row.each_per_box)>0) c.eachPerBox = Math.floor(Number(row.each_per_box));
+    S.codes.push(c);
+  } else {
+    if (!c.tickOnly && row.code!=null) c.code = String(row.code);
+    if (row.name!=null) c.name = String(row.name);
+    if (row.note!=null) c.note = String(row.note);
+    if (row.category!=null) c.category = String(row.category);
+    if (row.kcl!=null) c.kcl = !!row.kcl;
+    if (row.each_per_box!=null && Number(row.each_per_box)>0) c.eachPerBox = Math.floor(Number(row.each_per_box));
+    else if (row.each_per_box===null) delete c.eachPerBox;
+    c.deleted = false;
+    c.custom = true;
+  }
+  sh.codeDefAt[key] = row.updated_at;
+  shareRemoteAt.codeDefs[key] = row.updated_at;
+  return true;
+}
+function collectPushCodeDefs(){
+  const sh = ensureShare();
+  const rows = [];
+  Object.keys(sh.codeDefAt||{}).forEach(key => {
+    const parts = key.split("|");
+    const sid = parts[0], cid = parts.slice(1).join("|");
+    const c = codeById(cid);
+    if (!c) return;
+    rows.push({
+      site_id: c.siteId || sid,
+      code_id: c.id,
+      code: c.tickOnly ? "" : String(c.code||""),
+      name: String(c.name||""),
+      category: String(c.category||""),
+      note: String(c.note||""),
+      each_per_box: (!c.tickOnly && c.eachPerBox!=null && Number(c.eachPerBox)>0) ? Math.floor(Number(c.eachPerBox)) : null,
+      kcl: !!c.kcl,
+      tick_only: !!c.tickOnly,
+      deleted: !!c.deleted,
+      updated_at: sh.codeDefAt[key],
+      device_id: sh.deviceId,
+      actor: staffName()||null
+    });
+  });
+  return rows;
 }
 function collectPushBarcodes(){
   const sh = ensureShare();
@@ -5935,11 +6007,13 @@ function migrate(s){
   const chIndex = Object.fromEntries(CH_WARD_DEFS.concat(CH_EXTRA_WARDS).map((w,i)=>[w.id,i]));
   const chByName = Object.fromEntries(CH_WARD_DEFS.concat(CH_EXTRA_WARDS).map((w,i)=>[w.name.toLowerCase(),i]));
   Object.keys(CH_RENAME).forEach(k => { chByName[k.toLowerCase()] = chByName[CH_RENAME[k].toLowerCase()]; });
-  const chWards = s.wards.filter(w => w.siteId===SITE_CH);
-  const known = chWards.filter(w => chIndex[w.id]!=null || chByName[String(w.name||"").toLowerCase()]!=null)
-    .sort((a,b) => (chIndex[a.id]??chByName[String(a.name||"").toLowerCase()]??99) - (chIndex[b.id]??chByName[String(b.name||"").toLowerCase()]??99));
-  const unknown = chWards.filter(w => !known.includes(w)).sort((a,b)=>a.order-b.order);
-  known.concat(unknown).forEach((w,i) => { w.order = i; });
+  if (!s.wardOrderSeeded){
+    const chWards = s.wards.filter(w => w.siteId===SITE_CH);
+    const known = chWards.filter(w => chIndex[w.id]!=null || chByName[String(w.name||"").toLowerCase()]!=null)
+      .sort((a,b) => (chIndex[a.id]??chByName[String(a.name||"").toLowerCase()]??99) - (chIndex[b.id]??chByName[String(b.name||"").toLowerCase()]??99));
+    const unknown = chWards.filter(w => !known.includes(w)).sort((a,b)=>a.order-b.order);
+    known.concat(unknown).forEach((w,i) => { w.order = i; });
+  }
   const chSeed = Number(s.chRetiredSeed)||0;
   if (chSeed < 2){
     s.wards.forEach(w => {
@@ -5969,11 +6043,14 @@ function migrate(s){
     });
     s.powWardSeed = POW_WARD_SEED;
   }
-  const powOfficial = new Set(POW_WARD_DEFS.map(d => d.id));
-  const powKnown = s.wards.filter(w => w.siteId===SITE_POW && powOfficial.has(w.id))
-    .sort((a,b) => (POW_WARD_DEFS.findIndex(d => d.id===a.id)) - (POW_WARD_DEFS.findIndex(d => d.id===b.id)));
-  const powRest = s.wards.filter(w => w.siteId===SITE_POW && !powOfficial.has(w.id)).sort((a,b)=>(a.order||0)-(b.order||0));
-  powKnown.concat(powRest).forEach((w,i) => { w.order = i; });
+  if (!s.wardOrderSeeded){
+    const powOfficial = new Set(POW_WARD_DEFS.map(d => d.id));
+    const powKnown = s.wards.filter(w => w.siteId===SITE_POW && powOfficial.has(w.id))
+      .sort((a,b) => (POW_WARD_DEFS.findIndex(d => d.id===a.id)) - (POW_WARD_DEFS.findIndex(d => d.id===b.id)));
+    const powRest = s.wards.filter(w => w.siteId===SITE_POW && !powOfficial.has(w.id)).sort((a,b)=>(a.order||0)-(b.order||0));
+    powKnown.concat(powRest).forEach((w,i) => { w.order = i; });
+    s.wardOrderSeeded = 1;
+  }
   s.wards.forEach(w => {
     if (w.building == null) w.building = "";
     if (w.notes == null) w.notes = "";
@@ -5999,11 +6076,11 @@ function migrate(s){
   renamePlain1306(s);
   renamePlain0953(s);
   CH_CODES.forEach(code => {
-    let c = findSiteCode(s, SITE_CH, code);
+    let c = (s.codes||[]).find(x => x.id==="c-"+code) || findSiteCode(s, SITE_CH, code);
     if (!c){
       c = {id:"c-"+code, code, name:powNameFor(code), note:"", kcl:false, tickOnly:false, unit:"box", par:0, stock:0, siteId:SITE_CH, seed:seedAt[code]||0};
       s.codes.push(c);
-    } else {
+    } else if (!c.custom){
       if (!c.name) c.name = powNameFor(code);
       if (seedAt[code] && !c.seed) c.seed = seedAt[code];
       if (bareProductCode(c.code)===code && c.code.toUpperCase()!==code) c.code = code;
@@ -6011,20 +6088,20 @@ function migrate(s){
   });
   applyOfficialNames(s);
   CH_TICKS.forEach(name => {
-    let c = findTick(s, SITE_CH, name);
+    let c = (s.codes||[]).find(x => x.id==="c-"+slug(name)) || findTick(s, SITE_CH, name);
     if (!c){
       s.codes.push({id:"c-"+slug(name), code:"", name, note:"", kcl:false, tickOnly:true, unit:"box", par:0, stock:0, siteId:SITE_CH, seed:0});
-    } else {
+    } else if (!c.custom){
       c.tickOnly = true;
       c.name = name;
       if (c.code && c.code.toLowerCase()===name.toLowerCase()) c.code = "";
     }
   });
   POW_CATALOG.forEach(p => {
-    let c = findSiteCode(s, SITE_POW, p.code);
+    let c = (s.codes||[]).find(x => x.id==="c-pow-"+p.code) || findSiteCode(s, SITE_POW, p.code);
     if (!c){
       s.codes.push({id:"c-pow-"+p.code, code:p.code, name:p.name||"", note:p.note||"", kcl:!!p.kcl, tickOnly:false, unit:"box", par:0, stock:0, siteId:SITE_POW, seed:0});
-    } else {
+    } else if (!c.custom){
       if (!c.name) c.name = p.name||"";
       if (p.note && !c.note) c.note = p.note;
       if (p.kcl) c.kcl = true;
@@ -6126,6 +6203,7 @@ const SHARE_TABLE = {
   pack: "ward_run_code_pack",
   par: "ward_run_code_par",
   wardDefs: "ward_run_ward_defs",
+  codeDefs: "ward_run_code_defs",
   barcodes: "ward_run_barcodes",
   closeouts: "ward_run_closeouts",
   codeUse: "ward_run_code_use"
@@ -6136,7 +6214,7 @@ let shareAgain = false;
 let shareTimer = 0;
 let shareApplying = false;
 let shareStarted = false;
-const shareRemoteAt = {ticks:{}, lines:{}, wards:{}, stock:{}, baseline:{}, ticked:{}, deliveries:{}, restored:{}, pack:{}, par:{}, defs:{}, barcodes:{}, closeouts:{}, codeUse:{}};
+const shareRemoteAt = {ticks:{}, lines:{}, wards:{}, stock:{}, baseline:{}, ticked:{}, deliveries:{}, restored:{}, pack:{}, par:{}, defs:{}, codeDefs:{}, barcodes:{}, closeouts:{}, codeUse:{}};
 
 /* v2.2.2: share times use the server's clock. The offset is measured on every pull (see teamNoteSkew). */
 function shareSkewMs(){
@@ -6155,7 +6233,7 @@ function teamNoteSkew(at, t0, t1){
   if (next!==Number(T.skewMs||0)){ T.skewMs = next; saveTeam(); }
 }
 /* v2.2.2: which stamp map each shared table uses, and the columns that make its key (same order as the server). */
-const SHARE_STAMP_MAPS = ["tickAt","lineAt","wardAt","stockAt","baselineAt","tickedSaveAt","deliveryAt","restoredAt","packAt","parAt","defAt","barcodeAt","closeoutAt","useAt"];
+const SHARE_STAMP_MAPS = ["tickAt","lineAt","wardAt","stockAt","baselineAt","tickedSaveAt","deliveryAt","restoredAt","packAt","parAt","defAt","codeDefAt","barcodeAt","closeoutAt","useAt"];
 const SHARE_SYNC_META = {
   ward_run_ticks:{m:"tickAt", r:"ticks", cols:["day","ward_id","code_id"]},
   ward_run_lines:{m:"lineAt", r:"lines", cols:["day","ward_id","code_id"]},
@@ -6168,6 +6246,7 @@ const SHARE_SYNC_META = {
   ward_run_code_pack:{m:"packAt", r:"pack", cols:["site_id","code_id"]},
   ward_run_code_par:{m:"parAt", r:"par", cols:["site_id","code_id"]},
   ward_run_ward_defs:{m:"defAt", r:"defs", cols:["ward_id"]},
+  ward_run_code_defs:{m:"codeDefAt", r:"codeDefs", cols:["site_id","code_id"]},
   ward_run_barcodes:{m:"barcodeAt", r:"barcodes", cols:["barcode"]},
   ward_run_closeouts:{m:"closeoutAt", r:"closeouts", cols:["id"]},
   ward_run_code_use:{m:"useAt", r:"codeUse", cols:["site_id","code_id"]}
@@ -6399,6 +6478,7 @@ function ensureShare(s){
   sh.parAt = sh.parAt && typeof sh.parAt==="object" ? sh.parAt : {};
   sh.defAt = sh.defAt && typeof sh.defAt==="object" ? sh.defAt : {};
   sh.defGone = sh.defGone && typeof sh.defGone==="object" ? sh.defGone : {};
+  sh.codeDefAt = sh.codeDefAt && typeof sh.codeDefAt==="object" ? sh.codeDefAt : {};
   sh.barcodeAt = sh.barcodeAt && typeof sh.barcodeAt==="object" ? sh.barcodeAt : {};
   sh.closeoutAt = sh.closeoutAt && typeof sh.closeoutAt==="object" ? sh.closeoutAt : {};
   sh.useAt = sh.useAt && typeof sh.useAt==="object" ? sh.useAt : {};
@@ -6531,7 +6611,7 @@ function shareTouchPar(c){
   sh.status = navigator.onLine ? "pending" : "offline";
 }
 function shareTouchWardDef(w){
-  if (shareApplying || !w || !w.id || officialWardIds().has(w.id)) return;
+  if (shareApplying || !w || !w.id) return;
   w.custom = true;
   const sh = ensureShare();
   sh.defAt[w.id] = shareNow();
@@ -6545,16 +6625,14 @@ function applyRemoteWardDef(row){
     shareRemoteAt.defs[id] = row.updated_at;
     return false;
   }
-  if (officialWardIds().has(id)) {
-    shareRemoteAt.defs[id] = row.updated_at;
-    return false;
-  }
   let w = wardById(id);
   const days = parseMoved(row.days);
   if (row.deleted){
     if (w){
       w.enabled = false;
+      w.deleted = true;
       w.customDeleted = true;
+      w.custom = true;
     }
     sh.defAt[id] = row.updated_at;
     shareRemoteAt.defs[id] = row.updated_at;
@@ -6562,13 +6640,15 @@ function applyRemoteWardDef(row){
   }
   const siteId = row.site_id || SITE_CH;
   if (!w){
-    w = {id, name: row.name||"Ward", order: Number(row.sort_order)||99, siteId, enabled: row.enabled!==false, building: row.building||"", notes: row.notes||"", privateNote:"", onCall:!!row.on_call, custom:true};
+    w = {id, name: row.name||"Ward", order: Number(row.sort_order)||99, siteId, enabled: row.enabled!==false, building: row.building||"", notes: row.notes||"", privateNote:"", onCall:!!row.on_call, custom:true, deleted:false, customDeleted:false};
     if (Array.isArray(days)) w.days = days;
     S.wards.push(w);
   } else {
     if (row.name) w.name = row.name;
     if (row.site_id) w.siteId = row.site_id;
     w.enabled = row.enabled!==false;
+    w.deleted = false;
+    w.customDeleted = false;
     w.building = row.building||"";
     w.notes = row.notes||"";
     w.onCall = !!row.on_call;
@@ -6584,16 +6664,16 @@ function collectPushWardDefs(){
   const sh = ensureShare();
   const rows = [];
   Object.keys(sh.defAt||{}).forEach(id => {
+    const w = wardById(id);
     if (sh.defGone[id] && !tsNewer(sh.defAt[id], sh.defGone[id])) {
       rows.push({
-        ward_id:id, site_id: SITE_CH, name:"", building:"", notes:"", days:null,
-        on_call:false, enabled:false, sort_order:0, deleted:true,
+        ward_id:id, site_id: (w && w.siteId) || currentSiteId(), name:(w && w.name)||"", building:"", notes:"", days:null,
+        on_call:false, enabled:false, sort_order:(w && Number(w.order))||0, deleted:true,
         updated_at: sh.defGone[id], device_id: sh.deviceId, actor: staffName()||null
       });
       return;
     }
-    const w = wardById(id);
-    if (!w || officialWardIds().has(w.id)) return;
+    if (!w) return;
     rows.push({
       ward_id: w.id,
       site_id: w.siteId || currentSiteId(),
@@ -6602,9 +6682,9 @@ function collectPushWardDefs(){
       notes: w.notes||"",
       days: Array.isArray(w.days) ? dumpMoved(w.days) : null,
       on_call: !!w.onCall,
-      enabled: w.enabled!==false,
+      enabled: w.enabled!==false && !w.deleted && !w.customDeleted,
       sort_order: Number(w.order)||0,
-      deleted: !!w.customDeleted,
+      deleted: !!(w.deleted || w.customDeleted),
       updated_at: sh.defAt[id],
       device_id: sh.deviceId,
       actor: staffName()||null
@@ -7164,7 +7244,7 @@ function collectPushStock(){
 
 async function sharePull(){
   teamPull = null;
-  const [ticks, lines, wards, stocktakes, baseline, ticked, deliveries, restored, pack, par, defs, barcodes, closeouts, codeUse] = await Promise.all([
+  const [ticks, lines, wards, stocktakes, baseline, ticked, deliveries, restored, pack, par, defs, codeDefs, barcodes, closeouts, codeUse] = await Promise.all([
     shareSelect(SHARE_TABLE.ticks),
     shareSelect(SHARE_TABLE.lines),
     shareSelect(SHARE_TABLE.wards),
@@ -7176,6 +7256,7 @@ async function sharePull(){
     shareSelect(SHARE_TABLE.pack),
     shareSelect(SHARE_TABLE.par),
     shareSelectOptional(SHARE_TABLE.wardDefs),
+    shareSelectOptional(SHARE_TABLE.codeDefs),
     shareSelectOptional(SHARE_TABLE.barcodes),
     shareSelectOptional(SHARE_TABLE.closeouts),
     shareSelectOptional(SHARE_TABLE.codeUse)
@@ -7194,6 +7275,7 @@ async function sharePull(){
     (pack||[]).forEach(r => { if (applyRemotePack(r)) changed = true; });
     (par||[]).forEach(r => { if (applyRemotePar(r)) changed = true; });
     (defs||[]).forEach(r => { if (applyRemoteWardDef(r)) changed = true; });
+    (codeDefs||[]).forEach(r => { if (applyRemoteCodeDef(r)) changed = true; });
     (barcodes||[]).forEach(r => { if (applyRemoteBarcode(r)) changed = true; });
     (closeouts||[]).forEach(r => { if (applyRemoteCloseout(r)) changed = true; });
     (codeUse||[]).forEach(r => { if (applyRemoteCodeUse(r)) changed = true; });
@@ -7220,12 +7302,37 @@ async function sharePush(){
   await shareUpsert(SHARE_TABLE.pack, "site_id,code_id", st.pack);
   await shareUpsert(SHARE_TABLE.par, "site_id,code_id", st.par);
   await shareUpsertOptional(SHARE_TABLE.wardDefs, "ward_id", collectPushWardDefs());
+  await shareUpsertOptional(SHARE_TABLE.codeDefs, "site_id,code_id", collectPushCodeDefs());
   await shareUpsertOptional(SHARE_TABLE.barcodes, "barcode", collectPushBarcodes());
   await shareUpsertOptional(SHARE_TABLE.closeouts, "id", collectPushCloseouts());
   await shareUpsertOptional(SHARE_TABLE.codeUse, "site_id,code_id", collectPushCodeUse());
 }
 
 let lastShareSave = 0;
+let sharePollTimer = 0;
+let shareLastActivity = Date.now();
+let shareErrStreak = 0;
+function sharePollDelayMs(){
+  if (shareErrStreak > 0){
+    const base = Math.min(30000, 5000 * Math.pow(2, Math.min(shareErrStreak - 1, 3)));
+    return base + Math.floor(Math.random() * 2000);
+  }
+  const idleMs = Date.now() - shareLastActivity;
+  if (idleMs < 30000) return 6000 + Math.floor(Math.random() * 2000);
+  if (idleMs < 120000) return 12000 + Math.floor(Math.random() * 3000);
+  return 25000 + Math.floor(Math.random() * 5000);
+}
+function scheduleSharePoll(){
+  clearTimeout(sharePollTimer);
+  sharePollTimer = 0;
+  if (e2eMode()) return;
+  if (typeof document!=="undefined" && document.visibilityState==="hidden") return;
+  sharePollTimer = setTimeout(() => {
+    sharePollTimer = 0;
+    if (typeof document!=="undefined" && document.visibilityState==="hidden") return;
+    shareSync();
+  }, sharePollDelayMs());
+}
 async function shareSync(){
   if (e2eMode()) return;
   if (wdsUpdating || Date.now() < wdsPauseUntil) return;
@@ -7252,6 +7359,8 @@ async function shareSync(){
     sh.lastOkAt = shareNow();
     if (teamOn()) teamSyncDone();
     sh.lastError = "";
+    shareErrStreak = 0;
+    if (changed) shareLastActivity = Date.now();
     setShareStatus("synced");
     if (sh.updateNeeded){ const was = sh.updateNeeded.from; delete sh.updateNeeded; save(); if (was && was!==VERSION) toast("WDS updated to v" + VERSION + ". Your changes are synced."); }
     if (changed || Date.now() - lastShareSave > 15000){ lastShareSave = Date.now(); save(); }
@@ -7264,6 +7373,7 @@ async function shareSync(){
     const sh = ensureShare();
     if (e && e.code==="FR_UPDATE"){ sh.lastError = ""; if (!wdsUpdating) setShareStatus("update"); }
     else {
+    shareErrStreak = Math.min(shareErrStreak + 1, 6);
     sh.lastError = String((e && e.message) || e || "sync failed");
     setShareStatus(typeof navigator!=="undefined" && !navigator.onLine ? "offline" : "error");
     }
@@ -7272,11 +7382,14 @@ async function shareSync(){
     if (shareAgain){
       shareAgain = false;
       shareKick();
+    } else {
+      scheduleSharePoll();
     }
   }
 }
-function shareKick(){
+function shareKick(delayMs){
   if (e2eMode()) return;
+  shareLastActivity = Date.now();
   if (typeof navigator!=="undefined" && !navigator.onLine){
     setShareStatus("offline");
     return;
@@ -7285,7 +7398,8 @@ function shareKick(){
   if (sh.status!=="syncing") sh.status = "pending";
   renderSyncChip();
   clearTimeout(shareTimer);
-  shareTimer = setTimeout(() => { shareSync(); }, 400);
+  clearTimeout(sharePollTimer);
+  shareTimer = setTimeout(() => { shareSync(); }, delayMs != null ? delayMs : 400);
 }
 function shareStart(){
   if (shareStarted) return;
@@ -7295,14 +7409,16 @@ function shareStart(){
     setShareStatus("offline");
     return;
   }
-  window.addEventListener("online", () => { setShareStatus("pending"); shareKick(); });
-  window.addEventListener("offline", () => setShareStatus("offline"));
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState==="visible") shareKick();
+  window.addEventListener("online", () => {
+    setShareStatus("pending");
+    shareErrStreak = 0;
+    shareKick(150 + Math.floor(Math.random() * 350));
   });
-  setInterval(() => {
-    if (document.visibilityState!=="hidden") shareSync();
-  }, 5000);
+  window.addEventListener("offline", () => { clearTimeout(sharePollTimer); setShareStatus("offline"); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState==="visible") shareKick(200);
+    else clearTimeout(sharePollTimer);
+  });
   shareKick();
 }
 
@@ -7379,11 +7495,11 @@ function setCurrentSite(id){
 }
 function enabledWards(){
   const sid = currentSiteId();
-  return S.wards.filter(w => w.enabled && w.siteId===sid).sort((a,b)=>a.order-b.order);
+  return S.wards.filter(w => w.enabled && !w.deleted && !w.customDeleted && !isRetiredWard(w) && w.siteId===sid).sort((a,b)=>a.order-b.order);
 }
 function siteCodes(siteId){
   const sid = siteId || currentSiteId();
-  return S.codes.filter(c => c.siteId===sid);
+  return S.codes.filter(c => c.siteId===sid && !c.deleted);
 }
 function wardById(id){ return S.wards.find(w => w.id===id); }
 function codeById(id){ return S.codes.find(c => c.id===id); }
@@ -7815,7 +7931,7 @@ function orderCatalogLines(siteId, prev){
   const seen = new Set();
   const lines = [];
   function add(c){
-    if (!c || c.tickOnly || seen.has(c.id)) return;
+    if (!c || c.deleted || c.tickOnly || seen.has(c.id)) return;
     if (c.siteId && c.siteId!==siteId) return;
     const p = prev && prev[c.id];
     const used = isFluidUsedAt(siteId, c.id);
@@ -9948,15 +10064,16 @@ function setPrice(key, value){
 function priceCatalogue(){
   const map = new Map();
   (S.codes||[]).forEach(c => {
-    if (!c || c.tickOnly || !c.code) return;
+    if (!c || c.deleted || c.tickOnly || !c.code) return;
     if (c.siteId===SITE_PRABIN && !prabinAreaOn()) return;
     const key = priceKey(c.code);
     if (!key) return;
-    if (!map.has(key)) map.set(key, {key, codes:new Set(), name:"", note:"", sites:new Set(), packs:new Set()});
+    if (!map.has(key)) map.set(key, {key, codes:new Set(), name:"", note:"", category:"", sites:new Set(), packs:new Set()});
     const g = map.get(key);
     g.codes.add(displayCode(c));
-    if (!g.name && c.name) g.name = c.name;
-    if (!g.note && c.note) g.note = c.note;
+    if (c.name && (!g.name || c.custom)) g.name = c.name;
+    if (c.note && (!g.note || c.custom)) g.note = c.note;
+    if (c.category && (!g.category || c.custom)) g.category = c.category;
     const site = siteById(c.siteId);
     if (site) g.sites.add(site.name);
     const pk = packSize(c);
@@ -9965,7 +10082,7 @@ function priceCatalogue(){
   return [...map.values()].map(g => {
     const r = priceRecord(g.key);
     const n = (r && r.price!=null && r.price!=="") ? Number(r.price) : NaN;
-    return {key:g.key, codes:[...g.codes], name:g.name, note:g.note, listName:(r && r.name) || "", listNote:(r && r.note) || "", flags: priceFlagList(r), tier: tierOfRecord(r), sites:[...g.sites], packs:[...g.packs], price: Number.isFinite(n) ? n : null};
+    return {key:g.key, codes:[...g.codes], name:g.name, note:g.note, category:g.category||"", listName:(r && r.name) || "", listNote:(r && r.note) || "", flags: priceFlagList(r), tier: tierOfRecord(r), sites:[...g.sites], packs:[...g.packs], price: Number.isFinite(n) ? n : null};
   }).sort((a,b) => String(a.key).localeCompare(String(b.key), undefined, {numeric:true}));
 }
 function unmatchedPriceRows(){
@@ -11780,7 +11897,7 @@ function renderOrder(z){
         <button type="button" class="btn ghost ol-remove" data-act="order-remove" data-cid="${esc(c.id)}" aria-label="Remove ${esc(displayCode(c))}">✕ Remove</button>
       </div>
     </div>`;
-  }).join("") || `<div class="muted">No codes on this site yet. Add a code to start a list.</div>`;
+  }).join("") || `<div class="muted">${siteCodes(d.siteId).length ? "Nothing to order right now." : "No codes on this site yet. Add a code to start a list."}</div>`;
   const sent = orderSentOn(z.iso);
   const halfN = halfParCount(d.siteId);
   const firstN = (d.lines||[]).filter(l => l.reason==="New – first order").length;
@@ -11972,18 +12089,20 @@ function renderReport(z){
 function renderSetupBase(){
   const sid = currentSiteId();
   const site = siteById(sid);
-  const wards = S.wards.filter(w => w.siteId===sid && !isRetiredWard(w)).sort((a,b)=>a.order-b.order);
+  const wards = S.wards.filter(w => w.siteId===sid && !isRetiredWard(w) && !w.deleted && !w.customDeleted).sort((a,b)=>a.order-b.order);
+  const removedWards = S.wards.filter(w => w.siteId===sid && !isRetiredWard(w) && (w.deleted || w.customDeleted)).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
   const wardRows = wards.map((w,i) => {
     const days = w.onCall ? [] : (Array.isArray(w.days) ? w.days : [0,1,2,3,4,5,6]);
     const picks = DAY_LABELS.map((lab,d) =>
       `<button type="button" data-act="ward-day" data-id="${esc(w.id)}" data-day="${d}" class="${days.includes(d)?"on":""}" ${w.onCall?"disabled":""} aria-pressed="${days.includes(d)&&!w.onCall?"true":"false"}">${esc(lab)}</button>`
     ).join("");
-    return `<div class="setup-ward">
+    return `<div class="setup-ward" data-wid="${esc(w.id)}">
       <div class="setup-item">
         <input type="checkbox" data-act="ward-on" data-id="${esc(w.id)}" ${w.enabled?"checked":""} aria-label="On the round">
         <div class="grow"><input class="search" style="margin:0" data-act="ward-name" data-id="${esc(w.id)}" value="${esc(w.name)}"></div>
         <button class="btn ghost" data-act="ward-move" data-id="${esc(w.id)}" data-dir="-1" ${i===0?"disabled":""} aria-label="Move up">↑</button>
         <button class="btn ghost" data-act="ward-move" data-id="${esc(w.id)}" data-dir="1" ${i===wards.length-1?"disabled":""} aria-label="Move down">↓</button>
+        <button class="btn ghost danger" data-act="ward-del" data-id="${esc(w.id)}" aria-label="Remove ${esc(w.name)}">✕</button>
       </div>
       <div class="setup-sub">
         <input type="text" data-act="ward-building" data-id="${esc(w.id)}" value="${esc(w.building||"")}" placeholder="Building">
@@ -11992,9 +12111,11 @@ function renderSetupBase(){
         <input type="text" data-act="ward-private" data-id="${esc(w.id)}" value="${esc(w.privateNote||"")}" placeholder="Private note (this phone only)">
       </div>
     </div>`;
-  }).join("");
+  }).join("") + (removedWards.length ? `<details class="removed-list" style="margin-top:10px"><summary class="muted">Removed wards (${removedWards.length})</summary>${removedWards.map(w => `<div class="setup-item" style="margin-top:6px"><span class="grow muted">${esc(w.name)}</span><button class="btn sm" data-act="ward-restore" data-id="${esc(w.id)}">Restore</button></div>`).join("")}</details>` : "");
+  const catOpts = (cur) => `<option value="">Auto</option>` + (typeof PRICE_CATS!=="undefined" ? PRICE_CATS : []).map(cat => `<option value="${esc(cat)}"${cur===cat?" selected":""}>${esc(cat)}</option>`).join("");
+  const removedCodes = (S.codes||[]).filter(c => c.siteId===sid && c.deleted).sort((a,b)=>String(a.code||a.name).localeCompare(String(b.code||b.name)));
   const codeRows = siteCodes(sid).map(c => {
-    return `<div class="setup-item" style="flex-wrap:wrap">
+    return `<div class="setup-item" data-cid="${esc(c.id)}" style="flex-wrap:wrap">
       <div class="grow" style="min-width:90px"><label class="muted">${c.tickOnly?"Item":"Code"}</label>
         <input class="search" style="margin:0" data-act="code-code" data-id="${esc(c.id)}" value="${esc(c.tickOnly?c.name:c.code)}" ${c.tickOnly?"disabled":""}></div>
       <div class="grow" style="min-width:120px"><label class="muted">Name</label>
@@ -12003,9 +12124,12 @@ function renderSetupBase(){
         <input class="search" style="margin:0" type="number" min="0" inputmode="numeric" data-act="code-par" data-id="${esc(c.id)}" value="${esc(c.par||0)}"></div>
       ${c.tickOnly?"":`<div style="width:88px"><label class="muted">Each/box</label>
         <input class="search" style="margin:0" type="number" min="0" inputmode="numeric" data-act="code-pack" data-id="${esc(c.id)}" value="${esc(c.eachPerBox||packSize(c)||"")}" placeholder="e.g. 12"></div>`}
+      ${c.tickOnly?"":`<div style="min-width:120px"><label class="muted">Category</label>
+        <select class="search" style="margin:0" data-act="code-cat" data-id="${esc(c.id)}">${catOpts(c.category||"")}</select></div>`}
+      <button class="btn ghost danger" data-act="code-del" data-id="${esc(c.id)}" aria-label="Remove ${esc(displayCode(c))}" style="align-self:flex-end">✕</button>
       ${c.kcl?'<span class="chip kcl">KCl</span>':''}${c.note?`<span class="shelfnote">${esc(c.note)}</span>`:""}${c.tickOnly?"":catalogPriceChip(c)}
     </div>`;
-  }).join("");
+  }).join("") + (removedCodes.length ? `<details class="removed-list" style="margin-top:10px"><summary class="muted">Removed fluids (${removedCodes.length})</summary>${removedCodes.map(c => `<div class="setup-item" style="margin-top:6px"><span class="grow muted">${esc(displayCode(c))}${c.name ? " · " + esc(c.name) : ""}</span><button class="btn sm" data-act="code-restore" data-id="${esc(c.id)}">Restore</button></div>`).join("")}</details>` : "");
   const siteRows = visibleSites().filter(x => x.id!==SITE_PRABIN).map(x => `<div class="setup-item">
     <input class="search grow" style="margin:0" data-act="site-name" data-id="${esc(x.id)}" value="${esc(x.name)}">
     ${!["s-pow","s-childrens","s-pow-prabin"].includes(x.id) && visibleSites().length>1?`<button class="btn ghost danger" data-act="site-del" data-id="${esc(x.id)}">Remove</button>`:""}
@@ -13171,9 +13295,54 @@ document.addEventListener("click", (ev) => {
     const inp = document.getElementById("import-history-file");
     if (inp) inp.click();
   }
+  if (act==="ward-del"){
+    const w = wardById(b.dataset.id); if (!w) return;
+    if (!confirmLiveChange(w.siteId)) return;
+    if (!window.confirm(`Remove "${w.name}" from active rounds? Past delivery logs stay intact and you can restore it anytime from Removed wards.`)) return;
+    w.deleted = true;
+    w.customDeleted = true;
+    w.enabled = false;
+    shareTouchWardDef(w);
+    save(); render(); shareKick();
+    toast(`Removed "${w.name}"`);
+    return;
+  }
+  if (act==="ward-restore"){
+    const w = wardById(b.dataset.id); if (!w) return;
+    if (!confirmLiveChange(w.siteId)) return;
+    w.deleted = false;
+    w.customDeleted = false;
+    w.enabled = true;
+    shareTouchWardDef(w);
+    save(); render(); shareKick();
+    toast(`Restored "${w.name}"`);
+    return;
+  }
+  if (act==="code-del"){
+    const c = codeById(b.dataset.id); if (!c) return;
+    if (!confirmLiveChange(c.siteId)) return;
+    const lbl = displayCode(c) + (c.name ? " (" + c.name + ")" : "");
+    if (!window.confirm(`Remove "${lbl}" from active lists? Past delivery logs and stock history stay intact and you can restore it anytime from Removed fluids.`)) return;
+    c.deleted = true;
+    shareTouchCodeDef(c);
+    draftOrder = null;
+    save(); render(); shareKick();
+    toast(`Removed ${displayCode(c)}`);
+    return;
+  }
+  if (act==="code-restore"){
+    const c = codeById(b.dataset.id); if (!c) return;
+    if (!confirmLiveChange(c.siteId)) return;
+    c.deleted = false;
+    shareTouchCodeDef(c);
+    draftOrder = null;
+    save(); render(); shareKick();
+    toast(`Restored ${displayCode(c)}`);
+    return;
+  }
   if (act==="ward-move"){
     const sid = currentSiteId();
-    const list = S.wards.filter(w => w.siteId===sid && !isRetiredWard(w)).sort((a,b)=>a.order-b.order);
+    const list = S.wards.filter(w => w.siteId===sid && !isRetiredWard(w) && !w.deleted && !w.customDeleted).sort((a,b)=>a.order-b.order);
     const i = list.findIndex(w => w.id===b.dataset.id);
     const j = i + Number(b.dataset.dir);
     if (i<0 || j<0 || j>=list.length) return;
@@ -13219,11 +13388,26 @@ document.addEventListener("click", (ev) => {
   }
   if (act==="code-add"){
     const sid = currentSiteId();
-    promptDlg("Add code", [{label:"Code"},{label:"Name (optional)"}], ([code,name]) => {
+    if (!confirmLiveChange(sid)) return;
+    promptDlg("Add fluid", [
+      {label:"Code", placeholder:"e.g. AHB1234"},
+      {label:"Name (optional)", placeholder:"e.g. 0.9% NaCl 12x1000mL"},
+      {label:"Each per box (optional)", placeholder:"e.g. 12"},
+      {label:"Par boxes (optional)", placeholder:"e.g. 4"}
+    ], ([code, name, pack, par]) => {
       code = String(code||"").trim(); if (!code) return;
       if (siteCodes(sid).some(c => !c.tickOnly && c.code.toLowerCase()===code.toLowerCase())){ toast("That code is already on the list"); return; }
-      S.codes.push(newCode(code, String(name||"").trim(), sid));
-      save(); render();
+      const c = newCode(code, String(name||"").trim(), sid);
+      const pk = Number(pack);
+      if (pack!=="" && Number.isFinite(pk) && pk>0) c.eachPerBox = Math.floor(pk);
+      if (/\bkcl\b|potassium/i.test(c.name||"")) c.kcl = true;
+      S.codes.push(c);
+      shareTouchCodeDef(c);
+      const pr = Number(par);
+      if (par!=="" && Number.isFinite(pr) && pr>=0){ c.par = Math.floor(pr); shareTouchPar(c); }
+      draftOrder = null;
+      save(); render(); shareKick();
+      toast(`Added ${c.code}`);
     });
   }
   if (act==="site-add"){
@@ -13414,11 +13598,18 @@ document.addEventListener("input", (ev) => {
   }
   if (act==="code-code"){
     const c = codeById(t.dataset.id); if (!c || c.tickOnly) return;
-    c.code = t.value; save();
+    c.code = t.value;
+    shareTouchCodeDef(c);
+    draftOrder = null;
+    save(); shareKick();
   }
   if (act==="code-name"){
     const c = codeById(t.dataset.id); if (!c) return;
-    c.name = t.value; save();
+    c.name = t.value;
+    if (/\bkcl\b|potassium/i.test(c.name||"")) c.kcl = true;
+    shareTouchCodeDef(c);
+    draftOrder = null;
+    save(); shareKick();
   }
   if (act==="site-name"){
     const s = siteById(t.dataset.id); if (!s) return;
@@ -13426,6 +13617,12 @@ document.addEventListener("input", (ev) => {
   }
   if (act==="set-partner"){ S.settings.partnerName = t.value; save(); }
   if (act==="set-wa"){ S.settings.waNumber = t.value; save(); }
+  if (act==="code-cat"){
+    const c = codeById(t.dataset.id); if (!c || c.tickOnly) return;
+    c.category = t.value || "";
+    shareTouchCodeDef(c);
+    save(); shareKick();
+  }
   if (act==="code-par"){
     const c = codeById(t.dataset.id); if (!c) return;
     setCodePar(c, t.value);
@@ -13436,6 +13633,7 @@ document.addEventListener("input", (ev) => {
     if (t.value==="" || !Number.isFinite(n) || n<=0) delete c.eachPerBox;
     else c.eachPerBox = Math.floor(n);
     shareTouchPack && shareTouchPack(c);
+    shareTouchCodeDef(c);
     save();
     shareKick();
   }
