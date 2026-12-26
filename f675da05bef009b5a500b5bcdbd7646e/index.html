@@ -226,7 +226,7 @@ footer#apCopyright{position:fixed;left:0;right:0;bottom:0;min-height:var(--foot-
     </div>
     <div class="brand">
       <h1>Achiever</h1>
-      <div class="sub">An Autoprod product · v1.2.0</div>
+      <div class="sub">An Autoprod product · v1.2.1</div>
     </div>
     <button type="button" class="theme-btn no-print" id="themeBtn" aria-label="Switch to dark appearance" title="Appearance">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -354,6 +354,9 @@ let selectedType = null;
 let rec = null;
 let listening = false;
 let toastTimer = 0;
+let deadlineAuto = false;
+let building = false;
+let celebrateOpen = false;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
@@ -393,6 +396,7 @@ function daysBetween(a,b){
 }
 function weeksBetween(a,b){ const d = daysBetween(a,b); return d==null?null:Math.max(1, Math.round(d/7)); }
 function monthsBetween(a,b){ const d = daysBetween(a,b); return d==null?null:Math.max(1, Math.round(d/30.44)); }
+function nonNegative(v){ if(v===''||v==null) return null; const n = num(v); return n!=null && n>=0 ? n : null; }
 function num(v){ const n = Number(v); return isFinite(n) ? n : null; }
 function titleCase(s){ return String(s||'').replace(/\s+/g,' ').trim(); }
 
@@ -455,6 +459,8 @@ function extractTimeframe(text, startISO){
     })();
     const day = /end/.test(t) || byMon[1].includes('late') ? new Date(year, mi+1, 0).getDate() : (/early/.test(byMon[1])?7:15);
     deadline = year + '-' + String(mi+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+    // "by December" said on 26 December means next December, not a date already gone.
+    if(!byMon[3] && deadline < startISO) deadline = (year+1) + deadline.slice(4);
   } else if(endYear){
     deadline = endYear[1] + '-12-31';
   }
@@ -499,8 +505,8 @@ function parseGoal(text, fields){
     deadline,
     weeks: deadline ? weeksBetween(start, deadline) : time.weeks,
     months: deadline ? monthsBetween(start, deadline) : time.months,
-    hours: fields && num(fields.hours),
-    budget: fields && num(fields.budget),
+    hours: fields ? nonNegative(fields.hours) : null,
+    budget: fields ? nonNegative(fields.budget) : null,
     detectedType: cls.type
   };
 }
@@ -545,7 +551,7 @@ function planSavings(p){
   if(weeks <= 8 && weekly && weekly>400) pct -= 10;
   pct = Math.max(22, Math.min(84, pct));
   const summary = target
-    ? ('To have ' + t + ' by ' + fmtDate(deadline) + ' you need about ' + w + ' a week, or ' + f + ' a fortnight, for ' + weeks + ' weeks. The highest-probability path is automatic: open a high-interest account, name it after the goal, and move the money the day after payday so it never sits in everyday spending. The hard, faster path is to front-load ' + boost + ' in the first fortnight by selling unused items, cutting the biggest leaks, and parking any tax refund or bonus straight into the account.')
+    ? ('To have ' + t + ' by ' + fmtDate(deadline) + ' you need about ' + w + ' a week, or ' + f + ' a fortnight, for ' + weeks + (weeks===1?' week':' weeks') + '. The highest-probability path is automatic: open a high-interest account, name it after the goal, and move the money the day after payday so it never sits in everyday spending. The hard, faster path is to front-load ' + boost + ' in the first fortnight by selling unused items, cutting the biggest leaks, and parking any tax refund or bonus straight into the account.')
     : 'The highest-probability path is automatic: a named high-interest account and a payday transfer you do not have to think about. Add a short burst of selling and bill-cutting in the first fortnight so the balance jumps early and motivation holds.';
   const steps = [
     step('you','Open a high-interest savings account in the goal\'s name','You — a 10-minute application at a bank you already use, or a no-fee saver such as ING, UBank or Macquarie','Pick the account and start the application today. Turn off a linked spending card if the bank offers one.','Today'),
@@ -578,7 +584,7 @@ function planSavings(p){
       { when:'Final 2 weeks', text:'Lock the balance, buy travel insurance if this is a trip, and stop last-minute spending from the goal account.' }
     ],
     oddsObj(pct, pct>=60?'Better than even, if automation holds':'Possible, but only with the hard path as well as automation',
-      (target?('You need ' + w + ' a week for ' + weeks + ' weeks. '):'') +
+      (target?('You need ' + w + ' a week for ' + weeks + (weeks===1?' week':' weeks') + '. '):'') +
       'Odds stay healthier when the transfer is automatic and a head start lands in the first fortnight. They drop sharply if the transfer is optional, or if ' + w + ' a week is more than leftover income and nothing is sold. Hours assumed: ' + hours + ' a week for set-up, then almost none once automation is on.' +
       (budget!=null?(' Budget noted: ' + fmtMoney(budget) + '.'):'')
     ),
@@ -802,7 +808,7 @@ function planLearning(p){
   const summary = 'The fastest high-probability path is a project you can show, practised on a schedule, with a tutor or cohort only where it shortens the path. Binge-watching courses feels like progress and rarely is. Use AI as a tutor and a quizzer, not as a replacement for doing the work.';
   const steps = [
     step('you','Define "good enough" as something you can demonstrate','You','Write one sentence: "I will have learned this when I can [perform a specific task] by [date]." If a certificate is required for work, name it; otherwise the project is the proof.','Today'),
-    step('automate','Build a short syllabus and a spaced-repetition deck','An AI chat to outline the syllabus, plus Anki or a similar deck for the facts you must remember','Cap the syllabus at what fits ' + hours + ' hours a week for ' + weeks + ' weeks. Cut anything that does not serve the demonstration.','Today'),
+    step('automate','Build a short syllabus and a spaced-repetition deck','An AI chat to outline the syllabus, plus Anki or a similar deck for the facts you must remember','Cap the syllabus at what fits ' + hours + ' hours a week for ' + weeks + (weeks===1?' week':' weeks') + '. Cut anything that does not serve the demonstration.','Today'),
     step('you','Block a recurring practice session in the calendar','You','Put the first session on today or tomorrow, and repeat it. Practice beats rearranging notes.','Today'),
     step('delegate','Add a tutor, TAFE class, or cohort only if it clearly saves time','A tutor, a TAFE or short course, or a study partner','Book a short paid block if you are stuck on fundamentals, or if a credential is the point. Otherwise keep the money and do the project.','This week'),
     step('automate','Use AI as a Socratic tutor and a source of drills, with your brain doing the recall','ChatGPT, Claude or Gemini','Ask it to quiz you, critique the project, and explain errors. Do not paste a blank "write this for me" and walk away.','This week'),
@@ -825,7 +831,7 @@ function planLearning(p){
     { when:'Weeks 2-' + weeks, text:'Practice, recall, weekly proof of progress, occasional critique.' }
   ],
     oddsObj(pct,'Good if practice is scheduled and the project starts immediately',
-      'Hours assumed: ' + hours + ' a week for about ' + weeks + ' weeks. Odds drop if learning stays in watch-mode or if the syllabus is bigger than the calendar.'
+      'Hours assumed: ' + hours + ' a week for about ' + weeks + (weeks===1?' week.':' weeks.') + ' Odds drop if learning stays in watch-mode or if the syllabus is bigger than the calendar.'
     ),
     [
       { risk:'Course-collecting without practice.', mitigation:'A project in week 1 and a weekly "what can I do now?" review.' },
@@ -896,17 +902,58 @@ function finish(p, type, summary, steps, first3, milestones, timeline, odds, ris
   };
 }
 
+function tidyTimeline(plan, weeks){
+  // Keep week ranges in order and inside the plan: drop ranges that start after the
+  // plan ends or run backwards, and cap a range that runs past the final week.
+  if(!plan || !Array.isArray(plan.timeline)) return;
+  const endOf = t => { const m = String(t.when||'').match(/^Weeks?\s+(\d+)\s*-\s*(\d+)\s*$/); return m ? Number(m[2]) : null; };
+  const ends = plan.timeline.map(endOf).filter(n=>n!=null);
+  const last = weeks ? Math.max(1, Math.round(weeks)) : (ends.length ? Math.max(...ends) : null);
+  plan.timeline = plan.timeline.filter(t=>{
+    const m = String(t.when||'').match(/^Weeks?\s+(\d+)\s*-\s*(-?\d+)\s*$/);
+    if(!m) return true;
+    const a = Number(m[1]), b = Number(m[2]);
+    if(b < a) return false;
+    if(last!=null && a > last) return false;
+    let end = b;
+    if(last!=null && end > last) end = last;
+    t.when = a===end ? 'Week '+a : 'Weeks '+a+'-'+end;
+    return true;
+  });
+}
 function buildPlan(fields){
   const p = parseGoal(fields.goalText, fields);
   const builders = { savings:planSavings, income:planIncome, business:planBusiness, fitness:planFitness, career:planCareer, learning:planLearning, other:planOther };
   const fn = builders[p.type] || planOther;
-  return { parsed:p, plan: fn(p) };
+  const plan = fn(p);
+  tidyTimeline(plan, p.weeks || (plan.assumptions && plan.assumptions.deadline ? weeksBetween(todayISO(), plan.assumptions.deadline) : null));
+  return { parsed:p, plan };
 }
 
+function cleanGoal(g){
+  if(!g || typeof g!=='object' || !g.plan || typeof g.plan!=='object') return null;
+  const p = g.plan;
+  g.id = String(g.id ?? uid());
+  g.goalText = String(g.goalText ?? '');
+  p.steps = (Array.isArray(p.steps) ? p.steps : []).filter(s=>s && typeof s==='object').map(s=>{ s.id = String(s.id ?? uid()); s.done = !!s.done; return s; });
+  for(const k of ['first3','timeline','milestones','risks']){
+    p[k] = (Array.isArray(p[k]) ? p[k] : []).filter(x=>x!=null);
+  }
+  p.timeline = p.timeline.filter(x=>typeof x==='object');
+  p.milestones = p.milestones.filter(x=>typeof x==='object');
+  p.risks = p.risks.filter(x=>typeof x==='object');
+  if(!p.odds || typeof p.odds!=='object') p.odds = { pct:0, label:'', why:'' };
+  p.odds.pct = Math.max(0, Math.min(100, Number(p.odds.pct) || 0));
+  return g;
+}
 function load(){
   try{
     const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
-    if(raw && raw.v===1 && Array.isArray(raw.goals)) state = raw;
+    if(raw && raw.v===1 && Array.isArray(raw.goals)){
+      raw.goals = raw.goals.map(cleanGoal).filter(Boolean);
+      if(raw.currentId!=null && !raw.goals.some(g=>g.id===raw.currentId)) raw.currentId = null;
+      state = raw;
+    }
   }catch(e){}
 }
 function save(){
@@ -956,6 +1003,7 @@ function toggleTheme(){
   haptic(8);
 }
 function closeCelebrate(){
+  celebrateOpen = false;
   const el = $('celebrate');
   if(el) el.classList.add('hidden');
 }
@@ -987,10 +1035,14 @@ function renderChips(){
 }
 function detectTypeFromInput(){
   const text = $('goalInput').value.trim();
-  if(!text){ renderChips(); return; }
+  if(!text){ if(deadlineAuto){ $('deadline').value = ''; deadlineAuto = false; } renderChips(); return; }
   selectedType = classifyGoal(text).type;
   const tf = extractTimeframe(text, todayISO());
-  if(tf.deadline && !$('deadline').value) $('deadline').value = tf.deadline;
+  const dl = $('deadline');
+  if(!dl.value || deadlineAuto){
+    if(text && tf.deadline){ dl.value = tf.deadline; deadlineAuto = true; }
+    else if(deadlineAuto){ dl.value = ''; deadlineAuto = false; }
+  }
   renderChips();
 }
 
@@ -1006,9 +1058,9 @@ function renderSaved(){
     const done = (g.plan.steps||[]).filter(s=>s.done).length;
     const total = (g.plan.steps||[]).length || 1;
     const pct = Math.round(done/total*100);
-    return '<div class="saved-row" data-row="'+g.id+'">' +
-      '<button type="button" class="saved-del" data-del="'+g.id+'" tabindex="-1">Delete</button>' +
-      '<button type="button" class="saved-item" data-open="'+g.id+'">' +
+    return '<div class="saved-row" data-row="'+esc(g.id)+'">' +
+      '<button type="button" class="saved-del" data-del="'+esc(g.id)+'" tabindex="-1">Delete</button>' +
+      '<button type="button" class="saved-item" data-open="'+esc(g.id)+'">' +
         ringSvg(pct, done+' of '+total+' steps done') +
         '<div><div class="t">'+esc(g.goalText)+'</div><div class="m">'+esc(g.plan.typeLabel||'')+' · '+done+'/'+total+' steps · '+esc(g.plan.modeLabel||'Built-in plan')+'</div></div>' +
       '</button></div>';
@@ -1041,7 +1093,7 @@ function renderPlan(){
     '<div class="prog" aria-hidden="true"><span style="width:'+pctDone+'%"></span></div>' +
     p.steps.map(s =>
       '<label class="step'+(s.done?' done':'')+'">' +
-        '<input type="checkbox" data-step="'+s.id+'" '+(s.done?'checked':'')+'>' +
+        '<input type="checkbox" data-step="'+esc(s.id)+'" '+(s.done?'checked':'')+'>' +
         '<div>' +
           '<div class="tag '+tagClass(s.tag)+'">'+tagLabel(s.tag)+'</div>' +
           '<div class="step-title">'+esc(s.title)+'</div>' +
@@ -1063,6 +1115,7 @@ function renderPlan(){
 
 function showHome(){
   state.currentId = null;
+  save();
   $('view-home').classList.remove('hidden');
   $('view-plan').classList.add('hidden');
   renderSaved();
@@ -1213,6 +1266,7 @@ function collectFields(){
 }
 
 function createGoal(){
+  if(building) return;
   $('homeErr').textContent = '';
   const fields = collectFields();
   if(!fields.goalText){ $('homeErr').textContent = 'Type or speak a goal first.'; $('goalInput').focus(); return; }
@@ -1230,6 +1284,8 @@ function createGoal(){
   };
   state.goals.push(g);
   save();
+  building = true;
+  setTimeout(()=>{ building = false; }, 700);
   showPlan(g.id);
 }
 
@@ -1238,15 +1294,16 @@ function onTick(id, checked){
   const s = g.plan.steps.find(x=>x.id===id); if(!s) return;
   const before = g.plan.steps.every(x=>x.done);
   s.done = !!checked; g.updated = nowMs(); save(); renderPlan();
-  const label = document.querySelector('input[data-step="'+id+'"]');
+  const label = document.querySelector('input[data-step="'+CSS.escape(id)+'"]');
   const stepEl = label && label.closest('.step');
   if(stepEl && checked && motionOk()){
     stepEl.classList.add('just-ticked');
     setTimeout(()=>stepEl.classList.remove('just-ticked'), 500);
   }
+  if(label && !celebrateOpen) label.focus({ preventScroll:true });
   haptic(checked ? 14 : 7);
   const after = g.plan.steps.length && g.plan.steps.every(x=>x.done);
-  if(after && !before) celebrate();
+  if(after && !before){ celebrateOpen = true; celebrate(); }
 }
 
 function bind(){
@@ -1256,6 +1313,8 @@ function bind(){
     selectedType = b.getAttribute('data-type'); renderChips();
   });
   $('goalInput').addEventListener('input', ()=>{ detectTypeFromInput(); });
+  $('deadline').addEventListener('input', ()=>{ deadlineAuto = false; });
+  $('deadline').addEventListener('change', ()=>{ deadlineAuto = false; });
   $('micBtn').addEventListener('click', startMic);
   $('buildBtn').addEventListener('click', ()=>{ haptic(10); createGoal(); });
   $('backBtn').addEventListener('click', showHome);
@@ -1378,7 +1437,7 @@ function init(){
   registerShell();
 }
 
-window.Achiever = { parseGoal, classifyGoal, buildPlan, getState:()=>state, fmtMoney, extractMoney, extractTimeframe, speechSupported, STORE, THEME_KEY, version:'1.2.0', applyTheme, currentTheme };
+window.Achiever = { parseGoal, classifyGoal, buildPlan, getState:()=>state, fmtMoney, extractMoney, extractTimeframe, speechSupported, STORE, THEME_KEY, version:'1.2.1', applyTheme, currentTheme };
 document.addEventListener('DOMContentLoaded', init);
 
 </script>
