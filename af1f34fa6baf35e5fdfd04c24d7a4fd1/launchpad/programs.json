@@ -52,7 +52,7 @@
     {
       "id": "achiever",
       "name": "Achiever",
-      "description": "v1.2.0 · Speak or type a goal and get a step-by-step plan that favours the highest chance of success, the shortest realistic time, and — when money is involved — the most money, while keeping your labour to a minimum.",
+      "description": "v1.2.1 · Speak or type a goal and get a step-by-step plan that favours the highest chance of success, the shortest realistic time, and — when money is involved — the most money, while keeping your labour to a minimum.",
       "status": "Live",
       "category": "Tools",
       "url": "https://autoprod-dev.github.io/ap-static/f675da05bef009b5a500b5bcdbd7646e/?notrack=1",
@@ -76,7 +76,7 @@
     {
       "id": "account-radar",
       "name": "Account Radar",
-      "description": "v1.0.5 · Renewals, upsell, quotes and pipeline for a Microsoft CSP account manager (sample data).",
+      "description": "v1.0.6 · Renewals, upsell, quotes and pipeline for a Microsoft CSP account manager (sample data).",
       "status": "Test",
       "category": "Business",
       "url": "https://autoprod-dev.github.io/ap-static/5be6a7eae03718488ecb3f4de724b22c/account-radar/?notrack=1",
@@ -87,7 +87,7 @@
     {
       "id": "lola-jings",
       "name": "Lola Jing's",
-      "description": "Filipino catering hub (v1.8.0): vibrant Client Boutique with 5-day preorder calendar, Lalamove PH delivery estimator/prepaid zones & GCash/MariBank QR Ph checkout with downloadable customer invoices, plus Staff Hub for smart photo listing, Copy for Lalamove, live order alerts, sales tracking, downloadable & printable invoices, staff-only Costing, kitchen prep & socials. New in v1.8.0: 'Need help?' chatbox on the Client Boutique and Staff Hub with instant answers from the live menu and settings, plus Report an issue that notifies the Lola Jing's bot to fix it, and a Help & Issues inbox in Socials Monitor.",
+      "description": "Filipino catering hub (v1.8.1): vibrant Client Boutique with 5-day preorder calendar, Lalamove PH delivery estimator/prepaid zones & GCash/MariBank QR Ph checkout with downloadable customer invoices, plus Staff Hub for smart photo listing, Copy for Lalamove, live order alerts, sales tracking, downloadable & printable invoices, staff-only Costing, kitchen prep & socials. New in v1.8.1: 'Need help?' chatbox on the Client Boutique and Staff Hub with instant answers from the live menu and settings, plus Report an issue that notifies the Lola Jing's bot to fix it, and a Help & Issues inbox in Socials Monitor. v1.8.1: the kitchen street address is no longer readable from the public settings data; Pickup customers still see it on their Thank You screen and invoice.",
       "status": "Test",
       "category": "Work & Kitchen",
       "url": "https://lolajings.pages.dev/?notrack=1",
@@ -129,7 +129,7 @@
     {
       "id": "autoprod-hub",
       "name": "Autoprod Hub",
-      "description": "v1.0.1 — one calm app for Bypau, WeightClass HQ and Autoprod, with Today, Orders, People, Plan and Insights. Switch businesses from the top bar. Bypau orders come from Square through a read-only mirror; the order pipeline stays on this device. Drafts are copy-only and need approval — the Hub does not send messages or posts.",
+      "description": "v1.0.2 — one calm app for Bypau, WeightClass HQ and Autoprod, with Today, Orders, People, Plan and Insights. Switch businesses from the top bar. Bypau orders come from Square through a read-only mirror; the order pipeline stays on this device. Drafts are copy-only and need approval — the Hub does not send messages or posts.",
       "status": "Live",
       "category": "Business",
       "url": "https://autoprod-dev.github.io/ap-static/48177fca17fc416a66e56428bfe5d933/hub/?notrack=1",
@@ -306,7 +306,7 @@
     {
       "id": "my-office",
       "name": "GP3 Office Suite",
-      "description": "v0.1.2 · Your private documents, spreadsheets, slides and PDF viewer (open and save .docx, .xlsx, .pptx). Install it to open files by double-click; works offline; optional sync through a hidden Google Drive app folder.",
+      "description": "v0.1.4 · Your private documents, spreadsheets, slides and PDF viewer (open and save .docx, .xlsx, .pptx). Install it to open files by double-click; works offline; optional sync through a hidden Google Drive app folder.",
       "status": "Live",
       "category": "Tools",
       "url": "https://autoprod-dev.github.io/ap-static/823888c479a3b6f94630ffb67e11642c/?notrack=1",
@@ -316,7 +316,7 @@
     {
       "id": "nfc-tool",
       "name": "Card Vault",
-      "description": "v0.2.0 · Private encrypted vault for ordinary NFC tags and reference records of cards this phone cannot read. It cannot copy keycards or open doors.",
+      "description": "v0.2.1 · Private encrypted vault for ordinary NFC tags and reference records of cards this phone cannot read. It cannot copy keycards or open doors.",
       "status": "Live",
       "category": "Tools",
       "url": "https://autoprod-dev.github.io/ap-static/4140b977eb0bc9c979ef3db798a998f5/?notrack=1",
