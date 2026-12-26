@@ -358,10 +358,13 @@
         if (s.r1 === s.r2) { const u = usedRange(S()); s = {r1: 1, r2: u.r, c1: 1, c2: Math.max(u.c, 1)}; if (!confirm('Sort all data (rows 1 to ' + u.r + ') by column ' + colName(cur.c) + '? Tip: select a range first to sort only that.')) return; }
         snapshot();
         const sh = S(), rows = [];
-        for (let r = s.r1; r <= s.r2; r++) { const row = []; for (let c = s.c1; c <= s.c2; c++) row.push(sh.cells[addr(r, c)] || null); rows.push({row, key: eng.value(si, r, s.r1 === s.r2 ? cur.c : Math.max(s.c1, Math.min(cur.c, s.c2)))}); }
+        for (let r = s.r1; r <= s.r2; r++) { const row = []; for (let c = s.c1; c <= s.c2; c++) row.push(sh.cells[addr(r, c)] || null); rows.push({row, from: r, key: eng.value(si, r, s.r1 === s.r2 ? cur.c : Math.max(s.c1, Math.min(cur.c, s.c2)))}); }
         rows.sort((a, b) => { const x = a.key, y = b.key; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
           const cmp = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'en-AU', {numeric: true, sensitivity: 'base'}); return desc ? -cmp : cmp; });
-        rows.forEach((o, i) => o.row.forEach((cell, j) => { const a = addr(s.r1 + i, s.c1 + j); if (cell) sh.cells[a] = cell; else delete sh.cells[a]; }));
+        rows.forEach((o, i) => { const to = s.r1 + i, dr = to - o.from; o.row.forEach((cell, j) => {
+          // Like Excel, relative row references move with the formula (absolute $ rows stay put).
+          if (cell && dr && typeof cell.v === 'string' && cell.v[0] === '=') cell.v = '=' + shiftRel(cell.v.slice(1), dr, 0);
+          const a = addr(to, s.c1 + j); if (cell) sh.cells[a] = cell; else delete sh.cells[a]; }); });
         changed();
       }
       function copySel(cut){

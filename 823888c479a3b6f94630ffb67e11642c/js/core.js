@@ -1,7 +1,7 @@
 /* App shell: home, routing, lazy loading, open/save, PWA file handling, settings. */
 (function(){
   'use strict';
-  const VERSION = '0.1.2';
+  const VERSION = '0.1.3';
   const $ = s => document.querySelector(s);
   const KIND = {
     doc:   {label:'Document', badge:'Doc', ext:'.docx', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document', script:'js/docs.js'},
@@ -47,12 +47,13 @@
   /* ---------- home ---------- */
   async function renderHome(){
     const q = ($('#recent-search').value || '').toLowerCase();
-    const files = (await MOStore.recent()).filter(f => !q || f.name.toLowerCase().includes(q));
+    // Skip records of an unknown type (e.g. from a damaged backup) so one bad record can't break the whole list.
+    const files = (await MOStore.recent()).filter(f => KIND[f.kind] && (!q || String(f.name || '').toLowerCase().includes(q)));
     const ul = $('#recent-list');
-    ul.innerHTML = files.map(f => `<li data-id="${f.id}">
-      <button class="open-area" data-open="${f.id}"><span class="ri ${f.kind}">${KIND[f.kind].badge}</span>
+    ul.innerHTML = files.map(f => `<li data-id="${esc(f.id)}">
+      <button class="open-area" data-open="${esc(f.id)}"><span class="ri ${f.kind}">${KIND[f.kind].badge}</span>
       <span class="rtext"><div class="rname">${esc(f.name)}</div><div class="rmeta">${KIND[f.kind].label} · ${when(f.updatedAt)}${f.dirty && MOSync.adapterName() ? ' · not synced yet' : ''}</div></span></button>
-      <button class="icon-btn" data-more="${f.id}" aria-label="More for ${esc(f.name)}">⋮</button></li>`).join('');
+      <button class="icon-btn" data-more="${esc(f.id)}" aria-label="More for ${esc(f.name)}">⋮</button></li>`).join('');
     ul.hidden = !files.length; $('#recent-empty').hidden = !!files.length;
   }
   function showView(id){ for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== id; }
@@ -290,8 +291,9 @@
     try {
       await loadScript('vendor/jszip.min.js');
       const zip = await JSZip.loadAsync(file); let n = 0;
-      for (const name of Object.keys(zip.files).filter(n => n.startsWith('files/'))) {
+      for (const name of Object.keys(zip.files).filter(n => n.startsWith('files/') && !zip.files[n].dir && n.endsWith('.json'))) {
         const o = JSON.parse(await zip.file(name).async('string'));
+        if (!o || typeof o.id !== 'string' || !KIND[o.kind]) continue; // not a GP3 Office Suite file record
         const mine = await MOStore.get(o.id);
         if (mine && mine.updatedAt >= o.updatedAt) continue;
         if (o.blobB64) { const bin = atob(o.blobB64); const u = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); o.blob = new Blob([u], {type:o.mime || 'application/pdf'}); delete o.blobB64; }

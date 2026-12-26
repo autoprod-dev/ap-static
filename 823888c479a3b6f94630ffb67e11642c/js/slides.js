@@ -19,23 +19,30 @@
       {id: uid(), type: 'text', role: 'body', x: 60, y: 135, w: 840, h: 360, text: 'First point\nSecond point\nThird point', fontSize: 26, bullets: true}]};
     return {els: []};
   }
+  // Values from opened, restored or synced files go into HTML attributes and CSS, so allow only safe forms.
+  const safeColor = (c, fb) => typeof c === 'string' && /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(rgb|hsl)a?\([\d\s.,%\/]+\))$/i.test(c.trim()) ? c.trim() : fb;
+  const safeAlign = a => /^(left|center|right|justify)$/.test(a) ? a : 'left';
+  const safeNum = (n, fb) => Number.isFinite(+n) ? +n : fb;
+  const safeFont = f => typeof f === 'string' && /^[\w\s,'"-]{1,80}$/.test(f) ? f : 'Arial, Helvetica, sans-serif';
+  const safeSrc = s => typeof s === 'string' && /^data:image\/(png|jpeg|jpg|gif|webp|bmp|svg\+xml);base64,[a-z0-9+\/=\s]*$/i.test(s) ? s : '';
+  const safeId = id => String(id == null ? '' : id).replace(/[^\w-]/g, '');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   function elHtml(el, theme, editing){
     const t = THEMES[theme] || THEMES.light;
-    const base = `left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;`;
-    const font = `font-size:${el.fontSize || 24}px;${el.bold ? 'font-weight:700;' : ''}${el.italic ? 'font-style:italic;' : ''}text-align:${el.align || 'left'};color:${el.color || (el.role === 'title' ? t.title : t.text)};font-family:${el.font || 'Arial, Helvetica, sans-serif'};`;
+    const base = `left:${safeNum(el.x, 0)}px;top:${safeNum(el.y, 0)}px;width:${safeNum(el.w, 100)}px;height:${safeNum(el.h, 50)}px;`;
+    const font = `font-size:${safeNum(el.fontSize, 24)}px;${el.bold ? 'font-weight:700;' : ''}${el.italic ? 'font-style:italic;' : ''}text-align:${safeAlign(el.align)};color:${safeColor(el.color, el.role === 'title' ? t.title : t.text)};font-family:${safeFont(el.font)};`;
     const textBody = () => el.bullets && !editing ? (el.text || '').split('\n').map(l => `<div style="padding-left:1.1em;text-indent:-1.1em">${l.trim() ? '•&nbsp;&nbsp;' + esc(l) : '&nbsp;'}</div>`).join('') : esc(el.text || '');
-    if (el.type === 'image') return `<div class="sl-el image" data-id="${el.id}" style="${base}"><img src="${el.src}" alt=""></div>`;
+    if (el.type === 'image') return `<div class="sl-el image" data-id="${safeId(el.id)}" style="${base}"><img src="${safeSrc(el.src)}" alt=""></div>`;
     if (el.type === 'shape') {
       const r = el.shape === 'ellipse' ? 'border-radius:50%;' : el.shape === 'roundRect' ? 'border-radius:18px;' : '';
-      return `<div class="sl-el shape" data-id="${el.id}" style="${base}"><div class="shp" style="background:${el.fill || t.accent};${r}${font}${el.color ? '' : 'color:#fff;'}">${textBody()}</div></div>`;
+      return `<div class="sl-el shape" data-id="${safeId(el.id)}" style="${base}"><div class="shp" style="background:${safeColor(el.fill, t.accent)};${r}${font}${el.color ? '' : 'color:#fff;'}">${textBody()}</div></div>`;
     }
-    return `<div class="sl-el text" data-id="${el.id}" style="${base}${font}">${textBody()}</div>`;
+    return `<div class="sl-el text" data-id="${safeId(el.id)}" style="${base}${font}">${textBody()}</div>`;
   }
   function slideHtml(slide, theme, editingId, extra){
     const t = THEMES[theme] || THEMES.light;
-    return `<div class="slide" style="background:${slide.bg || t.bg};${extra || ''}">${slide.els.map(e => elHtml(e, theme, e.id === editingId)).join('')}</div>`;
+    return `<div class="slide" style="background:${safeColor(slide.bg, t.bg)};${extra || ''}">${slide.els.map(e => elHtml(e, theme, e.id === editingId)).join('')}</div>`;
   }
 
   /* ---------- PPTX export ---------- */

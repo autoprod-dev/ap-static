@@ -7,8 +7,13 @@
 
   function sanitize(html){
     const t = document.createElement('template'); t.innerHTML = html;
-    t.content.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(n => n.remove());
-    t.content.querySelectorAll('*').forEach(el => { for (const a of [...el.attributes]) { if (/^on/i.test(a.name) || (/^(href|src)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name); } });
+    t.content.querySelectorAll('script,style,iframe,object,embed,link,meta,base,noscript,frame,frameset,applet').forEach(n => n.remove());
+    const URL_ATTR = /^(href|src|xlink:href|action|formaction|poster|background|data)$/i;
+    t.content.querySelectorAll('*').forEach(el => { for (const a of [...el.attributes]) {
+      if (/^on/i.test(a.name) || /^srcdoc$/i.test(a.name)) { el.removeAttribute(a.name); continue; }
+      // Ignore spaces and control characters that browsers skip inside javascript: links.
+      if (URL_ATTR.test(a.name) && /^(javascript|vbscript|livescript|data:text\/html|data:application)/i.test(a.value.replace(/[\u0000-\u0020\u007f-\u00a0]+/g, ''))) el.removeAttribute(a.name);
+    } });
     return t.innerHTML;
   }
 
@@ -62,7 +67,8 @@
         <div class="doc-scroll"><div class="doc-page" contenteditable="true" spellcheck="true"></div></div>
         <div class="doc-stats"></div>`;
       const ed = host.querySelector('.doc-page'), stats = host.querySelector('.doc-stats'), tb = host.querySelector('.toolbar');
-      ed.innerHTML = (file.content && file.content.html) || '<p><br></p>';
+      // Stored content can come from a backup file or sync, so clean it the same way as pasted or imported HTML.
+      ed.innerHTML = sanitize((file.content && file.content.html) || '<p><br></p>');
       normalize(ed);
       try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch(e){}
       let savedRange = null;
