@@ -1,5 +1,5 @@
 /* WDS service worker — cache-first so the app works offline after the first visit, plus web push. */
-const VERSION = 'wds-v2.3.7';
+const VERSION = 'wds-v2.4.0';
 const PRECACHE = [
   './',
   './index.html',

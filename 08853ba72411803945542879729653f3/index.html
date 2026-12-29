@@ -1241,6 +1241,36 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
 .sum-st.warn{background:#fff4e0}
 .sum-h,.sum-i{border-top:1px solid var(--line);padding:8px 0}.sum-h small,.sum-i small{display:block}
 .sum-i.gone{color:#b42318}
+
+/* ---- v2.4.0: Bulletin board, What's new, Read-only clarity, Terms ---- */
+.ro-banner{background:#fff7ed;border:1.5px solid #f59e0b;color:#92400e;border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.hosp-ctx-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;margin:6px 0 10px;font-size:13px;background:#f0fdf4;border:1px solid #86efac;color:#166534}
+.hosp-ctx-bar.ro{background:#fff7ed;border-color:#fbbf24;color:#92400e}
+.hosp-ctx-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534}
+.hosp-ctx-bar.ro .hosp-ctx-badge{background:#fef3c7;color:#92400e}
+body.wds-ro main input:disabled,body.wds-ro main select:disabled,body.wds-ro main textarea:disabled{opacity:.55;cursor:not-allowed;background:#f3f4f6}
+.bb-card{border:1px solid #e5e7eb;border-radius:14px;padding:12px;margin-top:10px;background:#fff}
+.bb-card.urgent{border-color:#ef4444;background:#fef2f2}
+.bb-card.pinned{border-left:4px solid #6d28d9}
+.bb-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px;font-size:12px}
+.bb-cat{padding:2px 8px;border-radius:999px;font-weight:700;font-size:11px;background:#ede9fe;color:#5b21b6}
+.bb-urg{padding:2px 8px;border-radius:999px;font-weight:700;font-size:11px;background:#dc2626;color:#fff}
+.bb-scope{padding:2px 8px;border-radius:999px;font-size:11px;background:#f3f4f6;color:#374151}
+.bb-title{font-size:15px;font-weight:700;margin:2px 0 4px}
+.bb-body{font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin:4px 0 8px}
+.bb-meta{font-size:12px;color:#6b7280;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.bb-photo{max-width:100%;max-height:240px;border-radius:10px;margin:6px 0;display:block;object-fit:cover;cursor:pointer;border:1px solid #e5e7eb}
+.bb-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.bb-comments{margin-top:10px;padding-top:8px;border-top:1px solid #f3f4f6}
+.bb-cmt{font-size:13px;padding:6px 8px;border-radius:8px;background:#f9fafb;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.bb-cmt-form{display:flex;gap:6px;margin-top:6px}
+.bb-cmt-form input{flex:1;min-width:0;padding:8px 10px;border:1px solid #d1d5db;border-radius:10px;font-size:13px}
+.bb-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.bb-chip{white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid #d1d5db;background:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.bb-chip.on{background:#6d28d9;color:#fff;border-color:#6d28d9}
+.wn-note{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-top:10px;background:#fff}
+.wn-body{font-size:14px;line-height:1.5;white-space:pre-wrap;margin:6px 0 0}
+
 </style>
 </head>
 <body>
@@ -1276,7 +1306,7 @@ body.gated .appbar,body.gated nav.tabbar,body.gated main,body.gated #banners{dis
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.3.7";
+const VERSION = "2.4.0";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1489,7 +1519,7 @@ const APP_NAME = "WDS";
 const TEAM_STORE = "wds-team-v1";
 const TEAM_VAPID = "BGrZBp6dvCai2o5EzhQVitRGF3UrWxw4NywkP6GEs7K4-Cf4pRpq7juCGyjUJgcJ4RuVM7dYesdBundrW93DC30";
 const ROLE_LABEL = {admin:"Admin", supervisor:"Supervisor", member:"Team member"};
-function roleLabel(u){ return u && u.is_admin && u.role!=="admin" ? "Team member (admin account)" : ROLE_LABEL[u && u.role] || ""; }
+function roleLabel(u){ return ROLE_LABEL[u && u.role] || ""; }
 let T = loadTeam();
 let TC = {};            /* page data cache: key -> {data, at} */
 let teamBooted = false;
@@ -1731,7 +1761,7 @@ function showGate(mode){
         <p class="gate-err" id="g-err" role="alert">${esc(T.signedOutMsg||"")}</p>
         <button class="btn primary gate-btn" type="submit" id="g-go">Sign in</button>
       </form>
-      <p class="gate-foot">Forgot your password? Ask Ryan to reset it.<br>© 2026 Autoprod</p></div>`;
+      <p class="gate-foot">Forgot your password? Ask Ryan to reset it.<br><button type="button" class="linkbtn" data-tact="terms-open">Terms &amp; Privacy</button> · © 2026 Autoprod</p></div>`;
     g.querySelector("#gate-login").onsubmit = async (ev) => {
       ev.preventDefault();
       const un = g.querySelector("#g-user").value.trim().toLowerCase(), pw = g.querySelector("#g-pw").value;
@@ -2054,7 +2084,7 @@ function teamParse(parts){
   return {page:"team", sub:parts[1]||"menu", arg:parts.slice(2).map(decodeURIComponent).join("/")||null, wardId:null, day:null, week:null};
 }
 const TEAM_TITLES = {summary:"Daily summary", checkins:"Check-ins", issues:"Issue reports", contacts:"Contacts", guides:"Hospital guides", guide:"Hospital guide", menu:"Supervisor", hospitals:"Hospitals", hospital:"Hospital", roster:"Rosters", prices:"Fluids & Prices", sales:"Sales report",
-  leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock", office:"Low-stock alerts", ann:"Announcement", updates:"Fluid updates"};
+  leave:"Leave", chat:"Team chat", activity:"Activity log", ownact:"Staff activity", users:"Team members", notifications:"Notifications", account:"My account", announcements:"Announcements", alerts:"Low stock", office:"Low-stock alerts", ann:"Announcement", updates:"Fluid updates", bulletin:"Bulletin board", whatsnew:"What’s new"};
 function teamTitle(){
   if (route.page==="home") return APP_NAME;
   if (route.sub==="leave" && teamLead()) return "Leave requests";
@@ -2075,7 +2105,7 @@ function renderTeam(z){
   if (s==="ownact" && !teamOwner()) return '<div class="card"><h2>Not available</h2><p class="muted">This page isn\u2019t available on your login.</p><a class="btn primary" href="#home">Go Home</a></div>';
   if (leadOnly[s] && !teamLead()) return `<div class="card"><h2>Supervisor only</h2><p class="muted">This page is for Ryan and the admin.</p><a class="btn primary" href="#home">Go Home</a></div>`;
   const fns = {summary:tSummary, checkins:tCheckins, issues:tIssues, contacts:tContacts, guides:tGuides, guide:tGuide, home:tHome, menu:tMenu, hospitals:tHospitals, hospital:tHospital, roster:tRoster, prices:tPrices, sales:tSales, leave:tLeave,
-    chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements, office:tOffice, ann:tAnn, updates:tUpdates};
+    chat:tChat, activity:tActivity, ownact:tOwnAct, users:tUsers, notifications:tNotifications, account:tAccount, alerts:tAlerts, announcements:tAnnouncements, office:tOffice, ann:tAnn, updates:tUpdates, bulletin:tBulletin, whatsnew:tWhatsNew};
   const f = fns[s] || tHome;
   return `<div class="tpage tp-${esc(s)}">` + f(z) + `</div>` + (s==="chat" && route.arg ? "" : brandFoot());
 }
@@ -2131,7 +2161,7 @@ function tHome(z){
   teamRefreshPushState();
   const pushCard = pushCardHtml();
   return `<section class="whero"><p class="hero-k">${esc(greet)},</p><h2 class="hero-n">${esc(teamFirst(u.display_name))}</h2><p class="hero-s">${esc(roleLabel(u))}${mine.length && !teamLead() ? " · " + esc(mine.map(h => h.short).join(", ")) : ""}</p></section>`
-    + recallBanner(upd) + board + updatesCard(upd) + pushCard + checkinCardHtml() + ownActCard() + quick + sup + hospHtml + rosHtml;
+    + recallBanner(upd) + bulletinHomeCard() + board + updatesCard(upd) + pushCard + checkinCardHtml() + ownActCard() + quick + sup + hospHtml + rosHtml;
 }
 const UPD_CATS = {new_code:["New code","🆕"], discontinued:["Discontinued","⛔"], price_change:["Price change","💲"], recall:["Recall","⚠️"], general:["General","💧"]};
 function annCard(a){
@@ -2198,12 +2228,9 @@ function tUpdates(){
   return recallBanner(upd) + updatesCard(upd, true);
 }
 
-function adminEntryCard(){
-  const u = teamUser(); if (!u || !u.is_admin || u.role==="admin") return "";
-  return `<section class="card admin-entry"><div class="sec-h"><h2>🛡️ Admin area</h2></div><p class="muted">Full control of every hospital, for up to 60 minutes.</p><div class="btnrow"><button class="btn primary" data-tact="admin-on">Open Admin area</button></div></section>`;
-}
+function adminEntryCard(){ return ""; }
 function supGrid(){
-  const items = [["#team/hospitals","🏥","Hospitals"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
+  const items = [["#team/hospitals","🏥","Hospitals"],["#team/bulletin","📌","Bulletin board"],["#team/whatsnew","✨","What’s new"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
     ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"],["#team/updates","📰","Fluid updates"],["#team/contacts","📇","Contacts"],["#team/guides","🗺️","Hospital guides"],["#team/issues","⚠️","Issue reports"],["#team/summary","📋","Daily summary"],["#team/checkins","📍","Check-ins"]];
   return `<div class="sgrid">${items.map(i => `<a class="stile" href="${i[0]}"><span aria-hidden="true">${i[1]}</span>${esc(i[2])}</a>`).join("")}</div>`;
 }
@@ -2243,7 +2270,7 @@ function tHospitals(z){
   if (hosp===undefined) return skel(6) + terr("hosp");
   const counts = {done:0, going:0, behind:0, idle:0};
   hosp.forEach(h => counts[hospState(h, z)[0]]++);
-  const board = `<section class="card statboard"><h2>Today · ${esc(shortDate(z.iso))}</h2><div class="sb-row">
+  const board = `<section class="card statboard"><div class="sec-h"><h2>Today · ${esc(shortDate(z.iso))}</h2>${teamLead()?`<button class="btn sm primary" data-tact="hosp-new">+ Add hospital</button>`:""}</div><div class="sb-row">
     <div class="sb done"><b>${counts.done}</b>Done</div><div class="sb going"><b>${counts.going}</b>In progress</div><div class="sb behind"><b>${counts.behind}</b>Behind</div><div class="sb idle"><b>${counts.idle}</b>Not started</div></div>
     <p class="muted">Status updates when the phone at each hospital syncs. Behind means wards are still open after midday.</p></section>`;
   return board + hosp.map(h => {
@@ -2687,9 +2714,9 @@ function tUsersBase(){
   const d = tget("users", "fr_users");
   if (d===undefined) return `<section class="card">${skel(5)}</section>` + terr("users");
   const hn = (id) => ((T.hospitals||[]).find(h => h.id===id)||{}).short || id;
-  return `<section class="card"><div class="sec-h"><h2>Team (${d.filter(x => x.active).length})</h2>${teamAdmin()?`<button class="btn sm primary" data-tact="user-new">+ Add member</button>`:""}</div>
-    <p class="muted">New members choose their own password the first time they sign in.${teamLead() && !teamAdmin() ? " Adding people and changing roles stays with the admin." : ""}</p>
-    ${d.map(x => `<div class="urow${x.active?"":" off"}">${avatar(x.display_name)}<div class="grow"><b>${esc(x.display_name)}</b> <span class="pill">${esc(ROLE_LABEL[x.role]||x.role)}</span>${x.active?"":` <span class="pill">Off</span>`}
+  return `<section class="card"><div class="sec-h"><h2>Team (${d.filter(x => x.active).length})</h2>${teamLead()?`<button class="btn sm primary" data-tact="user-new">+ Add staff</button>`:""}</div>
+    <p class="muted">New staff choose their own password on first sign-in. Assign their hospital(s) so they can edit their site and view others read-only.</p>
+    ${d.map(x => `<div class="urow${x.active?"":" off"}">${avatar(x.display_name)}<div class="grow"><b>${esc(x.display_name)}</b> <span class="pill">${esc(ROLE_LABEL[x.role]||x.role)}</span>${x.active?"":` <span class="pill">Off</span>`}${x.active && !(x.hospitals||[]).length && x.role==="member"?` <span class="pill warn">No hospital</span>`:""}
       <small>@${esc(x.username)} · ${(x.hospitals||[]).length?esc(x.hospitals.map(hn).join(", ")):"no hospital"} · ${x.must_change?"hasn’t signed in yet":"last seen "+esc(ago(x.last_login))}</small></div>
       <div class="ubtns">${teamLead()?`<button class="btn sm" data-tact="user-hosp" data-id="${esc(x.id)}" aria-label="Change hospitals for ${esc(x.display_name)}">Hospitals</button>`:""}<button class="btn sm ghost" data-tact="user-edit" data-id="${esc(x.id)}" aria-label="Manage ${esc(x.display_name)}">Manage</button></div></div>`).join("")}</section>`;
 }
@@ -2708,7 +2735,7 @@ function tNotifications(){
 function tAccountBase(){
   const u = teamUser();
   return `<section class="card"><div class="row">${avatar(u.display_name)}<div class="grow"><h2>${esc(u.display_name)}</h2><div class="muted">@${esc(u.username)} · ${esc(roleLabel(u))}</div></div></div>
-    <div class="btnrow">${u.is_admin && u.role!=="admin" ? `<button class="btn primary" data-tact="admin-on">Open Admin area</button>` : ""}${u.role==="admin" ? `<button class="btn" data-tact="admin-off">Leave Admin area</button>` : ""}<button class="btn" data-tact="pw-change">Change password</button><a class="btn" href="#team/notifications">Notifications</a><button class="btn ghost danger" data-tact="signout">Sign out</button></div></section>`;
+    <div class="btnrow"><button class="btn" data-tact="pw-change">Change password</button><a class="btn" href="#team/notifications">Notifications</a><a class="btn" href="#team/whatsnew">What’s new</a><button class="btn" data-tact="terms-open">Terms &amp; Privacy</button><button class="btn ghost danger" data-tact="signout">Sign out</button></div></section>`;
 }
 function tOffice(){
   /* v2.2.8: who gets low-stock alerts besides each hospital's own team. Admin edits; supervisors see it. */
@@ -2980,21 +3007,31 @@ document.addEventListener("click", async (ev) => {
   }
   if (a==="leave-cancel"){ rpc("fr_leave_decide", {p_id:b.dataset.id, p_status:"cancelled"}).then(() => { tdrop("leave"); toast("Request cancelled"); render({keepScroll:true}); }).catch(e => toast(e.message)); return; }
   if (a==="user-new"){
-    if (!teamAdmin()) return toast("Only the admin can add team members");
+    if (!teamLead()) return toast("Only the supervisor or owner can add staff");
     const pw = tempPassword();
-    return sheet("Add team member", `<label class="gf"><span>Full name</span><input id="un-n" required placeholder="e.g. Prabin Subedi" autocomplete="off"></label>
+    const hosps = T.hospitals || [];
+    return sheet("Add staff member", `<label class="gf"><span>Full name</span><input id="un-n" required placeholder="e.g. Prabin Subedi" autocomplete="off"></label>
       <label class="gf"><span>Username</span><input id="un-u" required autocapitalize="none" spellcheck="false" placeholder="e.g. prabin" autocomplete="off"></label>
-      ${teamAdmin()?`<label class="gf"><span>Role</span><select id="un-r"><option value="member">Team member</option><option value="supervisor">Supervisor</option><option value="admin">Admin</option></select></label>`:""}
-      <label class="gf"><span>Hospital</span><select id="un-h"><option value="">Assign later</option>${(T.hospitals||[]).map(h => `<option value="${esc(h.id)}">${esc(h.short)}</option>`).join("")}</select></label>
-      <p class="muted">A temporary password is made for them. Leave saved under their name links automatically.</p>`, async (dlg) => {
+      ${teamAdmin()?`<label class="gf"><span>Role</span><select id="un-r"><option value="member">Stock controller</option><option value="supervisor">Supervisor</option></select></label>`:""}
+      <div class="gf"><span>Assigned hospital(s)</span><div class="picklist" style="max-height:180px;overflow:auto">${hosps.map(h => `<label class="chk hpick"><input type="checkbox" value="${esc(h.id)}"><span>${esc(h.short)} <small class="muted">${esc(h.name)}</small></span></label>`).join("")}</div></div>
+      <p class="muted">A temporary password is made for them. They will set their own on first sign-in.</p>`, async (dlg) => {
       const name = dlg.querySelector("#un-n").value.trim(), un = dlg.querySelector("#un-u").value.trim().toLowerCase();
       const role = teamAdmin() ? dlg.querySelector("#un-r").value : "member";
-      const u = await rpc("fr_user_save", {p:{display_name:name, username:un, role, temp_password:pw}});
-      const h = dlg.querySelector("#un-h").value;
-      if (h){ const cur = (((await needHosp()).find(x => x.id===h))||{people:[]}).people.map(p => p.id); await rpc("fr_assign", {p_hospital:h, p_users:cur.concat([u.id])}); }
+      const hids = [...dlg.querySelectorAll(".picklist input:checked")].map(i => i.value);
+      await rpc("fr_user_save", {p:{display_name:name, username:un, role, temp_password:pw, hospital_ids:hids}});
       tdrop("users", "hosp", "leave"); await teamRefreshMe().catch(()=>{});
       setTimeout(() => showTempPw(name, un, pw), 50);
     }, "Create login");
+  }
+  if (a==="hosp-new"){
+    if (!teamLead()) return toast("Only the supervisor or owner can add a hospital");
+    return sheet("Add hospital", `<label class="gf"><span>Full hospital name</span><input id="hn-n" required maxlength="60" placeholder="e.g. St George Hospital"></label>
+      <label class="gf"><span>Short name</span><input id="hn-s" required maxlength="24" placeholder="e.g. St George"></label>
+      <p class="muted">Starts ready to configure wards and fluids in Setup.</p>`, async (dlg) => {
+      const r = await rpc("fr_hospital_save", {p:{name:dlg.querySelector("#hn-n").value, short:dlg.querySelector("#hn-s").value}});
+      TC.hosp = {data:r, at:Date.now()}; tdrop("users", "act");
+      await teamRefreshMe().catch(()=>{}); toast("Hospital added"); render({keepScroll:true});
+    }, "Add hospital");
   }
   if (a==="user-edit"){
     let users; try{ users = await needUsers(); }catch(e){ return toast(e.message); }
@@ -6351,6 +6388,15 @@ function shareAfterPush(table, rows, res){
       if (meta.m==="lineAt" && sh.lineGone[c.k]) sh.lineGone[c.k] = c.at;
     }
   });
+  const lostArr = Array.isArray(res.lost) ? res.lost : [];
+  if (lostArr.length){
+    lostArr.forEach(x => { if (!x || !x.k) return; delete map[x.k]; if (shareRemoteAt[meta.r]) delete shareRemoteAt[meta.r][x.k]; });
+    if (typeof T!=="undefined" && T) T.pendingPullAt = null;
+    if (typeof teamPullFullDone!=="undefined") teamPullFullDone = false;
+    shareAgain = true;
+    if (typeof toast==="function") toast("Updated by someone else, reloaded the latest", 5000);
+    setTimeout(() => { if (typeof shareSync==="function") shareSync(true); }, 120);
+  }
   if (!refusedSet.size) return;
   res.refused.forEach(x => {
     if (!x || !x.k) return;
@@ -13884,6 +13930,290 @@ else {
   bootApp();
   if (teamOn()){ teamRefreshMe().then(() => { render(); shareKick(); }).catch(()=>{}); teamStartPolling(); }
 }
+/* ---- v2.4.0: Terms & Privacy, What's New, Bulletin Board, Read-only UX ---- */
+function openTermsModal(){
+  sheet("Terms & Privacy", '<div style="font-size:14px;line-height:1.55">' +
+    '<p>WDS is an internal ward fluid delivery and stock tracking tool for the stock controller team.</p>' +
+    '<ul style="padding-left:18px;margin:8px 0">' +
+    '<li><b>No patient details:</b> never enter patient names, URNs or medical information.</li>' +
+    '<li><b>Hospital separation:</b> you can enter and edit records only for your assigned hospital(s); other hospitals are view-only.</li>' +
+    '<li><b>System access:</b> A system administrator may access data for support and maintenance.</li>' +
+    '<li><b>Activity &amp; sync:</b> stock counts, deliveries, assignments and bulletin posts are logged to keep records accurate across the team.</li>' +
+    '</ul></div>', null);
+}
+
+/* ---- What's New ---- */
+let wnChecked = false;
+async function checkWhatsNewOnce(){
+  if (wnChecked || !teamReady()) return;
+  wnChecked = true;
+  try{
+    const d = await rpc("fr_whats_new");
+    TC.whatsnew = {data:d, at:Date.now()};
+    const u = d && d.unseen_latest;
+    if (!u || !u.version) return;
+    const lsKey = "wds-wn-seen-" + (teamUser()||{}).id + "-" + u.version;
+    if (localStorage.getItem(lsKey)) return;
+    const dlg = sheet("What\u2019s new in v" + u.version, '<div><p style="font-weight:700;margin:0 0 6px">' + esc(u.title) + '</p><div class="wn-body">' + esc(u.body) + '</div></div>', async () => {
+      try{ localStorage.setItem(lsKey, "1"); }catch(e){}
+      await rpc("fr_whats_new_seen", {p_version: u.version}).catch(()=>{});
+      tdrop("whatsnew");
+    }, "Got it");
+    dlg.addEventListener("close", () => {
+      try{ localStorage.setItem(lsKey, "1"); }catch(e){}
+      rpc("fr_whats_new_seen", {p_version: u.version}).catch(()=>{});
+    });
+  }catch(e){}
+}
+
+function tWhatsNew(){
+  const d = tget("whatsnew", "fr_whats_new");
+  if (d===undefined) return '<section class="card">' + skel(3) + '</section>' + terr("whatsnew");
+  const notes = d.notes || [];
+  const canEdit = !!d.can_edit;
+  const list = notes.length ? notes.map(n =>
+    '<div class="wn-note"><div class="sec-h"><b>v' + esc(n.version) + ' \u00b7 ' + esc(n.title) + '</b>' +
+    (canEdit ? '<button class="btn sm ghost" data-tact="wn-edit" data-ver="' + esc(n.version) + '">Edit</button>' : '') +
+    '</div><small class="muted">' + esc(ago(n.updated_at || n.published_at)) + '</small><div class="wn-body">' + esc(n.body) + '</div></div>'
+  ).join("") : '<p class="muted empty">No release notes yet.</p>';
+  return '<section class="card"><div class="sec-h"><h2>\u2728 What\u2019s new</h2>' +
+    (canEdit ? '<button class="btn sm primary" data-tact="wn-edit" data-ver="">+ Add note</button>' : '') +
+    '</div><p class="muted">Short updates shown once after each release. You can reread past notes anytime.</p>' + list + '</section>';
+}
+
+/* ---- Bulletin Board ---- */
+let bbFilterHosp = "";
+function bulletinHomeCard(){
+  const posts = tget("bb:", "fr_bulletin_list", {p_hospital_id: null, p_include_expired: false});
+  const count = Array.isArray(posts) ? posts.length : 0;
+  const listHtml = posts===undefined ? skel(2) : !posts.length ? '<p class="muted empty">No posts yet. Anyone can flag a stock issue, ward issue or note.</p>' :
+    posts.slice(0, 3).map(p =>
+      '<div class="bb-card' + (p.priority==="urgent"?" urgent":"") + (p.pinned?" pinned":"") + '" style="padding:10px;margin-top:8px">' +
+      '<div class="bb-top"><span class="bb-cat">' + esc(p.category) + '</span>' +
+      (p.priority==="urgent" ? '<span class="bb-urg">\uD83D\uDEA8 Urgent</span>' : '') +
+      (p.pinned ? '<span>\uD83D\uDCCC</span>' : '') +
+      '<span class="muted">' + esc(p.author_name) + ' \u00b7 ' + esc(ago(p.created_at)) + '</span></div>' +
+      '<div class="bb-title" style="font-size:14px">' + esc(p.title) + '</div>' +
+      (p.body ? '<div class="muted" style="font-size:13px">' + esc(String(p.body).slice(0, 120)) + (String(p.body).length>120?"\u2026":"") + '</div>' : '') +
+      '</div>'
+    ).join("");
+  return '<section class="card"><div class="sec-h"><h2>\uD83D\uDCCC Bulletin board ' + (count ? '<span class="pill">' + count + '</span>' : '') + '</h2>' +
+    '<div style="display:flex;gap:6px"><button class="btn sm primary" data-tact="bb-new">+ Post</button><a class="btn sm" href="#team/bulletin">Open \u203a</a></div></div>' + listHtml + '</section>';
+}
+
+function bbHospNames(ids){
+  if (!Array.isArray(ids) || !ids.length) return ["Everyone"];
+  return ids.map(id => ((T.hospitals||[]).find(h => h.id===id)||{}).short || id);
+}
+
+function tBulletin(){
+  const key = "bb:" + bbFilterHosp;
+  const posts = tget(key, "fr_bulletin_list", {p_hospital_id: bbFilterHosp || null, p_include_expired: false});
+  const hosps = T.hospitals || [];
+  const chips = '<div class="bb-chips"><button type="button" class="bb-chip' + (bbFilterHosp===""?" on":"") + '" data-tact="bb-filter" data-hosp="">All</button>' +
+    hosps.map(h => '<button type="button" class="bb-chip' + (bbFilterHosp===h.id?" on":"") + '" data-tact="bb-filter" data-hosp="' + esc(h.id) + '">' + esc(h.short) + '</button>').join("") + '</div>';
+  const body = posts===undefined ? skel(4) : !posts.length ? '<div class="empty-state"><div class="es-ico">\uD83D\uDCCC</div><h2>No posts here yet</h2><p class="muted">Tap + Post to share an announcement, stock issue, ward issue or roster note.</p></div>' :
+    posts.map(p => {
+      const scopes = bbHospNames(p.hospital_ids).map(s => '<span class="bb-scope">' + esc(s) + '</span>').join("");
+      const cmts = (p.comments||[]).map(c =>
+        '<div class="bb-cmt"><div><b>' + esc(c.author_name) + '</b> <small class="muted">' + esc(ago(c.created_at)) + '</small><div>' + esc(c.body) + '</div></div>' +
+        (c.can_delete ? '<button type="button" class="linkbtn danger" data-tact="bb-cmt-del" data-post="' + esc(p.id) + '" data-id="' + esc(c.id) + '" aria-label="Remove comment">\u2715</button>' : '') +
+        '</div>'
+      ).join("");
+      return '<article class="bb-card' + (p.priority==="urgent"?" urgent":"") + (p.pinned?" pinned":"") + '" data-bb-id="' + esc(p.id) + '">' +
+        '<div class="bb-top"><span class="bb-cat">' + esc(p.category) + '</span>' +
+        (p.priority==="urgent" ? '<span class="bb-urg">\uD83D\uDEA8 Urgent</span>' : '') +
+        (p.pinned ? '<span class="pill">\uD83D\uDCCC Pinned</span>' : '') +
+        scopes +
+        (p.expires_at ? '<span class="muted">Expires ' + esc(p.expires_at) + '</span>' : '') +
+        '</div>' +
+        '<div class="bb-title">' + esc(p.title) + '</div>' +
+        (p.body ? '<div class="bb-body">' + esc(p.body) + '</div>' : '') +
+        (p.has_photo ? '<img class="bb-photo" data-bb-photo="' + esc(p.id) + '" alt="Attached photo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">' : '') +
+        '<div class="bb-meta"><span>By <b>' + esc(p.author_name) + '</b></span><span>' + esc(ago(p.created_at)) + '</span></div>' +
+        '<div class="bb-actions">' +
+        '<button type="button" class="btn sm' + (p.seen_by_me?" primary":"") + '" data-tact="bb-seen" data-id="' + esc(p.id) + '">' + (p.seen_by_me?"\u2713 Seen":"Mark seen") + ' (' + (Number(p.seen_count)||0) + ')</button>' +
+        (p.can_edit ? '<button type="button" class="btn sm" data-tact="bb-edit" data-id="' + esc(p.id) + '">Edit</button>' : '') +
+        (p.can_pin ? '<button type="button" class="btn sm" data-tact="bb-pin" data-id="' + esc(p.id) + '" data-pin="' + (p.pinned?"0":"1") + '">' + (p.pinned?"Unpin":"Pin") + '</button>' : '') +
+        (p.can_delete ? '<button type="button" class="btn sm ghost danger" data-tact="bb-del" data-id="' + esc(p.id) + '">Delete</button>' : '') +
+        '</div>' +
+        '<div class="bb-comments">' + cmts +
+        '<form class="bb-cmt-form" data-bb-cmt="' + esc(p.id) + '"><input type="text" maxlength="1000" placeholder="Add a comment\u2026" required><button type="submit" class="btn sm">Send</button></form>' +
+        '</div></article>';
+    }).join("");
+  setTimeout(loadBulletinPhotos, 40);
+  return '<section class="card"><div class="sec-h"><h2>\uD83D\uDCCC Bulletin board</h2><button class="btn sm primary" data-tact="bb-new">+ Post</button></div>' + chips + body + '</section>';
+}
+
+async function loadBulletinPhotos(){
+  const imgs = document.querySelectorAll("img[data-bb-photo]:not([data-loaded])");
+  for (const img of imgs){
+    img.dataset.loaded = "1";
+    const id = img.dataset.bbPhoto;
+    try{
+      const url = await photoView("bulletin", id);
+      img.src = url;
+      img.onclick = () => window.open(url, "_blank", "noopener");
+    }catch(e){ img.style.display = "none"; }
+  }
+}
+
+function openBulletinSheet(existing){
+  const hosps = T.hospitals || [];
+  const sel = new Set((existing && existing.hospital_ids) || []);
+  const cats = ["Announcement","Stock issue","Ward issue","Roster","General"];
+  const html = '<label class="gf"><span>Category</span><select id="bb-cat">' + cats.map(c => '<option value="' + esc(c) + '"' + (existing && existing.category===c ? " selected" : "") + '>' + esc(c) + '</option>').join("") + '</select></label>' +
+    '<label class="gf"><span>Priority</span><select id="bb-pri"><option value="normal"' + (!existing || existing.priority==="normal" ? " selected" : "") + '>Normal</option><option value="urgent"' + (existing && existing.priority==="urgent" ? " selected" : "") + '>Urgent (pins &amp; notifies team)</option></select></label>' +
+    '<label class="gf"><span>Title</span><input id="bb-title" required maxlength="140" value="' + esc((existing && existing.title) || "") + '" placeholder="Short, clear headline"></label>' +
+    '<label class="gf"><span>Details</span><textarea id="bb-body" rows="4" maxlength="4000" placeholder="Add details\u2026">' + esc((existing && existing.body) || "") + '</textarea></label>' +
+    '<div class="gf"><span>For which hospital(s)? (leave all unticked for Everyone)</span><div class="picklist" style="max-height:140px;overflow:auto">' +
+    hosps.map(h => '<label class="chk hpick"><input type="checkbox" value="' + esc(h.id) + '"' + (sel.has(h.id) ? " checked" : "") + '><span>' + esc(h.short) + '</span></label>').join("") + '</div></div>' +
+    '<label class="gf"><span>Expiry date (optional)</span><input type="date" id="bb-exp" value="' + esc((existing && existing.expires_at) || "") + '"></label>' +
+    '<label class="gf"><span>Photo (optional, images only)</span><input type="file" id="bb-file" accept="image/*"></label>';
+  sheet(existing ? "Edit bulletin post" : "New bulletin post", html, async (dlg) => {
+    const fileInput = dlg.querySelector("#bb-file");
+    let photoPath = existing ? (existing.photo_path || null) : null;
+    if (fileInput && fileInput.files && fileInput.files[0]){
+      const f = fileInput.files[0];
+      if (!/^image\//.test(f.type||"")) throw new Error("Only image files are allowed");
+      const shrunk = await p6Shrink(f);
+      const refId = (crypto.randomUUID ? crypto.randomUUID() : ("bb-" + Date.now() + "-" + Math.random().toString(36).slice(2,10)));
+      photoPath = await photoUpload("bulletin", refId, shrunk.blob);
+    }
+    const hids = [...dlg.querySelectorAll(".picklist input:checked")].map(i => i.value);
+    const p = {
+      category: dlg.querySelector("#bb-cat").value,
+      priority: dlg.querySelector("#bb-pri").value,
+      title: dlg.querySelector("#bb-title").value.trim(),
+      body: dlg.querySelector("#bb-body").value.trim(),
+      hospital_ids: hids,
+      expires_at: dlg.querySelector("#bb-exp").value || null,
+      photo_path: photoPath
+    };
+    if (existing) p.id = existing.id;
+    await rpc("fr_bulletin_save", {p});
+    Object.keys(TC).filter(k => k.startsWith("bb:")).forEach(k => delete TC[k]);
+    toast(existing ? "Post updated" : "Posted to Bulletin board");
+    render({keepScroll:true});
+  }, existing ? "Save changes" : "Post");
+}
+
+/* ---- Read-only visual enforcement & active hospital indicator ---- */
+function applyReadOnlyUI(){
+  const ro = !!(typeof siteRO==="function" && siteRO());
+  const isWorkPage = typeof route!=="undefined" && route && ["round","round-ward","trolleys","stock","order","history","setup"].includes(route.page);
+  document.body.classList.toggle("wds-ro", ro && isWorkPage);
+  const main = document.querySelector("main") || document.getElementById("app");
+  if (main && isWorkPage){
+    let bar = document.getElementById("wds-hosp-ctx");
+    if (!bar){ bar = document.createElement("div"); bar.id = "wds-hosp-ctx"; main.prepend(bar); }
+    const sid = typeof currentSiteId==="function" ? currentSiteId() : "";
+    const curH = (typeof T!=="undefined" && T.hospitals || []).find(h => (h.sites||[]).includes(sid));
+    const cur = (curH && curH.name) || (typeof siteById==="function" && (siteById(sid)||{}).name) || sid;
+    if (cur){
+      bar.className = "hosp-ctx-bar" + (ro ? " ro" : "");
+      bar.innerHTML = '<span><b>\uD83C\uDFE5 ' + esc(cur) + '</b></span><span class="hosp-ctx-badge">' + (ro ? "\uD83D\uDC41 View only" : "\u2713 Assigned \u00b7 Editable") + '</span>';
+    }
+    if (ro){
+      main.querySelectorAll("input:not([type=search]):not(.ro-ok), select:not(.ro-ok), textarea:not(.ro-ok)").forEach(el => {
+        if (!el.closest("#gate") && !el.closest("dialog")) el.disabled = true;
+      });
+    }
+  } else {
+    const bar = document.getElementById("wds-hosp-ctx");
+    if (bar) bar.remove();
+  }
+}
+
+document.addEventListener("click", async (ev) => {
+  const b = ev.target && ev.target.closest && ev.target.closest("[data-tact]");
+  if (!b) return;
+  const a = b.dataset.tact;
+  if (a==="terms-open"){ ev.preventDefault(); openTermsModal(); return; }
+  if (a==="bb-filter"){ bbFilterHosp = b.dataset.hosp || ""; render({keepScroll:false}); return; }
+  if (a==="bb-new"){ openBulletinSheet(null); return; }
+  if (a==="bb-edit"){
+    const key = "bb:" + bbFilterHosp;
+    const list = (TC[key] && TC[key].data) || (TC["bb:"] && TC["bb:"].data) || [];
+    const post = list.find(x => x.id === b.dataset.id);
+    if (post) openBulletinSheet(post);
+    return;
+  }
+  if (a==="bb-seen"){
+    try{
+      const r = await rpc("fr_bulletin_seen", {p_post_id: b.dataset.id});
+      Object.keys(TC).filter(k => k.startsWith("bb:")).forEach(k => delete TC[k]);
+      b.classList.add("primary"); b.textContent = "\u2713 Seen (" + (r.seen_count||1) + ")";
+    }catch(e){ toast(e.message); }
+    return;
+  }
+  if (a==="bb-pin"){
+    try{
+      await rpc("fr_bulletin_save", {p:{id:b.dataset.id, pinned:b.dataset.pin==="1"}});
+      Object.keys(TC).filter(k => k.startsWith("bb:")).forEach(k => delete TC[k]);
+      render({keepScroll:true});
+    }catch(e){ toast(e.message); }
+    return;
+  }
+  if (a==="bb-del"){
+    if (!confirm("Delete this bulletin post?")) return;
+    try{
+      await rpc("fr_bulletin_save", {p:{id:b.dataset.id, delete:true}});
+      Object.keys(TC).filter(k => k.startsWith("bb:")).forEach(k => delete TC[k]);
+      toast("Post deleted"); render({keepScroll:true});
+    }catch(e){ toast(e.message); }
+    return;
+  }
+  if (a==="bb-cmt-del"){
+    try{
+      await rpc("fr_bulletin_comment", {p_post_id:b.dataset.post, p_delete_id:b.dataset.id});
+      Object.keys(TC).filter(k => k.startsWith("bb:")).forEach(k => delete TC[k]);
+      render({keepScroll:true});
+    }catch(e){ toast(e.message); }
+    return;
+  }
+  if (a==="wn-edit"){
+    const ver = b.dataset.ver || "";
+    const cur = ((TC.whatsnew && TC.whatsnew.data && TC.whatsnew.data.notes) || []).find(n => n.version === ver);
+    const html = '<label class="gf"><span>Version</span><input id="wn-v" required maxlength="24" value="' + esc(cur?cur.version:VERSION) + '"' + (cur?" readonly":"") + '></label>' +
+      '<label class="gf"><span>Title</span><input id="wn-t" required maxlength="120" value="' + esc(cur?cur.title:"") + '" placeholder="e.g. Team rollout update"></label>' +
+      '<label class="gf"><span>Notes (plain text)</span><textarea id="wn-b" rows="6" maxlength="4000" required>' + esc(cur?cur.body:"") + '</textarea></label>';
+    sheet(cur ? "Edit release note" : "Add release note", html, async (dlg) => {
+      const r = await rpc("fr_whats_new_save", {p:{version:dlg.querySelector("#wn-v").value, title:dlg.querySelector("#wn-t").value, body:dlg.querySelector("#wn-b").value}});
+      TC.whatsnew = {data:r, at:Date.now()}; toast("Release note saved"); render({keepScroll:true});
+    }, "Save note");
+    return;
+  }
+});
+
+document.addEventListener("submit", async (ev) => {
+  const f = ev.target && ev.target.closest && ev.target.closest("form[data-bb-cmt]");
+  if (!f) return;
+  ev.preventDefault();
+  const inp = f.querySelector("input");
+  const body = (inp && inp.value || "").trim();
+  if (!body) return;
+  const postId = f.dataset.bbCmt;
+  const btn = f.querySelector("button[type=submit]");
+  if (btn) btn.disabled = true;
+  try{
+    await rpc("fr_bulletin_comment", {p_post_id: postId, p_body: body});
+    if (inp) inp.value = "";
+    Object.keys(TC).filter(k => k.startsWith("bb:")).forEach(k => delete TC[k]);
+    render({keepScroll:true});
+  }catch(e){ toast(e.message); if (btn) btn.disabled = false; }
+});
+
+if (typeof render === "function"){
+  const origRenderV240 = render;
+  render = function(){
+    const r = origRenderV240.apply(this, arguments);
+    try{ applyReadOnlyUI(); }catch(e){}
+    try{ if (teamReady()) checkWhatsNewOnce(); }catch(e){}
+    return r;
+  };
+}
+setTimeout(() => { try{ if (teamReady()) checkWhatsNewOnce(); }catch(e){} }, 1200);
 })();
 </script>
 </body>
