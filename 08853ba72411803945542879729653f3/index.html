@@ -1330,7 +1330,7 @@ body.wds-ro main input:disabled,body.wds-ro main select:disabled,body.wds-ro mai
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.4.4";
+const VERSION = "2.4.5";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -2596,19 +2596,25 @@ async function chatLoad(ch){
     const had = m.items.length;
     if (r.length) m.items = m.items.concat(r.filter(x => !m.items.some(y => y.id===x.id)));
     const first = !m.loaded; m.loaded = true;
+    if (first) chatForceBottom = true;
     if ((first || m.items.length!==had) && route.page==="team" && route.sub==="chat" && route.arg===ch){ chatPaint(); }
     if (r.length) tdrop("chans");
   }catch(e){ m.loaded = true; }
 }
+let chatForceBottom = false;
 function chatPaint(){
   const box = document.getElementById("msgs");
   const ta = document.getElementById("chat-in");
   const draft = ta ? ta.value : "";
   const focused = document.activeElement===ta;
   if (ta && route.arg) chatDraft[route.arg] = draft;
+  const y0 = window.scrollY || document.documentElement.scrollTop || 0;
+  const doc = document.documentElement;
+  const follow = chatForceBottom || (window.innerHeight + y0 >= doc.scrollHeight - 120);
+  chatForceBottom = false;
   render({keepScroll:true});
-  const nb = document.getElementById("msgs");
-  if (nb) window.scrollTo(0, document.body.scrollHeight);
+  if (follow) window.scrollTo(0, document.body.scrollHeight);
+  else window.scrollTo(0, y0);
   const nt = document.getElementById("chat-in");
   if (nt && focused){ nt.focus(); nt.setSelectionRange(nt.value.length, nt.value.length); }
 }
@@ -3105,7 +3111,7 @@ document.addEventListener("submit", async (ev) => {
       chatDraft[ch] = ""; ta.value = "";
       const box = chatMsgs[ch] || (chatMsgs[ch] = {items:[], loaded:true});
       if (!box.items.some(x => x.id===m.id)) box.items.push(m);
-      chatPaint(); const nt = document.getElementById("chat-in"); if (nt) nt.focus();
+      chatForceBottom = true; chatPaint(); const nt = document.getElementById("chat-in"); if (nt) nt.focus();
       if (navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
     }
     if (kind==="handover"){
@@ -13899,7 +13905,13 @@ if (historyImportSpec()){
   } else {
     location.hash = teamOn() ? "#home" : "#round";
   }
-} else render();
+} else {
+  try{
+    const rs = sessionStorage.getItem("wds-restore-scroll");
+    if (rs != null){ sessionStorage.removeItem("wds-restore-scroll"); resumeScroll = Number(rs) || 0; setTimeout(() => { resumeScroll = null; }, 800); }
+  }catch(e){}
+  render();
+}
 }
   if (!teamOn() && !staffName() && !viewOnlyMode()) setTimeout(() => askStaffName(false), 0);
   shareStart();
@@ -14020,15 +14032,11 @@ if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
   (() => {
     let hadController = !!navigator.serviceWorker.controller;
     let pending = false;
-    const busy = () => {
-      const ae = document.activeElement;
-      const typing = ae && (ae.tagName==="INPUT" || ae.tagName==="TEXTAREA" || ae.tagName==="SELECT");
-      return typing || Date.now() - lastUserAct < 4000 || document.querySelector("dialog[open]");
-    };
     const apply = () => {
       if (!pending) return;
-      if (document.visibilityState === "hidden" || !busy()){
+      if (document.visibilityState === "hidden"){
         pending = false;
+        try{ sessionStorage.setItem("wds-restore-scroll", String(window.scrollY || document.documentElement.scrollTop || 0)); }catch(e){}
         try{ wdsReloadNow(); }catch(e){ location.reload(); }
         return;
       }
