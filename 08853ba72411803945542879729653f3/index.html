@@ -1273,6 +1273,25 @@ body.wds-ro main input:disabled,body.wds-ro main select:disabled,body.wds-ro mai
 .wn-note{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-top:10px;background:#fff}
 .wn-body{font-size:14px;line-height:1.5;white-space:pre-wrap;margin:6px 0 0}
 
+
+/* v2.4.3: Settings screen on the More tab */
+.settings{display:flex;flex-direction:column;gap:14px}
+.set-profile{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#1a3fae,#2457d6);color:#fff}
+.set-profile b{display:block;font-size:1.05rem}
+.set-profile small{display:block;opacity:.9;font-size:.84rem}
+.set-h{margin:0 4px 6px;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.set-list{background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.set-list .set-row:first-child{border-top:0}
+.set-row:active{background:var(--p-s, #eef3ff)}
+.set-ico{flex:0 0 32px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:var(--p-s,#eef3ff);font-size:1.05rem}
+.set-txt{flex:1 1 auto;min-width:0}
+.set-txt b{display:block;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.set-txt small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3}
+.set-val{flex:0 0 auto;color:var(--muted);font-size:.88rem;white-space:nowrap}
+.set-chev{flex:0 0 auto;color:var(--muted);font-size:1.35rem;line-height:1}
+.set-row.danger b{color:var(--red)}
+.set-row.danger .set-ico{background:#fdecec}
 </style>
 </head>
 <body>
@@ -1308,7 +1327,7 @@ body.wds-ro main input:disabled,body.wds-ro main select:disabled,body.wds-ro mai
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.4.2";
+const VERSION = "2.4.3";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1521,7 +1540,7 @@ const APP_NAME = "WDS";
 const TEAM_STORE = "wds-team-v1";
 const TEAM_VAPID = "BGrZBp6dvCai2o5EzhQVitRGF3UrWxw4NywkP6GEs7K4-Cf4pRpq7juCGyjUJgcJ4RuVM7dYesdBundrW93DC30";
 const ROLE_LABEL = {admin:"Admin", supervisor:"Supervisor", member:"Team member"};
-function roleLabel(u){ return ROLE_LABEL[u && u.role] || ""; }
+function roleLabel(u){ return u && u.is_admin && u.role!=="admin" ? "Team member (admin account)" : ROLE_LABEL[u && u.role] || ""; }
 let T = loadTeam();
 let TC = {};            /* page data cache: key -> {data, at} */
 let teamBooted = false;
@@ -2230,7 +2249,10 @@ function tUpdates(){
   return recallBanner(upd) + updatesCard(upd, true);
 }
 
-function adminEntryCard(){ return ""; }
+function adminEntryCard(){
+  const u = teamUser(); if (!u || !u.is_admin || u.role==="admin") return "";
+  return `<section class="card admin-entry"><div class="sec-h"><h2>🛡️ Admin area</h2></div><p class="muted">Full control of every hospital, for up to 60 minutes.</p><div class="btnrow"><button class="btn primary" data-tact="admin-on">Open Admin area</button></div></section>`;
+}
 function supGrid(){
   const items = [["#team/hospitals","🏥","Hospitals"],["#team/bulletin","📌","Bulletin board"],["#team/whatsnew","✨","What’s new"],["#team/roster","🗓️","Rosters"],["#team/prices","💧","Fluids & Prices"],["#team/sales","📈","Sales report"],
     ["#team/leave","🌴","Leave requests"],["#team/chat","💬","Team chat"],["#team/activity","🧾","Activity log"],["#team/users","👥","Team members"],["#team/office","📦","Low-stock alerts"],["#team/updates","📰","Fluid updates"],["#team/contacts","📇","Contacts"],["#team/guides","🗺️","Hospital guides"],["#team/issues","⚠️","Issue reports"],["#team/summary","📋","Daily summary"],["#team/checkins","📍","Check-ins"]];
@@ -2737,7 +2759,7 @@ function tNotifications(){
 function tAccountBase(){
   const u = teamUser();
   return `<section class="card"><div class="row">${avatar(u.display_name)}<div class="grow"><h2>${esc(u.display_name)}</h2><div class="muted">@${esc(u.username)} · ${esc(roleLabel(u))}</div></div></div>
-    <div class="btnrow"><button class="btn" data-tact="pw-change">Change password</button><a class="btn" href="#team/notifications">Notifications</a><a class="btn" href="#team/whatsnew">What’s new</a><button class="btn" data-tact="terms-open">Terms &amp; Privacy</button><button class="btn ghost danger" data-tact="signout">Sign out</button></div>
+    <div class="btnrow">${u.is_admin && u.role!=="admin" ? `<button class="btn primary" data-tact="admin-on">Open Admin area</button>` : ""}${u.role==="admin" ? `<button class="btn" data-tact="admin-off">Leave Admin area</button>` : ""}<button class="btn" data-tact="pw-change">Change password</button><a class="btn" href="#team/notifications">Notifications</a><a class="btn" href="#team/whatsnew">What’s new</a><button class="btn" data-tact="terms-open">Terms &amp; Privacy</button><button class="btn ghost danger" data-tact="signout">Sign out</button></div>
     <p class="muted" id="acct-version" style="margin:10px 0 0">WDS version ${esc(VERSION)}</p></section>`;
 }
 function tOffice(){
@@ -12031,20 +12053,67 @@ function orderMessage(d){
 
 function renderMore(z){
   const pop = popularity();
-  return `
-    ${teamOn() && teamReady() ? `<div class="card"><h2>Team</h2><div class="btnrow" style="margin-top:0"><a class="btn" href="#team/chat">Team chat</a><a class="btn" href="#team/roster">${teamLead()?"Rosters":"My roster"}</a><a class="btn" href="#team/leave">Leave</a><a class="btn" href="#team/contacts">Contacts</a><a class="btn" href="#team/issues">${teamLead()?"Issue reports":"Report an issue"}</a><a class="btn" href="#team/guides">Hospital guides</a><a class="btn" href="#team/prices">Fluids & Prices</a>${teamLead()?`<a class="btn" href="#team/sales">Sales report</a><a class="btn" href="#team/menu">Supervisor</a>`:""}<a class="btn" href="#team/account">My account</a></div></div>` : ""}
-    <div class="btnrow" style="margin-top:0">
-      <a class="btn primary" href="#report" style="text-decoration:none;display:inline-flex;align-items:center">Weekly delivery report</a>
-      <a class="btn" href="#history" style="text-decoration:none;display:inline-flex;align-items:center">History</a>
-      <a class="btn" href="#history" style="text-decoration:none;display:inline-flex;align-items:center" data-scroll="weekly-copy">Weekly copy</a>
-      <a class="btn" href="#closeouts" style="text-decoration:none;display:inline-flex;align-items:center">Close-out history</a>
-      <a class="btn" href="#spotcheck" style="text-decoration:none;display:inline-flex;align-items:center">Spot-check</a>
-      <a class="btn" href="#prices" style="text-decoration:none;display:inline-flex;align-items:center">Price lookup</a>
-      <a class="btn" href="#setup" style="text-decoration:none;display:inline-flex;align-items:center">Setup</a>
-    </div>
-    ${route.page==="more" ? `<p class="muted" style="margin:12px 0 0">Open Setup to edit wards, codes and the backup.</p>` : ""}
-    ${route.page==="history" ? renderHistory(z, pop) : ""}
-  `;
+  if (route.page==="history") return renderHistory(z, pop);
+  /* v2.4.3: More is one organised Settings screen. Every item that used to be a scattered button here, on the
+     Supervisor grid or on My account is a row in a labelled group. Rows follow the person's role. */
+  const on = teamOn() && teamReady();
+  const u = on ? teamUser() : null;
+  const lead = on && teamLead();
+  const adminAcct = !!(u && u.is_admin);
+  const adminOn = !!(u && u.role==="admin");
+  const row = (icon, label, o) => {
+    o = o || {};
+    const inner = `<span class="set-ico" aria-hidden="true">${icon}</span><span class="set-txt"><b>${esc(label)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:""}</span>${o.value?`<span class="set-val">${esc(o.value)}</span>`:""}${o.nochev?"":`<span class="set-chev" aria-hidden="true">›</span>`}`;
+    if (o.href) return `<a class="set-row" href="${o.href}"${o.attrs||""}>${inner}</a>`;
+    return `<button type="button" class="set-row${o.danger?" danger":""}" ${o.attrs||""}>${inner}</button>`;
+  };
+  const group = (title, rows) => { rows = rows.filter(Boolean); return rows.length ? `<section class="set-group"><h2 class="set-h">${esc(title)}</h2><div class="set-list">${rows.join("")}</div></section>` : ""; };
+  const head = u ? `<section class="set-profile">${avatar(u.display_name)}<div class="grow"><b>${esc(u.display_name)}</b><small>@${esc(u.username)} · ${esc(roleLabel(u))}</small></div></section>` : "";
+  const account = group("Account", [
+    on ? row("👤", "My account", {href:"#team/account", sub:"Profile and check-in location"}) : "",
+    on ? row("🔑", "Change password", {attrs:'data-tact="pw-change"'}) : "",
+    on ? row("🔔", "Notifications", {href:"#team/notifications"}) : "",
+  ]);
+  const team = !on ? "" : group("Team", [
+    row("💬", "Team chat", {href:"#team/chat"}),
+    row("🗓️", lead ? "Rosters" : "My roster", {href:"#team/roster"}),
+    row("🌴", lead ? "Leave requests" : "Leave", {href:"#team/leave"}),
+    row("📌", "Bulletin board", {href:"#team/bulletin"}),
+    row("📣", "Announcements", {href:"#team/announcements"}),
+    row("📇", "Contacts", {href:"#team/contacts"}),
+    lead ? row("👥", "Team members", {href:"#team/users"}) : "",
+    lead ? row("🧾", "Activity log", {href:"#team/activity"}) : "",
+    teamOwner() ? row("👁️", "Staff activity", {href:"#team/ownact"}) : "",
+  ]);
+  const stock = group("Hospitals and stock", [
+    on ? row("🏥", "Hospitals", {href:"#team/hospitals"}) : "",
+    on ? row("⚠️", lead ? "Issue reports" : "Report an issue", {href:"#team/issues"}) : "",
+    on ? row("🗺️", "Hospital guides", {href:"#team/guides"}) : "",
+    on ? row("💧", "Fluids & Prices", {href:"#team/prices"}) : "",
+    row("💲", "Price lookup", {href:"#prices"}),
+    on && lead ? row("📦", "Low-stock alerts", {href:"#team/office"}) : "",
+    on ? row("📰", "Fluid updates", {href:"#team/updates"}) : "",
+    on && lead ? row("📈", "Sales report", {href:"#team/sales"}) : "",
+    on && lead ? row("📋", "Daily summary", {href:"#team/summary"}) : "",
+    on && lead ? row("📍", "Check-ins", {href:"#team/checkins"}) : "",
+    row("📊", "Weekly delivery report", {href:"#report"}),
+    row("🕘", "History", {href:"#history"}),
+    row("📋", "Weekly copy", {href:"#history", attrs:'data-scroll="weekly-copy"'}),
+    row("✅", "Close-out history", {href:"#closeouts"}),
+    row("🔎", "Spot-check", {href:"#spotcheck"}),
+    row("⚙️", "Setup", {href:"#setup", sub:"Wards, fluids, tap feedback and backup"}),
+  ]);
+  const admin = adminAcct ? group("Admin", [
+    adminOn ? row("🛡️", "Leave Admin area", {attrs:'data-tact="admin-off"', sub:"Back to staff view"})
+            : row("🛡️", "Open Admin area", {attrs:'data-tact="admin-on"', sub:"Full control of every hospital, up to 60 minutes"}),
+  ]) : "";
+  const app = group("App", [
+    on ? row("✨", "What’s new", {href:"#team/whatsnew"}) : "",
+    on ? row("📄", "Terms & Privacy", {attrs:'data-tact="terms-open"'}) : "",
+    row("ℹ️", "Version", {value:"WDS v" + VERSION, nochev:true}),
+  ]);
+  const signout = on ? `<section class="set-group"><div class="set-list">${row("🚪", "Sign out", {attrs:'data-tact="signout"', danger:true, nochev:true})}</div></section>` : "";
+  return `<div class="settings">${head}${account}${team}${stock}${admin}${app}${signout}</div>` + brandFoot();
 }
 
 function renderHistory(z, pop){
