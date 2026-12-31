@@ -1,0 +1,734 @@
+1
+00:00:00,000 --> 00:00:02,878
+Welcome to Fluid Run
+by Autoprod, the team
+
+2
+00:00:02,878 --> 00:00:05,482
+app for ward fluid
+delivery and stock.
+
+3
+00:00:05,482 --> 00:00:08,497
+This short tour walks
+through version 2.4.1:
+
+4
+00:00:08,497 --> 00:00:11,169
+what the program can
+do, how each stock
+
+5
+00:00:11,169 --> 00:00:13,978
+controller uses it day
+to day, and how it
+
+6
+00:00:13,978 --> 00:00:16,788
+keeps the whole team
+connected across the
+
+7
+00:00:16,788 --> 00:00:17,473
+hospitals.
+
+8
+00:00:17,856 --> 00:00:20,591
+Start by opening the
+link on your phone and
+
+9
+00:00:20,591 --> 00:00:22,943
+signing in with your
+own username and
+
+10
+00:00:22,943 --> 00:00:23,516
+password.
+
+11
+00:00:23,516 --> 00:00:26,314
+Everyone has their own
+login, so it's always
+
+12
+00:00:26,314 --> 00:00:27,840
+clear who recorded
+what.
+
+13
+00:00:27,840 --> 00:00:30,511
+If you ever forget
+your password, just
+ask
+
+14
+00:00:30,511 --> 00:00:32,292
+your supervisor to
+reset it.
+
+15
+00:00:32,292 --> 00:00:34,835
+Your Home screen
+greets you with
+today's
+
+16
+00:00:34,835 --> 00:00:37,634
+jobs, your hospital,
+and quick tiles for
+the
+
+17
+00:00:37,634 --> 00:00:40,050
+round, team chat,
+leave, low stock and
+
+18
+00:00:40,050 --> 00:00:41,258
+reporting an issue.
+
+19
+00:00:41,424 --> 00:00:44,223
+Across the top you'll
+see the hospital tabs.
+
+20
+00:00:44,223 --> 00:00:46,513
+Your assigned
+hospital, the one your
+
+21
+00:00:46,513 --> 00:00:49,185
+supervisor set for
+you, is marked in
+green
+
+22
+00:00:49,185 --> 00:00:50,775
+as Assigned and
+Editable.
+
+23
+00:00:50,775 --> 00:00:53,447
+That's where you
+record rounds, counts
+and
+
+24
+00:00:53,447 --> 00:00:53,892
+orders.
+
+25
+00:00:53,892 --> 00:00:56,564
+Every other hospital
+is marked in amber as
+
+26
+00:00:56,564 --> 00:00:57,200
+View only.
+
+27
+00:00:57,200 --> 00:00:59,871
+You can still look at
+them, which is handy
+
+28
+00:00:59,871 --> 00:01:02,670
+when a teammate asks
+for help, but you
+can't
+
+29
+00:01:02,670 --> 00:01:04,006
+change their records.
+
+30
+00:01:04,006 --> 00:01:06,805
+Tap Go to mine to jump
+straight back to your
+
+31
+00:01:06,805 --> 00:01:07,632
+own hospital.
+
+32
+00:01:07,632 --> 00:01:09,247
+Now for the daily
+round.
+
+33
+00:01:09,247 --> 00:01:11,400
+Open Round to see
+today's wards.
+
+34
+00:01:11,400 --> 00:01:14,159
+Tap a ward, then tap
+each fluid that ward
+
+35
+00:01:14,159 --> 00:01:14,563
+needs.
+
+36
+00:01:14,563 --> 00:01:17,389
+One tap adds a box,
+and you can adjust the
+
+37
+00:01:17,389 --> 00:01:20,349
+quantity or count
+single packets under
+Each.
+
+38
+00:01:20,349 --> 00:01:23,041
+When the ward is done,
+mark it recorded.
+
+39
+00:01:23,041 --> 00:01:24,387
+Next, open Trolleys.
+
+40
+00:01:24,387 --> 00:01:27,213
+Everything the wards
+need is gathered into
+
+41
+00:01:27,213 --> 00:01:28,693
+one Needed today list.
+
+42
+00:01:28,693 --> 00:01:31,385
+Tick a fluid when it's
+delivered, and it
+
+43
+00:01:31,385 --> 00:01:33,403
+comes off your
+storeroom stock
+
+44
+00:01:33,403 --> 00:01:34,345
+automatically.
+
+45
+00:01:34,345 --> 00:01:37,306
+Anything left unticked
+stays on its own day,
+
+46
+00:01:37,306 --> 00:01:39,324
+with a red Not
+delivered flag.
+
+47
+00:01:39,324 --> 00:01:41,680
+Tap Note to add an
+optional reason.
+
+48
+00:01:41,680 --> 00:01:43,833
+It is not moved to the
+next day.
+
+49
+00:01:43,833 --> 00:01:46,793
+If you do want to move
+an item yourself, use
+
+50
+00:01:46,793 --> 00:01:49,283
+Transfer unticked
+under More options.
+
+51
+00:01:49,488 --> 00:01:51,507
+Next, the storeroom
+stocktake.
+
+52
+00:01:51,507 --> 00:01:54,468
+On the Stock page,
+open Count and enter
+what
+
+53
+00:01:54,468 --> 00:01:56,890
+you have on hand, in
+boxes and each.
+
+54
+00:01:56,890 --> 00:01:59,716
+Only the fluids you
+type into are updated.
+
+55
+00:01:59,716 --> 00:02:02,543
+Then check Par, the
+level you want to keep
+
+56
+00:02:02,543 --> 00:02:03,552
+for each fluid.
+
+57
+00:02:03,552 --> 00:02:06,378
+The app compares have
+and par for you, and
+
+58
+00:02:06,378 --> 00:02:09,205
+flags anything at or
+below half its par as
+
+59
+00:02:09,205 --> 00:02:10,349
+needing an order.
+
+60
+00:02:10,349 --> 00:02:13,309
+And if a teammate
+saves a count while
+you're
+
+61
+00:02:13,309 --> 00:02:16,136
+editing, the app warns
+you and reloads the
+
+62
+00:02:16,136 --> 00:02:18,625
+latest figure, so
+nobody's count gets
+
+63
+00:02:18,625 --> 00:02:19,433
+overwritten.
+
+64
+00:02:19,656 --> 00:02:21,891
+The Order page builds
+your order for you
+
+65
+00:02:21,891 --> 00:02:22,896
+from those counts.
+
+66
+00:02:22,896 --> 00:02:25,187
+Check the suggested
+quantities and adjust
+
+67
+00:02:25,187 --> 00:02:27,589
+them with the plus and
+minus buttons if you
+
+68
+00:02:27,589 --> 00:02:28,036
+need to.
+
+69
+00:02:28,036 --> 00:02:30,382
+If you add or increase
+an expensive fluid,
+
+70
+00:02:30,382 --> 00:02:32,841
+one priced above the
+set amount per box,
+the
+
+71
+00:02:32,841 --> 00:02:35,075
+app asks you to
+confirm first, so
+costly
+
+72
+00:02:35,075 --> 00:02:37,087
+items are never
+ordered by accident.
+
+73
+00:02:37,087 --> 00:02:39,433
+When you're happy,
+copy the order or
+share
+
+74
+00:02:39,433 --> 00:02:41,668
+it straight to
+WhatsApp, then mark it
+as
+
+75
+00:02:41,668 --> 00:02:41,947
+sent.
+
+76
+00:02:42,408 --> 00:02:45,227
+At the end of your
+shift, open your
+hospital
+
+77
+00:02:45,227 --> 00:02:47,661
+and leave a handover
+note, so the next
+
+78
+00:02:47,661 --> 00:02:50,223
+person knows exactly
+what's outstanding.
+
+79
+00:02:50,223 --> 00:02:52,850
+And if something goes
+wrong, like damaged
+
+80
+00:02:52,850 --> 00:02:55,284
+stock, a missing
+delivery or an access
+
+81
+00:02:55,284 --> 00:02:56,950
+problem, tap Report
+issue.
+
+82
+00:02:56,950 --> 00:02:59,769
+Choose the type, add
+the ward, describe
+what
+
+83
+00:02:59,769 --> 00:03:02,075
+happened, and attach a
+photo so your
+
+84
+00:03:02,075 --> 00:03:04,381
+supervisor can see it
+straight away.
+
+85
+00:03:04,381 --> 00:03:06,367
+Reports go to your
+supervisors.
+
+86
+00:03:06,816 --> 00:03:08,475
+Now the supervisor's
+view.
+
+87
+00:03:08,475 --> 00:03:11,091
+The supervisor sees
+every hospital on one
+
+88
+00:03:11,091 --> 00:03:13,643
+status board, showing
+which are done, in
+
+89
+00:03:13,643 --> 00:03:16,067
+progress, behind or
+not started, who's
+
+90
+00:03:16,067 --> 00:03:18,173
+assigned, and what's
+running low.
+
+91
+00:03:18,173 --> 00:03:20,789
+Staff activity shows
+who has started work
+
+92
+00:03:20,789 --> 00:03:22,128
+today and who hasn't.
+
+93
+00:03:22,128 --> 00:03:24,744
+The Daily summary
+lists any fluids
+marked
+
+94
+00:03:24,744 --> 00:03:27,041
+Not delivered, with
+the ward, fluid,
+
+95
+00:03:27,041 --> 00:03:28,190
+quantity and note.
+
+96
+00:03:28,190 --> 00:03:30,805
+From Team members, the
+supervisor can add
+
+97
+00:03:30,805 --> 00:03:33,358
+new staff, and from
+Hospitals, add a new
+
+98
+00:03:33,358 --> 00:03:33,932
+hospital.
+
+99
+00:03:33,932 --> 00:03:36,675
+Tapping Hospitals on a
+person, or Assign on
+
+100
+00:03:36,675 --> 00:03:38,781
+a hospital, sets who
+works where.
+
+101
+00:03:38,781 --> 00:03:41,397
+That person can then
+edit their hospital,
+
+102
+00:03:41,397 --> 00:03:43,821
+while everyone else
+sees it view-only.
+
+103
+00:03:44,232 --> 00:03:45,874
+Staying connected is
+easy.
+
+104
+00:03:45,874 --> 00:03:48,464
+Team chat lets
+everyone message the
+whole
+
+105
+00:03:48,464 --> 00:03:50,295
+team, or one person
+directly.
+
+106
+00:03:50,295 --> 00:03:52,695
+The notification bell
+keeps you across
+
+107
+00:03:52,695 --> 00:03:54,969
+announcements, roster
+changes, leave
+
+108
+00:03:54,969 --> 00:03:57,432
+decisions, chat
+messages and low
+stock.
+
+109
+00:03:57,432 --> 00:04:00,148
+The bulletin board is
+where anyone can post
+
+110
+00:04:00,148 --> 00:04:02,232
+an announcement or
+flag an issue.
+
+111
+00:04:02,232 --> 00:04:04,948
+Tag it by type, like
+stock, ward or roster.
+
+112
+00:04:04,948 --> 00:04:07,537
+Mark it urgent and
+it's pinned to the top
+
+113
+00:04:07,537 --> 00:04:09,116
+and everyone is
+notified.
+
+114
+00:04:09,116 --> 00:04:11,706
+Aim it at one hospital
+or everyone, add a
+
+115
+00:04:11,706 --> 00:04:13,285
+photo and an expiry
+date.
+
+116
+00:04:13,285 --> 00:04:15,811
+Teammates tap Seen so
+you know it's been
+
+117
+00:04:15,811 --> 00:04:18,085
+read, and can comment
+to sort it out
+
+118
+00:04:18,085 --> 00:04:18,653
+together.
+
+119
+00:04:18,653 --> 00:04:21,243
+And whenever the app
+is updated, a What's
+
+120
+00:04:21,243 --> 00:04:23,832
+new note pops up once,
+and you can reread
+
+121
+00:04:23,832 --> 00:04:26,232
+past updates any time
+from My account.
+
+122
+00:04:26,232 --> 00:04:28,823
+For team management,
+open Leave to request
+
+123
+00:04:28,823 --> 00:04:29,378
+time off.
+
+124
+00:04:29,378 --> 00:04:32,093
+Pick your dates and
+the type of leave, add
+a
+
+125
+00:04:32,093 --> 00:04:33,204
+note, and send it.
+
+126
+00:04:33,204 --> 00:04:35,918
+The supervisor
+approves or declines,
+and you
+
+127
+00:04:35,918 --> 00:04:38,201
+get a notification
+with the decision.
+
+128
+00:04:38,201 --> 00:04:40,792
+The roster shows
+everyone's shifts for
+the
+
+129
+00:04:40,792 --> 00:04:43,507
+week or the whole
+month, along with
+approved
+
+130
+00:04:43,507 --> 00:04:43,877
+leave.
+
+131
+00:04:43,877 --> 00:04:46,345
+If you need to change
+a day, tap Swap on
+
+132
+00:04:46,345 --> 00:04:48,196
+your shift and ask a
+teammate.
+
+133
+00:04:48,196 --> 00:04:50,417
+They accept first,
+then a supervisor
+
+134
+00:04:50,417 --> 00:04:52,823
+approves it, and
+nothing changes on the
+
+135
+00:04:52,823 --> 00:04:54,489
+roster until it's
+approved.
+
+136
+00:04:54,696 --> 00:04:55,953
+So why use Fluid Run?
+
+137
+00:04:55,953 --> 00:04:57,928
+Everyone works from
+the same live
+
+138
+00:04:57,928 --> 00:05:00,562
+information, so
+there's less double
+handling
+
+139
+00:05:00,562 --> 00:05:02,238
+and fewer missed
+deliveries.
+
+140
+00:05:02,238 --> 00:05:04,572
+Each hospital stays
+properly separated,
+
+141
+00:05:04,572 --> 00:05:07,086
+while the team can
+still see and help
+each
+
+142
+00:05:07,086 --> 00:05:07,446
+other.
+
+143
+00:05:07,446 --> 00:05:09,960
+Chat, the bulletin
+board and
+notifications
+
+144
+00:05:09,960 --> 00:05:12,534
+keep everyone
+connected, and leave,
+rosters
+
+145
+00:05:12,534 --> 00:05:14,569
+and swaps are sorted
+in one place.
+
+146
+00:05:14,569 --> 00:05:16,305
+That's Fluid Run by
+Autoprod.
+
+147
+00:05:16,305 --> 00:05:17,502
+Thanks for watching.
+
