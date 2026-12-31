@@ -29,6 +29,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{padding:0}
+/* v2.4.4: no pull-to-refresh or bounce reload while scrolling */
+html,body{overscroll-behavior-y:none}
+.sites,.chips,.seg,.hscroll{overscroll-behavior-x:contain}
 button,input,select,textarea{font:inherit;color:inherit}
 button{appearance:none;-webkit-appearance:none}
 .skip{position:absolute;left:-999px;top:0}
@@ -1327,7 +1330,7 @@ body.wds-ro main input:disabled,body.wds-ro main select:disabled,body.wds-ro mai
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.4.3";
+const VERSION = "2.4.4";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -1870,7 +1873,7 @@ async function teamPollNotif(){
     if (newest.length && T.seenNotif){
       const n = newest[0];
       toast("🔔 " + n.title + (newest.length>1 ? " (+" + (newest.length-1) + " more)" : ""));
-      if (n.kind==="assignment") teamRefreshMe().then(() => { teamPullFullDone = false; shareKick(); render(); }).catch(()=>{});
+      if (n.kind==="assignment") teamRefreshMe().then(() => { teamPullFullDone = false; shareKick(); render({keepScroll:true, bg:true}); }).catch(()=>{});
       if (n.kind==="announcement") delete TC.ann;
     }
     const maxId = Math.max(0, ...(r.items||[]).map(n => n.id));
@@ -14012,17 +14015,32 @@ if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
     if (ev.data && ev.data.type==="wds-hello" && ev.ports && ev.ports[0]) ev.ports[0].postMessage({selfUpdate:true, version:VERSION});
   });
   try{ navigator.serviceWorker.startMessages(); }catch(e){}
-  /* v2.4.2: when a newly deployed version takes over this phone, reload the open page once so it runs the new
-     version straight away (unsynced changes are saved first). The first install on a phone is left alone. */
+  /* v2.4.4: when a newly deployed version takes over, do not reload while the person is using the app.
+     Reload only once the app has been idle for a few seconds, or the next time it is opened or brought back. */
   (() => {
     let hadController = !!navigator.serviceWorker.controller;
-    let reloaded = false;
+    let pending = false;
+    const busy = () => {
+      const ae = document.activeElement;
+      const typing = ae && (ae.tagName==="INPUT" || ae.tagName==="TEXTAREA" || ae.tagName==="SELECT");
+      return typing || Date.now() - lastUserAct < 4000 || document.querySelector("dialog[open]");
+    };
+    const apply = () => {
+      if (!pending) return;
+      if (document.visibilityState === "hidden" || !busy()){
+        pending = false;
+        try{ wdsReloadNow(); }catch(e){ location.reload(); }
+        return;
+      }
+      setTimeout(apply, 2000);
+    };
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController){ hadController = true; return; }
-      if (reloaded) return;
-      reloaded = true;
-      try{ wdsReloadNow(); }catch(e){ location.reload(); }
+      if (pending) return;
+      pending = true;
+      setTimeout(apply, 1500);
     });
+    document.addEventListener("visibilitychange", () => { if (pending && document.visibilityState === "hidden") apply(); });
   })();
   let wdsLastCheck = Date.now();
   document.addEventListener("visibilitychange", () => {
@@ -14035,7 +14053,7 @@ if (teamOn() && !teamReady()){ showGate(T.token && T.user && T.user.must_change 
 else {
   teamBooted = true;
   bootApp();
-  if (teamOn()){ teamRefreshMe().then(() => { render(); shareKick(); }).catch(()=>{}); teamStartPolling(); }
+  if (teamOn()){ teamRefreshMe().then(() => { render({keepScroll:true, bg:true}); shareKick(); }).catch(()=>{}); teamStartPolling(); }
 }
 /* ---- v2.4.0: Terms & Privacy, What's New, Bulletin Board, Read-only UX ---- */
 function openTermsModal(){
