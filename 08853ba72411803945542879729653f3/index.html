@@ -13943,6 +13943,18 @@ if ("serviceWorker" in navigator && !/e2e=1/.test(location.search)){
     if (ev.data && ev.data.type==="wds-hello" && ev.ports && ev.ports[0]) ev.ports[0].postMessage({selfUpdate:true, version:VERSION});
   });
   try{ navigator.serviceWorker.startMessages(); }catch(e){}
+  /* v2.4.2: when a newly deployed version takes over this phone, reload the open page once so it runs the new
+     version straight away (unsynced changes are saved first). The first install on a phone is left alone. */
+  (() => {
+    let hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController){ hadController = true; return; }
+      if (reloaded) return;
+      reloaded = true;
+      try{ wdsReloadNow(); }catch(e){ location.reload(); }
+    });
+  })();
   let wdsLastCheck = Date.now();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState!=="visible" || Date.now() - wdsLastCheck < 30*60000) return;
