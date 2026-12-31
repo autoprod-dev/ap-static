@@ -238,6 +238,8 @@ a.btn:visited{color:var(--ink)}
 .tr-group.got .tr-head h3{color:#1a3fae}
 .tr-head .btn{min-height:34px;padding:0 10px;font-size:.72rem;font-weight:800}
 .tr-empty{margin:0 0 8px;font-size:.84rem}
+.chip.nd-flag{background:#fde8e6;color:#b3261e;font-weight:800;font-size:.64rem;padding:1px 7px;margin-left:4px;vertical-align:middle}
+.nd-note{font-size:.78rem;color:#b3261e;margin-top:2px;white-space:normal}
 .chip.fromday{background:#f3e6c8;color:#8a6d3b;font-weight:800;font-size:.64rem;padding:1px 7px;margin-left:4px;vertical-align:middle}
 .tr-group.got .tickrow.done{opacity:.85;background:#fff;border-color:#c9d9ff}
 details.sec-fold{margin:0 0 12px}
@@ -1306,7 +1308,7 @@ body.wds-ro main input:disabled,body.wds-ro main select:disabled,body.wds-ro mai
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.4.0";
+const VERSION = "2.4.1";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -3380,7 +3382,7 @@ function deliveredLines(e){
     const code = (l.code && String(l.code).trim()) || (c ? displayCode(c) : "");
     const name = (l.name!=null && String(l.name).trim()!=="") ? l.name : (c ? (c.name||"") : "");
     const label = [code, name].filter(Boolean).join("  ") || "Item";
-    return {codeId:l.codeId, code, name, label, qty, unit:lineUnit(l), movedFrom:l.movedFrom||null, priceSnap:l.priceSnap||null};
+    return {codeId:l.codeId, code, name, label, qty, unit:lineUnit(l), movedFrom:l.movedFrom||null, priceSnap:l.priceSnap||null, ndNote:l.ndNote||null};
   }).filter(Boolean);
 }
 function addUnits(a, b){
@@ -3537,7 +3539,7 @@ function renderDayBlock(rep, showSite, withStatus){
       const flag = delivered ? `<span class="rpt-flag ${delivered==="Yes"?"yes":"no"}">${esc(delivered==="Yes"?"Delivered":delivered==="No"?"Not delivered":delivered)}</span>` : "";
       const lv = vOn ? lineValue(l) : null;
       const val = lv ? `<span class="rpt-val ${lv.kind}">${esc(lv.text)}</span>` : "";
-      return `<div class="rpt-line bx-row"><span class="item">${esc(l.label)}${movedFromLabel(l)?`<span class="moved">${esc(movedFromLabel(l))}</span>`:""}${flag}${val}</span>${bxCells(recordedOfLine(l))}</div>`;
+      return `<div class="rpt-line bx-row"><span class="item">${esc(l.label)}${movedFromLabel(l)?`<span class="moved">${esc(movedFromLabel(l))}</span>`:""}${flag}${val}${delivered==="No" && l.ndNote ? `<span class="nd-note">Note: ${esc(l.ndNote)}</span>` : ""}</span>${bxCells(recordedOfLine(l))}</div>`;
     }).join("");
     const wardVal = (vOn && w.lines.length) ? `<div class="rpt-valsub"><span>Ward value</span><span>${esc(formatValueSum(valueOfLines(w.lines)))}</span></div>` : "";
     if (!rows && !clearedRows) return `<div class="rpt-ward">${esc(w.name)}${tag}${time}</div>`;
@@ -5898,9 +5900,9 @@ function dropDeliveredGhosts(store){
   return n;
 }
 function autoRollUnticked(todayIso, store){
-  /* v1.9.5: unticked lines from past days move into the next delivery day’s
-     From earlier days group. Ticked lines stay put. A carried line is never
-     merged into a fresh today line, so today’s qty is not mixed or double-counted. */
+  /* v2.4.1: carry-over to the next day is removed. Unticked lines stay on their own day, where they
+     show as "Not delivered" (with an optional note). Only unconfirmed Quick load suggestions from
+     past days are still discarded, as before. */
   const s = store || S;
   if (!s || !todayIso || typeof todayIso!=="string") return 0;
   if (typeof viewOnlyMode==="function" && viewOnlyMode()) return 0;
@@ -5921,7 +5923,7 @@ function autoRollUnticked(todayIso, store){
         }
         movedN += leftoverSug.length;
       }
-      const open = ((src && src.lines)||[]).filter(l => l && l.codeId && !isSuggestedLine(l) && !(s.trolley && s.trolley[fromIso] && s.trolley[fromIso][tickKey(fromIso, wid, l.codeId)]));
+      const open = []; /* v2.4.1: never move unticked fluids to another day */
       if (!open.length) return;
       const w = (typeof wardById==="function") ? wardById(wid) : null;
       const toIso = rollDestDay(w, fromIso, todayIso) || todayIso;
@@ -6966,6 +6968,8 @@ function applyRemoteLine(row){
   if (row.code!=null) line.code = row.code;
   if (row.name!=null) line.name = row.name;
   applyLineMoved(line, row.moved_from);
+  if (row.nd_note!=null && String(row.nd_note).trim()!=="") line.ndNote = String(row.nd_note).slice(0, 200);
+  else delete line.ndNote;
   stampLine(line);
   if (isExactPlainCode(line.code, "0953")) line.code = "0953a";
   return true;
@@ -7157,6 +7161,7 @@ function collectPushLines(){
       code: line ? (line.code||"") : (clr && clr.code) || "",
       name: line ? (line.name||"") : (clr && clr.name) || "",
       moved_from: line ? dumpLineMoved(line) : (clr ? dumpMoved(clr) : null),
+      nd_note: line && line.ndNote ? String(line.ndNote).slice(0, 200) : null,
       sort_index: line && e ? (e.lines||[]).indexOf(line) : null,
       deleted: !!gone,
       site_id: (e && e.siteId) || ((wardById(wid)||{}).siteId) || null,
@@ -8760,8 +8765,8 @@ function renderRoundWard(z){
         </div>`)}
       ${tickBtn}${endBtn}`;
     return `<div class="line${carried?" carried":""}${sug?" suggested":""}" data-cid="${esc(c.id)}">
-      <div class="grow"><div class="code">${esc(displayCodeLabel(c))} ${kclBadge(c)}${sug?` <span class="chip sug">Suggested</span>`:""}${slushChip(l, c)}</div>
-        <div class="muted">${esc(meta||"")}${note}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}${varChip(lineVariance(w.id, l, z.iso), "ward")}</div>
+      <div class="grow"><div class="code">${esc(displayCodeLabel(c))} ${kclBadge(c)}${sug?` <span class="chip sug">Suggested</span>`:""}${(!sug && !isDeliveryTicked(z.iso, w.id, c.id))?` <span class="chip nd-flag">Not delivered</span>`:""}${slushChip(l, c)}</div>
+        <div class="muted">${esc(meta||"")}${note}</div>${moved?`<div class="moved">${esc(moved)}</div>`:""}${(!sug && l.ndNote)?`<div class="nd-note">Note: ${esc(l.ndNote)}</div>`:""}${varChip(lineVariance(w.id, l, z.iso), "ward")}</div>
       ${carried||sug?`<div class="carried-acts sug-acts">${acts}</div>`:acts}
     </div>`;
   };
@@ -8841,14 +8846,9 @@ function movedFromDays(line){
 }
 function isCarriedLine(line){ return movedFromDays(line).length>0; }
 function splitCarriedLines(lines){
-  const today=[], earlier=[];
-  (lines||[]).forEach(l => {
-    if (!l) return;
-    /* Suggested lines never enter From earlier days; unconfirmed ones are discarded at day end. */
-    if (isSuggestedLine(l) || !isCarriedLine(l)) today.push(l);
-    else earlier.push(l);
-  });
-  return {today, earlier};
+  /* v2.4.1: no separate "From earlier days" group any more; every line belongs to the day it is on. */
+  const today = (lines||[]).filter(l => !!l);
+  return {today, earlier:[]};
 }
 function clearKey(day, wid, cid){ return day+"|"+wid+"|"+cid; }
 function upsertClearedMove(rec){
@@ -9378,7 +9378,7 @@ function renderLoadTrolley(z){
       ${rows}${earlier}
     </section>`;
   }).join("");
-  return `<div class="card"><h2>Load trolley</h2><p class="muted">Today’s entered list, grouped by ward in round order. Items carried from earlier days sit in their own group. Tick an item or the ward tick when it is loaded. Ticks here only mark what’s loaded. Stock comes off when you add a fluid on a ward.</p>${body}</div>`;
+  return `<div class="card"><h2>Load trolley</h2><p class="muted">Today’s entered list, grouped by ward in round order. Tick an item or the ward tick when it is loaded. Ticks here only mark what’s loaded. Stock comes off when you add a fluid on a ward.</p>${body}</div>`;
 }
 function renderMissingBarcodes(){
   const miss = missingBarcodeCodes();
@@ -9676,6 +9676,26 @@ function renderOrderCloseoutText(z){
   return "WDS order — " + (site?site.name+" — ":"") + shortDate(z.iso) + "\n" + lines.join("\n");
 }
 
+/* v2.4.1: optional reason/note on a fluid that was not delivered. Stays on that day and syncs to everyone. */
+function beginNdNote(wid, cid, iso){
+  const e = S.rounds[iso] && S.rounds[iso].wards && S.rounds[iso].wards[wid];
+  const line = ((e && e.lines)||[]).find(l => l && l.codeId===cid);
+  if (!line){ toast("Item not found"); return; }
+  const c = codeById(cid);
+  const label = c ? (displayCode(c) + " " + (c.name||"")) : (line.code||"Item");
+  sheet("Not delivered note", `<p class="muted" style="margin:0 0 6px">${esc(label)} · stays on this day, flagged Not delivered.</p>
+    <label class="gf"><span>Reason or note (optional)</span><textarea id="nd-note-txt" rows="3" maxlength="200" placeholder="e.g. Ward closed, no access, out of stock">${esc(line.ndNote||"")}</textarea></label>`,
+    (dlg) => {
+      if (!confirmLiveChange(siteOfWard(wid))) return;
+      const v = dlg.querySelector("#nd-note-txt").value.replace(/\s+/g, " ").trim().slice(0, 200);
+      if (v) line.ndNote = v; else delete line.ndNote;
+      touchEntry(wid, e);
+      shareTouchLine(iso, wid, cid, false);
+      save(); shareKick();
+      renderStay();
+      toast(v ? "Note saved" : "Note removed");
+    }, "Save note");
+}
 function renderTrolleyTickRow(z, wid, l, withClear){
   const c = codeById(l.codeId);
   if (!c) return "";
@@ -9687,6 +9707,9 @@ function renderTrolleyTickRow(z, wid, l, withClear){
   /* The "from yesterday" tag replaces the older "moved from" line; merged-quantity notes stay. */
   const moved = (dayTag ? movedFromLabel(l).split(" · ").filter(x => !x.startsWith("moved from")).join(" · ") : movedFromLabel(l));
   const clear = withClear ? `<button type="button" class="btn ghost clearbtn" data-act="clear-carried" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">Clear</button>` : "";
+  const ndFlag = !on && !sug ? `<span class="chip nd-flag">Not delivered</span>` : "";
+  const ndNote = !sug && l.ndNote ? `<div class="nd-note">Note: ${esc(l.ndNote)}</div>` : "";
+  const ndBtn = !on && !sug && !viewOnlyMode() ? `<button type="button" class="btn ghost clearbtn nd-btn" data-act="nd-note" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">${l.ndNote?"Edit note":"Note"}</button>` : "";
   const notNeeded = sug && !on ? `<button type="button" class="btn ghost clearbtn" data-act="not-needed" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">Not needed</button>` : "";
   const stepper = sug && !on ? `<div class="stepper">
       <button type="button" data-act="qty" data-dir="-1" data-wid="${esc(wid)}" data-cid="${esc(c.id)}" aria-label="Decrease">−</button>
@@ -9696,10 +9719,10 @@ function renderTrolleyTickRow(z, wid, l, withClear){
   return `<div class="tickwrap">
     <button type="button" class="tickrow ${on?"done":"open"}${sug?" suggested":""}" data-act="tick" data-wid="${esc(wid)}" data-cid="${esc(c.id)}">
       <span class="tick" aria-hidden="true">${on?"✓":""}</span>
-      <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}${sug?` <span class="chip sug">Suggested</span>`:""}${dayTag?` <span class="chip fromday">${esc(dayTag)}</span>`:""}${slushChip(l, c)}
-        ${qb}${c.note?`<div class="muted">${esc(c.note)}</div>`:""}${moved?`<div class="moved">${esc(moved)}</div>`:""}</span>
+      <span class="grow"><span class="code">${esc(displayCodeLabel(c))}</span> ${esc(c.name||"")} ${c.kcl?'<span class="chip kcl">KCl</span>':''}${sug?` <span class="chip sug">Suggested</span>`:""}${dayTag?` <span class="chip fromday">${esc(dayTag)}</span>`:""}${ndFlag}${slushChip(l, c)}
+        ${qb}${c.note?`<div class="muted">${esc(c.note)}</div>`:""}${moved?`<div class="moved">${esc(moved)}</div>`:""}${ndNote}</span>
     </button>
-    ${stepper}${notNeeded}${clear}
+    ${stepper}${notNeeded}${clear}${ndBtn}
   </div>`;
 }
 function renderTrolleysMoreOptions(z, groups){
@@ -9709,7 +9732,7 @@ function renderTrolleysMoreOptions(z, groups){
     `<button type="button" class="btn" data-act="transfer-unticked" data-wid="${esc(g.ward.id)}">Transfer unticked from ${esc(g.ward.name)}…</button>`
   ).join("");
   return `<details class="more-opts noprint"><summary>More options</summary>
-    <p class="muted">Unticked items already move to the next day on their own. Use this only to send them to a different day.</p>
+    <p class="muted">Unticked items stay on their own day, flagged Not delivered. Use this only if you want to send them to a different day yourself.</p>
     <div class="btnrow">${rows}</div>
   </details>`;
 }
@@ -9868,7 +9891,7 @@ function renderTrolleys(z){
   const chips = renderWardJumpChips(groups);
   const extras = renderCloseoutCard(z) + renderMissingBarcodes() +
     `<div class="btnrow" style="margin:8px 0 12px"><a class="btn" href="#spotcheck">Weekly spot-check</a></div>`;
-  const note = `<p class="muted">Tick a fluid when it's delivered. That takes it off stock. Unticked items stay under Needed today and carry over to the next day with a “from yesterday” tag — Clear if they are not needed.</p>`;
+  const note = `<p class="muted">Tick a fluid when it's delivered. That takes it off stock. Unticked items stay under Needed today and are flagged “Not delivered” on that day. Tap Note to add a reason. They are not moved to the next day.</p>`;
   const ql = renderQuickLoadButton("trolleys");
   const shown = trolleyGroupsWithNotes(z, groups);
   if (!shown.length) return chips + `<div class="card"><h2>Trolleys</h2>${note}${ql}<p class="muted">No fluids entered on today’s round yet.</p></div>` + extras + brandFoot();
@@ -11641,7 +11664,7 @@ function tAccount(){
 /* ---- daily summary page ---- */
 function tSummary(){
   const day = /^\d{4}-\d{2}-\d{2}$/.test(route.arg||"") ? route.arg : sydToday();
-  const d = tget("p7sum:" + day, "fr_summary", {p_day:day}, 60000);
+  const d = tget("p7sum:" + day, "fr_summary", {p_day:day}, 15000);
   const nav = `<div class="sum-nav"><a class="btn sm" href="#team/summary/${isoAdd(day, -1)}" aria-label="Previous day">‹</a><b>${esc(tDmy(day, {year:"numeric"}))}</b>${day < sydToday() ? `<a class="btn sm" href="#team/summary/${isoAdd(day, 1)}" aria-label="Next day">›</a>` : `<span class="btn sm ghost" aria-hidden="true">›</span>`}</div>`;
   if (d===undefined) return `<section class="card">${nav}${skel(6)}</section>` + terr("p7sum:" + day);
   const hs = d.hospitals || []; const t = d.totals || {}; const ck = d.checkins || {pass:0, flag:0};
@@ -11652,6 +11675,7 @@ function tSummary(){
     <div class="sum-grid">${stat(t.lines||0, "delivery lines")}${stat(t.low||0, "low stock", "warn")}${stat(t.expiring||0, "expiring ≤30 days", "warn")}${stat(d.issues_open||0, "open issues", "warn")}${stat((ck.pass||0)+(ck.flag||0), "check-ins")}${stat((d.recalls||[]).length, "recalls unread", "warn")}</div></section>
   <section class="card"><h2>🚚 Deliveries by hospital</h2>${busy.length ? busy.map(h => `<div class="sum-h"><b>${esc(h.short)}</b><small>${h.lines ? esc(h.lines + " line" + (h.lines==1?"":"s") + " · " + h.boxes + " box" + (h.boxes==1?"":"es") + (h.each ? " + " + h.each + " EA" : "") + " · " + h.wards + " ward" + (h.wards==1?"":"s")) : "No deliveries ticked"}${h.total ? " · " + esc(h.done + "/" + h.total) + " wards done" : ""}</small>
       <small class="muted">${[h.low ? h.low + " low" : "", h.expiring ? h.expiring + " expiring" : "", h.expired ? h.expired + " expired" : "", h.issues ? h.issues + " open issue" + (h.issues==1?"":"s") : "", (h.checkins_pass||h.checkins_flag) ? (h.checkins_pass + h.checkins_flag) + " check-in" + ((h.checkins_pass + h.checkins_flag)==1?"":"s") + (h.checkins_flag ? " (" + h.checkins_flag + " flagged)" : "") : ""].filter(Boolean).map(esc).join(" · ")}</small></div>`).join("") : `<p class="muted empty">Nothing recorded this day.</p>`}</section>
+  <section class="card"><h2>🚩 Not delivered (${(d.undelivered||[]).length})</h2><p class="muted">Fluids entered on this day that are not ticked as delivered. They stay on this day and are not moved to the next day.</p>${(d.undelivered||[]).slice(0, 60).map(i => { const w = (typeof wardById==="function" && wardById(i.ward_id)) || null; const wn = (w && w.name) || i.ward || ""; return `<div class="sum-i"><b>${esc(i.hospital)}</b> · ${esc(wn)} · ${esc(i.code)} ${esc(i.name||"")}<small><span class="chip nd-flag">Not delivered</span> ${esc(i.qty)} ${i.unit==="ea"?"EA":"box"}${i.note ? " · Note: " + esc(i.note) : ""}${i.by ? " · " + esc(i.by) : ""}</small></div>`; }).join("") || `<p class="muted">None. Every fluid entered this day is ticked as delivered.</p>`}</section>
   <section class="card"><div class="sec-h"><h2>📦 Low stock (${(d.low_items||[]).length})</h2><a class="linkbtn" href="#team/alerts">Low stock ›</a></div>${(d.low_items||[]).slice(0, 30).map(i => `<div class="sum-i"><b>${esc(i.hospital)}</b> · ${esc(i.code)} ${esc(i.name||"")}<small>${esc(i.on_hand)} on hand · par ${esc(i.par)}</small></div>`).join("") || `<p class="muted">None.</p>`}</section>
   <section class="card"><h2>⏳ Expiring within 30 days (${(d.expiring_items||[]).length})</h2>${(d.expiring_items||[]).slice(0, 30).map(i => `<div class="sum-i${i.expires < day ? " gone" : ""}"><b>${esc(i.hospital)}</b> · ${esc(i.code)} ${esc(i.name||"")}<small>${i.expires < day ? "Expired " : "Expires "}${esc(tDmy(i.expires))}</small></div>`).join("") || `<p class="muted">None.</p>`}</section>
   <section class="card"><div class="sec-h"><h2>⚠️ Open issue reports (${d.issues_open||0})</h2><a class="linkbtn" href="#team/issues">Issues ›</a></div></section>
@@ -11765,7 +11789,7 @@ function renderStockSite(siteId){
   const v = STOCK_VIEWS.some(x => x[0]===stockView) ? stockView : "onhand";
   let body = "";
   if (v==="onhand"){
-    body = `${stockInfo("Calculated in real time as you enter each ward: last stocktake, plus deliveries added since, minus fluids entered on the wards. Unticking puts the quantity back. Carry-over and transfer do not deduct until ticked. Ot1 and CT are supplied from the POW stockroom, so from 3 Dec 2026 their deliveries are recorded but do not come off Children’s stock. Remaining stock becomes the next day’s starting stocktake. On hand at or below half of par is flagged in amber, listed first under Order now, and added to the next order as a top-up to par. Fluids with no par sit in a greyed “Not used at this hospital” group until you set a par or choose Bring back.")}
+    body = `${stockInfo("Calculated in real time as you enter each ward: last stocktake, plus deliveries added since, minus fluids entered on the wards. Unticking puts the quantity back. A transfer to another day does not deduct until ticked. Ot1 and CT are supplied from the POW stockroom, so from 3 Dec 2026 their deliveries are recorded but do not come off Children’s stock. Remaining stock becomes the next day’s starting stocktake. On hand at or below half of par is flagged in amber, listed first under Order now, and added to the next order as a top-up to par. Fluids with no par sit in a greyed “Not used at this hospital” group until you set a par or choose Bring back.")}
     ${renderOnHandSite(siteId, {embedded:true})}
     <details class="sx-more"><summary>Stocktake table and Excel/CSV export (both hospitals)</summary>${renderStocktakeCard()}</details>`;
   } else if (v==="count"){
@@ -13167,6 +13191,7 @@ document.addEventListener("click", (ev) => {
   if (act==="transfer-unticked"){ beginTransferUnticked(b.dataset.wid, z.iso); return; }
   if (act==="transfer-one"){ beginTransferOne(b.dataset.wid, b.dataset.cid, z.iso); return; }
   if (act==="clear-carried"){ beginClearCarried(b.dataset.wid, b.dataset.cid, z.iso); return; }
+  if (act==="nd-note"){ beginNdNote(b.dataset.wid, b.dataset.cid, z.iso); return; }
   if (act==="clear-carried-all"){ beginClearCarriedAll(b.dataset.wid, z.iso); return; }
   if (act==="undo-move"){ undoMove(); return; }
   if (act==="transfer-pick"){
