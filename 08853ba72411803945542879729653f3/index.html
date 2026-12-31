@@ -31,6 +31,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
 body{padding:0}
 /* v2.4.4: no pull-to-refresh or bounce reload while scrolling */
 html,body{overscroll-behavior-y:none}
+.weekly-copy-pre,pre,textarea,.msgs,.sheet,.modal,dialog{overscroll-behavior:contain}
 .sites,.chips,.seg,.hscroll{overscroll-behavior-x:contain}
 button,input,select,textarea{font:inherit;color:inherit}
 button{appearance:none;-webkit-appearance:none}
@@ -1330,7 +1331,7 @@ body.wds-ro main input:disabled,body.wds-ro main select:disabled,body.wds-ro mai
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.4.5";
+const VERSION = "2.4.6";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
@@ -7574,7 +7575,7 @@ function setCurrentSite(id){
     const w = wardById(route.wardId);
     if (!w || w.siteId!==id){ location.hash = "round"; return; }
   }
-  render();
+  renderStay();
 }
 function enabledWards(){
   const sid = currentSiteId();
@@ -12974,7 +12975,7 @@ document.addEventListener("click", (ev) => {
   if (act==="report-layout"){
     const id = b.dataset.id;
     reportLayout = (id==="ward" || id==="grid" || id==="item") ? id : "item";
-    render();
+    renderStay();
     return;
   }
   if (act==="export-week-xlsx"){ exportWeekXlsx(reportMonday()); return; }
@@ -13003,14 +13004,14 @@ document.addEventListener("click", (ev) => {
     const id = b.dataset.id;
     histRange = (id==="week" || id==="month") ? id : "day";
     if (histRange==="day" && !histAnchor && route.day) histAnchor = route.day;
-    render();
+    renderStay();
     return;
   }
   if (act==="hist-week-prev" || act==="hist-week-next"){
     const cur = mondayOf(historyAnchor());
     histRange = "week";
     histAnchor = addDays(cur, act==="hist-week-next" ? 7 : -7);
-    render();
+    renderStay();
     return;
   }
   if (act==="export-hist-xlsx"){ exportHistoryXlsx(); return; }
@@ -13214,15 +13215,14 @@ document.addEventListener("click", (ev) => {
   if (act==="stock-view"){
     stockView = b.dataset.v || "onhand";
     try { sessionStorage.setItem("fr-stock-view", stockView); } catch(e){}
-    render();
-    window.scrollTo(0, 0);
+    renderStay();
     return;
   }
   if (act==="stock-filter"){
     const f = b.dataset.f || "all";
     stockFilter = (stockFilter===f && f!=="all") ? "all" : f;
     stockView = "onhand";
-    render();
+    renderStay();
     return;
   }
   if (act==="clear-stock-search"){
@@ -13843,6 +13843,11 @@ document.addEventListener("keydown", (ev) => {
   if (btn) btn.click();
 });
 
+/* v2.4.6: going Back returns to where the previous page was scrolled, instead of jumping to the top. */
+const wdsScrollByHash = {};
+let wdsCurHash = (location.hash || "").replace(/^#/, "");
+let wdsPopBack = false;
+window.addEventListener("popstate", () => { wdsPopBack = true; setTimeout(() => { wdsPopBack = false; }, 0); });
 window.addEventListener("hashchange", () => {
   if (viewOnlyMode() && (location.hash||"").replace(/^#/, "") !== "sales"){
     location.hash = "#sales";
@@ -13862,7 +13867,16 @@ window.addEventListener("hashchange", () => {
   }
   clearTimeout(toastTimer);
   document.getElementById("toast").classList.remove("show");
-  render();
+  const wdsNextHash = (location.hash || "").replace(/^#/, "");
+  wdsScrollByHash[wdsCurHash] = window.scrollY || document.documentElement.scrollTop || 0;
+  const wdsBack = wdsPopBack;
+  wdsPopBack = false;
+  wdsCurHash = wdsNextHash;
+  if (wdsBack && wdsScrollByHash[wdsNextHash] > 0 && resumeScroll == null){
+    resumeScroll = wdsScrollByHash[wdsNextHash];
+    render();
+    setTimeout(() => { resumeScroll = null; }, 500);
+  } else render();
   if (S && S.settings){
     S.settings.lastHash = (location.hash||"").replace(/^#/, "") || "round";
     if (resumeScroll==null) S.settings.lastScroll = window.scrollY || document.documentElement.scrollTop || 0;
