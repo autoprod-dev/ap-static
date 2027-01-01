@@ -1299,6 +1299,15 @@ html{scroll-padding-bottom:calc(var(--nav-h) + var(--safe-b) + 16px)}
 .set-chev{flex:0 0 auto;color:var(--muted);font-size:1.35rem;line-height:1}
 .set-row.danger b{color:var(--red)}
 .set-row.danger .set-ico{background:#fdecec}
+/* v2.4.8: unused fluids get the full row for their name; quantities and Bring back sit below it. */
+@media(max-width:520px){
+  .stock-page .oh-row.unused,.stock-page .oh-row:has(> [data-act="stock-restore"]){flex-wrap:wrap;gap:6px 8px;padding:10px 0}
+  .stock-page .oh-row.unused > .grow,.stock-page .oh-row:has(> [data-act="stock-restore"]) > .grow{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+  .stock-page .oh-row.unused > .oh-qty:empty{display:none}
+  .stock-page .oh-row.unused > .bring-back,.stock-page .oh-row > [data-act="stock-restore"]{flex:0 0 auto;margin:0 0 0 auto;white-space:nowrap;min-height:40px;padding:6px 14px}
+  .stock-page .oh-row.unused > .par-col{flex:0 1 auto;width:auto;align-items:flex-start}
+  .stock-page .oh-row.unused > .oh-qty{flex:0 0 auto;width:auto;min-width:0;text-align:left}
+}
 </style>
 </head>
 <body>
@@ -1334,7 +1343,7 @@ html{scroll-padding-bottom:calc(var(--nav-h) + var(--safe-b) + 16px)}
    Order in this script: dates and reports, catalogues, game stats (stored, not shown),
    barcode scan, migration, sync, stock maths, views, actions. */
 
-const VERSION = "2.4.7";
+const VERSION = "2.4.8";
 const STORE = "ward-run-v1";
 const TZ = "Australia/Sydney";
 const DOW = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
